@@ -5,6 +5,7 @@ import { projectsService } from '@/services/projects.service';
 import { experienceService } from '@/services/experience.service';
 import { skillsService } from '@/services/skills.service';
 import { certificatesService } from '@/services/certificates.service';
+import { messagesService } from '@/services/messages.service';
 import { noStoreJson, withNoStore } from '@/lib/security/admin-http';
 
 export const dynamic = 'force-dynamic';
@@ -16,12 +17,13 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const [profile, projects, experience, skills, certificates] = await Promise.all([
+    const [profile, projects, experience, skills, certificates, messages] = await Promise.all([
       profileService.getProfile(),
       projectsService.getAllProjects(),
       experienceService.getAllExperience(),
       skillsService.getAllSkills(),
       certificatesService.getAllCertificates(),
+      messagesService.getAllMessages(),
     ]);
 
     return noStoreJson({
@@ -32,6 +34,7 @@ export async function GET(req: NextRequest) {
         experience,
         skills,
         certificates,
+        messages,
       },
     });
   } catch (err: unknown) {

@@ -2,40 +2,44 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  Shield, 
-  User, 
-  Briefcase, 
-  Layers, 
-  Code2, 
-  Award, 
-  Lock, 
-  LogOut, 
-  ExternalLink, 
-  Plus, 
-  Trash2, 
-  Save, 
-  Loader2, 
-  CheckCircle2, 
+import {
+  Shield,
+  User,
+  Briefcase,
+  Layers,
+  Code2,
+  Award,
+  Mail,
+  Lock,
+  LogOut,
+  ExternalLink,
+  Plus,
+  Trash2,
+  Save,
+  Loader2,
+  CheckCircle2,
   AlertCircle,
   Database,
   Pencil,
-  X
+  X,
 } from 'lucide-react';
-import { Profile, Project, Experience, Skill, Certificate } from '@/lib/neon/db';
+import { Profile, Project, Experience, Skill, Certificate, GuestbookMessage } from '@/lib/neon/db';
+
+type AdminTab = 'profile' | 'projects' | 'experience' | 'skills' | 'certificates' | 'messages' | 'settings';
 
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [adminEmail, setAdminEmail] = useState('');
-  const [activeTab, setActiveTab] = useState<'profile' | 'projects' | 'experience' | 'skills' | 'certificates' | 'settings'>('profile');
-  
+  const [activeTab, setActiveTab] = useState<AdminTab>('profile');
+
   // Data State
   const [profile, setProfile] = useState<Partial<Profile>>({});
   const [projects, setProjects] = useState<Project[]>([]);
   const [experience, setExperience] = useState<Experience[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [messages, setMessages] = useState<GuestbookMessage[]>([]);
 
   // Feedback State
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -48,7 +52,7 @@ export default function AdminDashboardPage() {
     tech_stack: '',
     github_url: '',
     live_url: '',
-    highlights: ''
+    highlights: '',
   });
 
   const [newExp, setNewExp] = useState({
@@ -57,13 +61,13 @@ export default function AdminDashboardPage() {
     company: '',
     period: '',
     location: '',
-    description: ''
+    description: '',
   });
 
   const [newSkill, setNewSkill] = useState({
     name: '',
     category: 'Programming Languages',
-    level: 'Proficient'
+    level: 'Proficient',
   });
 
   const [newCert, setNewCert] = useState({
@@ -71,9 +75,10 @@ export default function AdminDashboardPage() {
     title: '',
     provider: '',
     issue_date: '2025',
-    url: ''
+    url: '',
   });
 
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
 
   // Editing State
@@ -118,25 +123,31 @@ export default function AdminDashboardPage() {
     }
   }, []);
 
-  const notify = useCallback((type: 'success' | 'error', text: string) => {
-    setStatusMsg({ type, text });
-    setTimeout(() => setStatusMsg(null), 4000);
-    if (type === 'success') {
-      broadcastRealtimeUpdate();
-    }
-  }, [broadcastRealtimeUpdate]);
+  const notify = useCallback(
+    (type: 'success' | 'error', text: string) => {
+      setStatusMsg({ type, text });
+      setTimeout(() => setStatusMsg(null), 4000);
+      if (type === 'success') {
+        broadcastRealtimeUpdate();
+      }
+    },
+    [broadcastRealtimeUpdate]
+  );
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch('/api/admin/data');
-      const json = await res.json();
-      if (json.success && json.data) {
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success && json.data) {
         if (json.data.profile) setProfile(json.data.profile);
-        if (json.data.projects) setProjects(json.data.projects);
-        if (json.data.experience) setExperience(json.data.experience);
-        if (json.data.skills) setSkills(json.data.skills);
-        if (json.data.certificates) setCertificates(json.data.certificates);
+        if (Array.isArray(json.data.projects)) setProjects(json.data.projects);
+        if (Array.isArray(json.data.experience)) setExperience(json.data.experience);
+        if (Array.isArray(json.data.skills)) setSkills(json.data.skills);
+        if (Array.isArray(json.data.certificates)) setCertificates(json.data.certificates);
+        if (Array.isArray(json.data.messages)) setMessages(json.data.messages);
+      } else {
+        notify('error', json.error || 'Failed to load portfolio data from Neon');
       }
     } catch {
       notify('error', 'Failed to load portfolio data from Neon');
@@ -190,8 +201,8 @@ export default function AdminDashboardPage() {
     const verifyAuth = async () => {
       try {
         const res = await fetch('/api/admin/me');
-        const data = await res.json();
-        if (data.authenticated) {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.authenticated) {
           setAdminEmail(data.email);
           loadData();
         } else {
@@ -219,8 +230,8 @@ export default function AdminDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(profile),
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         notify('success', 'Profile updated successfully in Neon database!');
       } else {
         notify('error', data.error || 'Failed to update profile');
@@ -235,16 +246,25 @@ export default function AdminDashboardPage() {
   // Add Project
   const handleAddProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newProject.title.trim()) return;
+    if (!newProject.title.trim() || newProject.description.trim().length < 5) {
+      notify('error', 'Project title and description (min 5 characters) are required');
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
         title: newProject.title.trim(),
         description: newProject.description.trim(),
-        tech_stack: newProject.tech_stack.split(',').map(s => s.trim()).filter(Boolean),
+        tech_stack: newProject.tech_stack
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
         github_url: newProject.github_url.trim() || null,
         live_url: newProject.live_url.trim() || null,
-        highlights: newProject.highlights.split('\n').map(s => s.trim()).filter(Boolean),
+        highlights: newProject.highlights
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
       };
 
       const res = await fetch('/api/admin/projects', {
@@ -252,10 +272,17 @@ export default function AdminDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         notify('success', 'Project added to Neon database!');
-        setNewProject({ title: '', description: '', tech_stack: '', github_url: '', live_url: '', highlights: '' });
+        setNewProject({
+          title: '',
+          description: '',
+          tech_stack: '',
+          github_url: '',
+          live_url: '',
+          highlights: '',
+        });
         loadData();
       } else {
         notify('error', data.error || 'Failed to add project');
@@ -272,9 +299,12 @@ export default function AdminDashboardPage() {
     if (!confirm('Are you sure you want to delete this project from the database?')) return;
     try {
       const res = await fetch(`/api/admin/projects/${id}`, { method: 'DELETE' });
-      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         notify('success', 'Project deleted from Neon database');
         loadData();
+      } else {
+        notify('error', data.error || 'Failed to delete project');
       }
     } catch {
       notify('error', 'Failed to delete project');
@@ -290,10 +320,16 @@ export default function AdminDashboardPage() {
       const payload = {
         title: editingProject.title.trim(),
         description: editingProject.description.trim(),
-        tech_stack: editingProject.tech_stack.split(',').map(s => s.trim()).filter(Boolean),
+        tech_stack: editingProject.tech_stack
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
         github_url: editingProject.github_url.trim() || null,
         live_url: editingProject.live_url.trim() || null,
-        highlights: editingProject.highlights.split('\n').map(s => s.trim()).filter(Boolean),
+        highlights: editingProject.highlights
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
       };
 
       const res = await fetch(`/api/admin/projects/${editingProject.id}`, {
@@ -301,8 +337,8 @@ export default function AdminDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         notify('success', 'Project updated successfully in Neon database!');
         setEditingProject(null);
         loadData();
@@ -324,12 +360,15 @@ export default function AdminDashboardPage() {
     try {
       const fallbackId = `exp-${Math.random().toString(36).slice(2, 8)}`;
       const payload = {
-        intern_id: newExp.intern_id || fallbackId,
+        intern_id: newExp.intern_id.trim() || fallbackId,
         role: newExp.role.trim(),
         company: newExp.company.trim(),
         period: newExp.period.trim(),
         location: newExp.location.trim() || 'Remote',
-        description: newExp.description.split('\n').map(s => s.trim()).filter(Boolean),
+        description: newExp.description
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
       };
 
       const res = await fetch('/api/admin/experience', {
@@ -337,8 +376,8 @@ export default function AdminDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         notify('success', 'Experience added to Neon database!');
         setNewExp({ intern_id: '', role: '', company: '', period: '', location: '', description: '' });
         loadData();
@@ -357,12 +396,15 @@ export default function AdminDashboardPage() {
     if (!confirm('Delete this experience entry?')) return;
     try {
       const res = await fetch(`/api/admin/experience/${id}`, { method: 'DELETE' });
-      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         notify('success', 'Experience deleted');
         loadData();
+      } else {
+        notify('error', data.error || 'Failed to delete experience');
       }
     } catch {
-      notify('error', 'Failed to delete');
+      notify('error', 'Failed to delete experience');
     }
   };
 
@@ -378,7 +420,10 @@ export default function AdminDashboardPage() {
         company: editingExp.company.trim(),
         period: editingExp.period.trim(),
         location: editingExp.location.trim() || 'Remote',
-        description: editingExp.description.split('\n').map(s => s.trim()).filter(Boolean),
+        description: editingExp.description
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
       };
 
       const res = await fetch(`/api/admin/experience/${editingExp.id}`, {
@@ -386,8 +431,8 @@ export default function AdminDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         notify('success', 'Experience updated successfully in Neon database!');
         setEditingExp(null);
         loadData();
@@ -405,15 +450,20 @@ export default function AdminDashboardPage() {
   const handleAddSkill = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSkill.name.trim()) return;
+    setSaving(true);
     try {
       const res = await fetch('/api/admin/skills', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newSkill),
+        body: JSON.stringify({
+          name: newSkill.name.trim(),
+          category: newSkill.category,
+          level: newSkill.level,
+        }),
       });
-      const data = await res.json();
-      if (data.success) {
-        notify('success', `Skill "${newSkill.name}" added to Neon!`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        notify('success', `Skill "${newSkill.name.trim()}" added to Neon!`);
         setNewSkill({ ...newSkill, name: '' });
         loadData();
       } else {
@@ -421,6 +471,8 @@ export default function AdminDashboardPage() {
       }
     } catch {
       notify('error', 'Failed to add skill');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -429,9 +481,12 @@ export default function AdminDashboardPage() {
     if (!confirm('Are you sure you want to remove this skill from the database?')) return;
     try {
       const res = await fetch(`/api/admin/skills/${id}`, { method: 'DELETE' });
-      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         notify('success', 'Skill removed from database');
         loadData();
+      } else {
+        notify('error', data.error || 'Failed to delete skill');
       }
     } catch {
       notify('error', 'Failed to delete skill');
@@ -441,15 +496,23 @@ export default function AdminDashboardPage() {
   // Add Certificate
   const handleAddCert = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCert.title || !newCert.provider) return;
+    if (!newCert.title.trim() || !newCert.provider.trim()) return;
+    setSaving(true);
     try {
+      const payload = {
+        credential_id: newCert.credential_id.trim() || null,
+        title: newCert.title.trim(),
+        provider: newCert.provider.trim(),
+        issue_date: newCert.issue_date.trim() || null,
+        url: newCert.url.trim() || null,
+      };
       const res = await fetch('/api/admin/certificates', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newCert),
+        body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         notify('success', 'Certificate added to Neon!');
         setNewCert({ credential_id: '', title: '', provider: '', issue_date: '2025', url: '' });
         loadData();
@@ -458,6 +521,8 @@ export default function AdminDashboardPage() {
       }
     } catch {
       notify('error', 'Failed to add certificate');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -466,19 +531,22 @@ export default function AdminDashboardPage() {
     if (!confirm('Delete certificate?')) return;
     try {
       const res = await fetch(`/api/admin/certificates/${id}`, { method: 'DELETE' });
-      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         notify('success', 'Certificate deleted');
         loadData();
+      } else {
+        notify('error', data.error || 'Failed to delete certificate');
       }
     } catch {
-      notify('error', 'Failed to delete');
+      notify('error', 'Failed to delete certificate');
     }
   };
 
   // Update Certificate
   const handleUpdateCert = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingCert || !editingCert.title || !editingCert.provider) return;
+    if (!editingCert || !editingCert.title.trim() || !editingCert.provider.trim()) return;
     setSaving(true);
     try {
       const payload = {
@@ -494,8 +562,8 @@ export default function AdminDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
         notify('success', 'Certificate updated successfully in Neon database!');
         setEditingCert(null);
         loadData();
@@ -509,28 +577,55 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // Delete Contact Message
+  const handleDeleteMessage = async (id: number) => {
+    if (!confirm('Delete this contact message from the inbox?')) return;
+    try {
+      const res = await fetch(`/api/admin/messages/${id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        notify('success', 'Message deleted from Neon database');
+        loadData();
+      } else {
+        notify('error', data.error || 'Failed to delete message');
+      }
+    } catch {
+      notify('error', 'Failed to delete message');
+    }
+  };
+
   // Change Password
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPassword.length < 8) {
-      notify('error', 'Password must be at least 8 characters');
+    if (!currentPassword) {
+      notify('error', 'Current password is required');
       return;
     }
+    if (newPassword.length < 8) {
+      notify('error', 'New password must be at least 8 characters');
+      return;
+    }
+    setSaving(true);
     try {
       const res = await fetch('/api/admin/change-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ newPassword }),
+        body: JSON.stringify({ currentPassword, newPassword }),
       });
-      const data = await res.json();
-      if (data.success) {
-        notify('success', 'Admin password updated in Neon database!');
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setCurrentPassword('');
         setNewPassword('');
+        notify('success', data.message || 'Password updated! Redirecting to sign in...');
+        router.push('/admin/login');
+        router.refresh();
       } else {
         notify('error', data.error || 'Failed to update password');
       }
     } catch {
       notify('error', 'Failed to update password');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -539,7 +634,7 @@ export default function AdminDashboardPage() {
       <div className="min-h-screen bg-neutral-950 flex items-center justify-center text-white">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
-          <p className="text-xs text-neutral-400">Connecting to Neon Database & Verifying Auth...</p>
+          <p className="text-xs text-neutral-400">Connecting to Neon Database &amp; Verifying Auth...</p>
         </div>
       </div>
     );
@@ -556,8 +651,10 @@ export default function AdminDashboardPage() {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-bold text-white text-sm sm:text-base truncate">Saran R · Admin Control Panel</h1>
-                <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400 border border-emerald-500/20 shrink-0">
+                <h1 className="font-bold text-white text-sm sm:text-base truncate">
+                  Saran R | Admin Control Panel
+                </h1>
+                <span className="flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400 border border-emerald-500/20 shrink-0">
                   <Database className="h-2.5 w-2.5" /> Neon Synced
                 </span>
               </div>
@@ -565,7 +662,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
+          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end shrink-0">
             <a
               href="/"
               target="_blank"
@@ -576,6 +673,7 @@ export default function AdminDashboardPage() {
               <span>Live Portfolio</span>
             </a>
             <button
+              type="button"
               onClick={handleLogout}
               className="flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 px-3 py-1.5 text-xs font-semibold text-red-300 transition-colors cursor-pointer"
             >
@@ -588,14 +686,24 @@ export default function AdminDashboardPage() {
 
       {/* Status notification toast */}
       {statusMsg && (
-        <div className="fixed top-20 right-4 sm:right-6 z-50">
-          <div className={`rounded-xl border px-4 py-3 shadow-2xl flex items-center gap-2 text-xs font-medium backdrop-blur-xl ${
-            statusMsg.type === 'success' 
-              ? 'border-emerald-500/30 bg-emerald-950/90 text-emerald-300' 
-              : 'border-red-500/30 bg-red-950/90 text-red-300'
-          }`}>
-            {statusMsg.type === 'success' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-            {statusMsg.text}
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-20 inset-x-4 sm:inset-x-auto sm:right-6 z-50 max-w-sm"
+        >
+          <div
+            className={`rounded-xl border px-4 py-3 shadow-2xl flex items-center gap-2 text-xs font-medium backdrop-blur-xl ${
+              statusMsg.type === 'success'
+                ? 'border-emerald-500/30 bg-emerald-950/90 text-emerald-300'
+                : 'border-red-500/30 bg-red-950/90 text-red-300'
+            }`}
+          >
+            {statusMsg.type === 'success' ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0" />
+            )}
+            <span className="min-w-0 break-words">{statusMsg.text}</span>
           </div>
         </div>
       )}
@@ -610,6 +718,7 @@ export default function AdminDashboardPage() {
             { id: 'experience', name: `Experience (${experience.length})`, icon: Briefcase },
             { id: 'skills', name: `Skills (${skills.length})`, icon: Code2 },
             { id: 'certificates', name: `Certifications (${certificates.length})`, icon: Award },
+            { id: 'messages', name: `Inbox (${messages.length})`, icon: Mail },
             { id: 'settings', name: 'Security & Auth', icon: Lock },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -617,7 +726,8 @@ export default function AdminDashboardPage() {
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                type="button"
+                onClick={() => setActiveTab(tab.id as AdminTab)}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
                     ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20 font-bold'
@@ -633,19 +743,27 @@ export default function AdminDashboardPage() {
 
         {/* 1. PROFILE TAB */}
         {activeTab === 'profile' && (
-          <form onSubmit={handleSaveProfile} className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-6">
+          <form
+            onSubmit={handleSaveProfile}
+            className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-6"
+          >
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
                 <User className="h-5 w-5 text-emerald-400" />
-                Personal Profile & Header Details
+                Personal Profile &amp; Header Details
               </h2>
-              <p className="text-xs text-neutral-400 mt-1">Changes are saved directly to the Neon Postgres profile table</p>
+              <p className="text-xs text-neutral-400 mt-1">
+                Changes are saved directly to the Neon Postgres profile table
+              </p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">Full Name</label>
+                <label htmlFor="profile-full-name" className="block text-xs font-semibold text-neutral-300">
+                  Full Name
+                </label>
                 <input
+                  id="profile-full-name"
                   type="text"
                   value={profile.full_name || ''}
                   onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
@@ -654,8 +772,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">Professional Title</label>
+                <label htmlFor="profile-title" className="block text-xs font-semibold text-neutral-300">
+                  Professional Title
+                </label>
                 <input
+                  id="profile-title"
                   type="text"
                   value={profile.title || ''}
                   onChange={(e) => setProfile({ ...profile, title: e.target.value })}
@@ -664,8 +785,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-neutral-300">Headline</label>
+                <label htmlFor="profile-headline" className="block text-xs font-semibold text-neutral-300">
+                  Headline
+                </label>
                 <input
+                  id="profile-headline"
                   type="text"
                   value={profile.headline || ''}
                   onChange={(e) => setProfile({ ...profile, headline: e.target.value })}
@@ -674,8 +798,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-neutral-300">Professional Summary / Bio</label>
+                <label htmlFor="profile-bio" className="block text-xs font-semibold text-neutral-300">
+                  Professional Summary / Bio
+                </label>
                 <textarea
+                  id="profile-bio"
                   rows={4}
                   value={profile.bio || ''}
                   onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
@@ -684,8 +811,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">Contact Email</label>
+                <label htmlFor="profile-email" className="block text-xs font-semibold text-neutral-300">
+                  Contact Email
+                </label>
                 <input
+                  id="profile-email"
                   type="email"
                   value={profile.email || ''}
                   onChange={(e) => setProfile({ ...profile, email: e.target.value })}
@@ -694,8 +824,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">Contact Phone</label>
+                <label htmlFor="profile-phone" className="block text-xs font-semibold text-neutral-300">
+                  Contact Phone
+                </label>
                 <input
+                  id="profile-phone"
                   type="text"
                   value={profile.phone || ''}
                   onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
@@ -704,8 +837,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">Location</label>
+                <label htmlFor="profile-location" className="block text-xs font-semibold text-neutral-300">
+                  Location
+                </label>
                 <input
+                  id="profile-location"
                   type="text"
                   value={profile.location || ''}
                   onChange={(e) => setProfile({ ...profile, location: e.target.value })}
@@ -714,8 +850,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">College / University</label>
+                <label htmlFor="profile-college" className="block text-xs font-semibold text-neutral-300">
+                  College / University
+                </label>
                 <input
+                  id="profile-college"
                   type="text"
                   value={profile.college || ''}
                   onChange={(e) => setProfile({ ...profile, college: e.target.value })}
@@ -724,8 +863,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">Degree</label>
+                <label htmlFor="profile-degree" className="block text-xs font-semibold text-neutral-300">
+                  Degree
+                </label>
                 <input
+                  id="profile-degree"
                   type="text"
                   value={profile.degree || ''}
                   onChange={(e) => setProfile({ ...profile, degree: e.target.value })}
@@ -734,8 +876,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">Graduation Year</label>
+                <label htmlFor="profile-graduation-year" className="block text-xs font-semibold text-neutral-300">
+                  Graduation Year
+                </label>
                 <input
+                  id="profile-graduation-year"
                   type="text"
                   value={profile.graduation_year || ''}
                   onChange={(e) => setProfile({ ...profile, graduation_year: e.target.value })}
@@ -744,8 +889,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">GitHub Profile URL</label>
+                <label htmlFor="profile-github" className="block text-xs font-semibold text-neutral-300">
+                  GitHub Profile URL
+                </label>
                 <input
+                  id="profile-github"
                   type="url"
                   value={profile.github_url || ''}
                   onChange={(e) => setProfile({ ...profile, github_url: e.target.value })}
@@ -754,8 +902,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">LinkedIn Profile URL</label>
+                <label htmlFor="profile-linkedin" className="block text-xs font-semibold text-neutral-300">
+                  LinkedIn Profile URL
+                </label>
                 <input
+                  id="profile-linkedin"
                   type="url"
                   value={profile.linkedin_url || ''}
                   onChange={(e) => setProfile({ ...profile, linkedin_url: e.target.value })}
@@ -764,8 +915,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">Portfolio Website URL</label>
+                <label htmlFor="profile-website" className="block text-xs font-semibold text-neutral-300">
+                  Portfolio Website URL
+                </label>
                 <input
+                  id="profile-website"
                   type="url"
                   value={profile.website_url || ''}
                   onChange={(e) => setProfile({ ...profile, website_url: e.target.value })}
@@ -774,8 +928,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">LeetCode Profile URL</label>
+                <label htmlFor="profile-leetcode" className="block text-xs font-semibold text-neutral-300">
+                  LeetCode Profile URL
+                </label>
                 <input
+                  id="profile-leetcode"
                   type="url"
                   value={profile.leetcode_url || ''}
                   onChange={(e) => setProfile({ ...profile, leetcode_url: e.target.value })}
@@ -802,7 +959,10 @@ export default function AdminDashboardPage() {
         {activeTab === 'projects' && (
           <div className="space-y-8">
             {/* New Project Form */}
-            <form onSubmit={handleAddProject} className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-4">
+            <form
+              onSubmit={handleAddProject}
+              className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-4"
+            >
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Plus className="h-4 w-4 text-emerald-400" />
                 Add New Project to Neon Database
@@ -810,11 +970,14 @@ export default function AdminDashboardPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-neutral-300">Project Title *</label>
+                  <label htmlFor="new-project-title" className="block text-xs font-semibold text-neutral-300">
+                    Project Title *
+                  </label>
                   <input
+                    id="new-project-title"
                     type="text"
                     required
-                    placeholder="e.g. arthaX – Enterprise Financial Terminal"
+                    placeholder="e.g. arthaX - Enterprise Financial Terminal"
                     value={newProject.title}
                     onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
                     className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
@@ -822,9 +985,14 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-neutral-300">Description</label>
+                  <label htmlFor="new-project-description" className="block text-xs font-semibold text-neutral-300">
+                    Description * (min 5 chars)
+                  </label>
                   <textarea
+                    id="new-project-description"
                     rows={2}
+                    required
+                    minLength={5}
                     placeholder="Short summary of what this project does..."
                     value={newProject.description}
                     onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
@@ -833,8 +1001,11 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-300">Tech Stack (comma separated)</label>
+                  <label htmlFor="new-project-tech" className="block text-xs font-semibold text-neutral-300">
+                    Tech Stack (comma separated)
+                  </label>
                   <input
+                    id="new-project-tech"
                     type="text"
                     placeholder="Next.js, TypeScript, PostgreSQL, TailwindCSS"
                     value={newProject.tech_stack}
@@ -844,8 +1015,11 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-300">GitHub Repository URL</label>
+                  <label htmlFor="new-project-github" className="block text-xs font-semibold text-neutral-300">
+                    GitHub Repository URL
+                  </label>
                   <input
+                    id="new-project-github"
                     type="url"
                     placeholder="https://github.com/technosaran/project"
                     value={newProject.github_url}
@@ -855,8 +1029,11 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-300">Live URL (optional)</label>
+                  <label htmlFor="new-project-live" className="block text-xs font-semibold text-neutral-300">
+                    Live URL (optional)
+                  </label>
                   <input
+                    id="new-project-live"
                     type="url"
                     placeholder="https://project.vercel.app"
                     value={newProject.live_url}
@@ -866,8 +1043,11 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-neutral-300">Key Highlights / Bullets (one per line)</label>
+                  <label htmlFor="new-project-highlights" className="block text-xs font-semibold text-neutral-300">
+                    Key Highlights / Bullets (one per line)
+                  </label>
                   <textarea
+                    id="new-project-highlights"
                     rows={3}
                     placeholder="Architected real-time wealth terminal&#10;Engineered PostgreSQL RLS schemas&#10;Cut load time by 35%"
                     value={newProject.highlights}
@@ -879,7 +1059,7 @@ export default function AdminDashboardPage() {
 
               <button
                 type="submit"
-                disabled={saving || !newProject.title.trim()}
+                disabled={saving || !newProject.title.trim() || newProject.description.trim().length < 5}
                 className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2 text-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -889,16 +1069,20 @@ export default function AdminDashboardPage() {
 
             {/* Edit Project Form */}
             {editingProject && (
-              <form onSubmit={handleUpdateProject} className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-6 backdrop-blur-md space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Pencil className="h-4 w-4 text-emerald-400" />
-                    Edit Project #{editingProject.id}
+              <form
+                onSubmit={handleUpdateProject}
+                className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-6 backdrop-blur-md space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-white flex items-center gap-2 min-w-0">
+                    <Pencil className="h-4 w-4 text-emerald-400 shrink-0" />
+                    <span className="truncate">Edit Project #{editingProject.id}</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => setEditingProject(null)}
-                    className="text-neutral-400 hover:text-white p-1"
+                    aria-label="Close edit project form"
+                    className="text-neutral-400 hover:text-white p-1 shrink-0 cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -906,8 +1090,11 @@ export default function AdminDashboardPage() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-neutral-300">Project Title *</label>
+                    <label htmlFor="edit-project-title" className="block text-xs font-semibold text-neutral-300">
+                      Project Title *
+                    </label>
                     <input
+                      id="edit-project-title"
                       type="text"
                       required
                       value={editingProject.title}
@@ -917,9 +1104,14 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-neutral-300">Description</label>
+                    <label htmlFor="edit-project-description" className="block text-xs font-semibold text-neutral-300">
+                      Description * (min 5 chars)
+                    </label>
                     <textarea
+                      id="edit-project-description"
                       rows={2}
+                      required
+                      minLength={5}
                       value={editingProject.description}
                       onChange={(e) => setEditingProject({ ...editingProject, description: e.target.value })}
                       className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
@@ -927,8 +1119,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-300">Tech Stack (comma separated)</label>
+                    <label htmlFor="edit-project-tech" className="block text-xs font-semibold text-neutral-300">
+                      Tech Stack (comma separated)
+                    </label>
                     <input
+                      id="edit-project-tech"
                       type="text"
                       value={editingProject.tech_stack}
                       onChange={(e) => setEditingProject({ ...editingProject, tech_stack: e.target.value })}
@@ -937,8 +1132,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-300">GitHub Repository URL</label>
+                    <label htmlFor="edit-project-github" className="block text-xs font-semibold text-neutral-300">
+                      GitHub Repository URL
+                    </label>
                     <input
+                      id="edit-project-github"
                       type="url"
                       value={editingProject.github_url}
                       onChange={(e) => setEditingProject({ ...editingProject, github_url: e.target.value })}
@@ -947,8 +1145,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-300">Live URL (optional)</label>
+                    <label htmlFor="edit-project-live" className="block text-xs font-semibold text-neutral-300">
+                      Live URL (optional)
+                    </label>
                     <input
+                      id="edit-project-live"
                       type="url"
                       value={editingProject.live_url}
                       onChange={(e) => setEditingProject({ ...editingProject, live_url: e.target.value })}
@@ -957,8 +1158,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-neutral-300">Key Highlights / Bullets (one per line)</label>
+                    <label htmlFor="edit-project-highlights" className="block text-xs font-semibold text-neutral-300">
+                      Key Highlights / Bullets (one per line)
+                    </label>
                     <textarea
+                      id="edit-project-highlights"
                       rows={3}
                       value={editingProject.highlights}
                       onChange={(e) => setEditingProject({ ...editingProject, highlights: e.target.value })}
@@ -967,7 +1171,7 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="submit"
                     disabled={saving || !editingProject.title.trim()}
@@ -996,24 +1200,27 @@ export default function AdminDashboardPage() {
                 {projects.map((p) => (
                   <div
                     key={p.id}
-                    className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-5 flex flex-col justify-between"
+                    className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-5 flex flex-col justify-between min-w-0"
                   >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <h4 className="font-bold text-white text-sm">{p.title}</h4>
-                        <div className="flex items-center gap-1">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <h4 className="font-bold text-white text-sm min-w-0 flex-1 break-words">{p.title}</h4>
+                        <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
-                            onClick={() => setEditingProject({
-                              id: p.id,
-                              title: p.title,
-                              description: p.description,
-                              tech_stack: Array.isArray(p.tech_stack) ? p.tech_stack.join(', ') : '',
-                              github_url: p.github_url || '',
-                              live_url: p.live_url || '',
-                              highlights: Array.isArray(p.highlights) ? p.highlights.join('\n') : '',
-                            })}
-                            className="text-neutral-500 hover:text-emerald-400 transition-colors p-1"
+                            onClick={() =>
+                              setEditingProject({
+                                id: p.id,
+                                title: p.title,
+                                description: p.description,
+                                tech_stack: Array.isArray(p.tech_stack) ? p.tech_stack.join(', ') : '',
+                                github_url: p.github_url || '',
+                                live_url: p.live_url || '',
+                                highlights: Array.isArray(p.highlights) ? p.highlights.join('\n') : '',
+                              })
+                            }
+                            aria-label={`Edit project ${p.title}`}
+                            className="text-neutral-500 hover:text-emerald-400 transition-colors p-1 cursor-pointer"
                             title="Edit Project"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1021,15 +1228,16 @@ export default function AdminDashboardPage() {
                           <button
                             type="button"
                             onClick={() => handleDeleteProject(p.id)}
-                            className="text-neutral-500 hover:text-red-400 transition-colors p-1"
+                            aria-label={`Delete project ${p.title}`}
+                            className="text-neutral-500 hover:text-red-400 transition-colors p-1 cursor-pointer"
                             title="Delete Project"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
-                      <p className="mt-2 text-xs text-neutral-300 leading-relaxed">{p.description}</p>
-                      
+                      <p className="mt-2 text-xs text-neutral-300 leading-relaxed break-words">{p.description}</p>
+
                       <div className="mt-3 flex flex-wrap gap-1">
                         {p.tech_stack?.map((t) => (
                           <span key={t} className="rounded bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300">
@@ -1041,15 +1249,17 @@ export default function AdminDashboardPage() {
                       {p.highlights && p.highlights.length > 0 && (
                         <ul className="mt-3 space-y-1 text-[11px] text-neutral-400 border-t border-neutral-800 pt-2">
                           {p.highlights.map((h, i) => (
-                            <li key={i}>• {h}</li>
+                            <li key={i} className="break-words">
+                              • {h}
+                            </li>
                           ))}
                         </ul>
                       )}
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-neutral-800/80 flex items-center justify-between text-[11px] text-neutral-500">
-                      <span>ID: {p.id}</span>
-                      {p.github_url && <span className="truncate max-w-[150px]">{p.github_url}</span>}
+                    <div className="mt-4 pt-3 border-t border-neutral-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500 min-w-0">
+                      <span className="shrink-0">ID: {p.id}</span>
+                      {p.github_url && <span className="truncate min-w-0 max-w-full sm:max-w-[200px]">{p.github_url}</span>}
                     </div>
                   </div>
                 ))}
@@ -1061,7 +1271,10 @@ export default function AdminDashboardPage() {
         {/* 3. EXPERIENCE TAB */}
         {activeTab === 'experience' && (
           <div className="space-y-8">
-            <form onSubmit={handleAddExp} className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-4">
+            <form
+              onSubmit={handleAddExp}
+              className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-4"
+            >
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Plus className="h-4 w-4 text-emerald-400" />
                 Add Work / Internship Experience
@@ -1069,8 +1282,11 @@ export default function AdminDashboardPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-300">Role / Position *</label>
+                  <label htmlFor="new-exp-role" className="block text-xs font-semibold text-neutral-300">
+                    Role / Position *
+                  </label>
                   <input
+                    id="new-exp-role"
                     type="text"
                     required
                     placeholder="AI & ML Intern"
@@ -1081,8 +1297,11 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-300">Company / Organization *</label>
+                  <label htmlFor="new-exp-company" className="block text-xs font-semibold text-neutral-300">
+                    Company / Organization *
+                  </label>
                   <input
+                    id="new-exp-company"
                     type="text"
                     required
                     placeholder="Edunet Foundation (IBM SkillsBuild)"
@@ -1093,11 +1312,14 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-300">Period *</label>
+                  <label htmlFor="new-exp-period" className="block text-xs font-semibold text-neutral-300">
+                    Period *
+                  </label>
                   <input
+                    id="new-exp-period"
                     type="text"
                     required
-                    placeholder="June 2025 – July 2025"
+                    placeholder="June 2025 - July 2025"
                     value={newExp.period}
                     onChange={(e) => setNewExp({ ...newExp, period: e.target.value })}
                     className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
@@ -1105,8 +1327,11 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-300">Location</label>
+                  <label htmlFor="new-exp-location" className="block text-xs font-semibold text-neutral-300">
+                    Location
+                  </label>
                   <input
+                    id="new-exp-location"
                     type="text"
                     placeholder="Remote / Chennai"
                     value={newExp.location}
@@ -1116,8 +1341,11 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-neutral-300">Description / Responsibilities (one per line)</label>
+                  <label htmlFor="new-exp-description" className="block text-xs font-semibold text-neutral-300">
+                    Description / Responsibilities (one per line)
+                  </label>
                   <textarea
+                    id="new-exp-description"
                     rows={3}
                     placeholder="Engineered machine learning models using Python and Scikit-Learn&#10;Architected an end-to-end AIML capstone project"
                     value={newExp.description}
@@ -1139,16 +1367,20 @@ export default function AdminDashboardPage() {
 
             {/* Edit Experience Form */}
             {editingExp && (
-              <form onSubmit={handleUpdateExp} className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-6 backdrop-blur-md space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Pencil className="h-4 w-4 text-emerald-400" />
-                    Edit Experience #{editingExp.id}
+              <form
+                onSubmit={handleUpdateExp}
+                className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-6 backdrop-blur-md space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-white flex items-center gap-2 min-w-0">
+                    <Pencil className="h-4 w-4 text-emerald-400 shrink-0" />
+                    <span className="truncate">Edit Experience #{editingExp.id}</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => setEditingExp(null)}
-                    className="text-neutral-400 hover:text-white p-1"
+                    aria-label="Close edit experience form"
+                    className="text-neutral-400 hover:text-white p-1 shrink-0 cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1156,8 +1388,11 @@ export default function AdminDashboardPage() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-300">Role / Position *</label>
+                    <label htmlFor="edit-exp-role" className="block text-xs font-semibold text-neutral-300">
+                      Role / Position *
+                    </label>
                     <input
+                      id="edit-exp-role"
                       type="text"
                       required
                       value={editingExp.role}
@@ -1167,8 +1402,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-300">Company / Organization *</label>
+                    <label htmlFor="edit-exp-company" className="block text-xs font-semibold text-neutral-300">
+                      Company / Organization *
+                    </label>
                     <input
+                      id="edit-exp-company"
                       type="text"
                       required
                       value={editingExp.company}
@@ -1178,8 +1416,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-300">Period *</label>
+                    <label htmlFor="edit-exp-period" className="block text-xs font-semibold text-neutral-300">
+                      Period *
+                    </label>
                     <input
+                      id="edit-exp-period"
                       type="text"
                       required
                       value={editingExp.period}
@@ -1189,8 +1430,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-300">Location</label>
+                    <label htmlFor="edit-exp-location" className="block text-xs font-semibold text-neutral-300">
+                      Location
+                    </label>
                     <input
+                      id="edit-exp-location"
                       type="text"
                       value={editingExp.location}
                       onChange={(e) => setEditingExp({ ...editingExp, location: e.target.value })}
@@ -1199,8 +1443,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-neutral-300">Description / Responsibilities (one per line)</label>
+                    <label htmlFor="edit-exp-description" className="block text-xs font-semibold text-neutral-300">
+                      Description / Responsibilities (one per line)
+                    </label>
                     <textarea
+                      id="edit-exp-description"
                       rows={3}
                       value={editingExp.description}
                       onChange={(e) => setEditingExp({ ...editingExp, description: e.target.value })}
@@ -1209,7 +1456,7 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="submit"
                     disabled={saving || !editingExp.role || !editingExp.company}
@@ -1235,33 +1482,41 @@ export default function AdminDashboardPage() {
               </h3>
               <div className="space-y-3">
                 {experience.map((exp) => (
-                  <div key={exp.id} className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-5 flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
+                  <div
+                    key={exp.id}
+                    className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-5 flex flex-wrap items-start justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         <h4 className="font-bold text-white text-sm">{exp.role}</h4>
-                        <span className="text-xs text-emerald-400 font-medium">@{exp.company}</span>
+                        <span className="text-xs text-emerald-400 font-medium break-words">@{exp.company}</span>
                         <span className="text-[11px] text-neutral-500">({exp.period})</span>
                       </div>
                       <p className="text-xs text-neutral-400 mt-1">{exp.location}</p>
                       <ul className="mt-2 space-y-1 text-xs text-neutral-300">
                         {exp.description?.map((d, i) => (
-                          <li key={i}>• {d}</li>
+                          <li key={i} className="break-words">
+                            • {d}
+                          </li>
                         ))}
                       </ul>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setEditingExp({
-                          id: exp.id,
-                          intern_id: exp.intern_id,
-                          role: exp.role,
-                          company: exp.company,
-                          period: exp.period,
-                          location: exp.location || '',
-                          description: Array.isArray(exp.description) ? exp.description.join('\n') : '',
-                        })}
-                        className="text-neutral-500 hover:text-emerald-400 transition-colors p-1"
+                        onClick={() =>
+                          setEditingExp({
+                            id: exp.id,
+                            intern_id: exp.intern_id,
+                            role: exp.role,
+                            company: exp.company,
+                            period: exp.period,
+                            location: exp.location || '',
+                            description: Array.isArray(exp.description) ? exp.description.join('\n') : '',
+                          })
+                        }
+                        aria-label={`Edit experience ${exp.role} at ${exp.company}`}
+                        className="text-neutral-500 hover:text-emerald-400 transition-colors p-1 cursor-pointer"
                         title="Edit Experience"
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -1269,7 +1524,8 @@ export default function AdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteExp(exp.id)}
-                        className="text-neutral-500 hover:text-red-400 transition-colors p-1"
+                        aria-label={`Delete experience ${exp.role} at ${exp.company}`}
+                        className="text-neutral-500 hover:text-red-400 transition-colors p-1 cursor-pointer"
                         title="Delete Experience"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1285,10 +1541,16 @@ export default function AdminDashboardPage() {
         {/* 4. SKILLS TAB */}
         {activeTab === 'skills' && (
           <div className="space-y-8">
-            <form onSubmit={handleAddSkill} className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md flex flex-wrap items-end gap-3">
+            <form
+              onSubmit={handleAddSkill}
+              className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md flex flex-wrap items-end gap-3"
+            >
               <div className="flex-1 min-w-[200px]">
-                <label className="block text-xs font-semibold text-neutral-300 mb-1">Skill Name *</label>
+                <label htmlFor="new-skill-name" className="block text-xs font-semibold text-neutral-300 mb-1">
+                  Skill Name *
+                </label>
                 <input
+                  id="new-skill-name"
                   type="text"
                   required
                   placeholder="e.g. PyTorch, Next.js, Docker"
@@ -1299,23 +1561,29 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="min-w-[200px]">
-                <label className="block text-xs font-semibold text-neutral-300 mb-1">Category</label>
+                <label htmlFor="new-skill-category" className="block text-xs font-semibold text-neutral-300 mb-1">
+                  Category
+                </label>
                 <select
+                  id="new-skill-category"
                   value={newSkill.category}
                   onChange={(e) => setNewSkill({ ...newSkill, category: e.target.value })}
                   className="w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="Programming Languages">Programming Languages</option>
-                  <option value="Web & Backend Frameworks">Web & Backend Frameworks</option>
-                  <option value="AI/ML & Cloud">AI/ML & Cloud</option>
-                  <option value="Databases & Developer Tools">Databases & Developer Tools</option>
+                  <option value="Web & Backend Frameworks">Web &amp; Backend Frameworks</option>
+                  <option value="AI/ML & Cloud">AI/ML &amp; Cloud</option>
+                  <option value="Databases & Developer Tools">Databases &amp; Developer Tools</option>
                   <option value="Core CS Fundamentals">Core CS Fundamentals</option>
                 </select>
               </div>
 
               <div className="min-w-[160px]">
-                <label className="block text-xs font-semibold text-neutral-300 mb-1">Proficiency</label>
+                <label htmlFor="new-skill-level" className="block text-xs font-semibold text-neutral-300 mb-1">
+                  Proficiency
+                </label>
                 <select
+                  id="new-skill-level"
                   value={newSkill.level}
                   onChange={(e) => setNewSkill({ ...newSkill, level: e.target.value })}
                   className="w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
@@ -1328,7 +1596,7 @@ export default function AdminDashboardPage() {
 
               <button
                 type="submit"
-                disabled={!newSkill.name.trim()}
+                disabled={saving || !newSkill.name.trim()}
                 className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2 text-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -1337,12 +1605,21 @@ export default function AdminDashboardPage() {
             </form>
 
             <div className="space-y-6">
-              {Array.from(new Set([...['Programming Languages', 'Web & Backend Frameworks', 'AI/ML & Cloud', 'Databases & Developer Tools', 'Core CS Fundamentals'], ...skills.map(s => s.category).filter(Boolean)])).map((cat) => {
+              {Array.from(
+                new Set([
+                  'Programming Languages',
+                  'Web & Backend Frameworks',
+                  'AI/ML & Cloud',
+                  'Databases & Developer Tools',
+                  'Core CS Fundamentals',
+                  ...skills.map((s) => s.category).filter(Boolean),
+                ])
+              ).map((cat) => {
                 const catSkills = skills.filter((s) => s.category === cat);
                 if (catSkills.length === 0) return null;
                 return (
                   <div key={cat} className="bg-neutral-900/40 border border-neutral-800 rounded-2xl p-5">
-                    <h3 className="font-bold text-white text-sm border-b border-neutral-800 pb-2 mb-3 flex items-center justify-between">
+                    <h3 className="font-bold text-white text-sm border-b border-neutral-800 pb-2 mb-3 flex flex-wrap items-center justify-between gap-2">
                       <span>{cat}</span>
                       <span className="text-xs text-neutral-500">{catSkills.length} skills</span>
                     </h3>
@@ -1354,8 +1631,10 @@ export default function AdminDashboardPage() {
                         >
                           {s.name}
                           <button
+                            type="button"
                             onClick={() => handleDeleteSkill(s.id)}
-                            className="text-neutral-500 hover:text-red-400 transition-colors ml-1"
+                            aria-label={`Remove skill ${s.name}`}
+                            className="text-neutral-500 hover:text-red-400 transition-colors ml-1 cursor-pointer"
                             title="Remove skill"
                           >
                             ×
@@ -1373,7 +1652,10 @@ export default function AdminDashboardPage() {
         {/* 5. CERTIFICATES TAB */}
         {activeTab === 'certificates' && (
           <div className="space-y-8">
-            <form onSubmit={handleAddCert} className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-4">
+            <form
+              onSubmit={handleAddCert}
+              className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-4"
+            >
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Plus className="h-4 w-4 text-emerald-400" />
                 Add Certificate
@@ -1381,8 +1663,11 @@ export default function AdminDashboardPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-300">Certificate Title *</label>
+                  <label htmlFor="new-cert-title" className="block text-xs font-semibold text-neutral-300">
+                    Certificate Title *
+                  </label>
                   <input
+                    id="new-cert-title"
                     type="text"
                     required
                     placeholder="e.g. Oracle Cloud Infrastructure Certified Data Science Professional"
@@ -1393,8 +1678,11 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-300">Issuing Organization / Provider *</label>
+                  <label htmlFor="new-cert-provider" className="block text-xs font-semibold text-neutral-300">
+                    Issuing Organization / Provider *
+                  </label>
                   <input
+                    id="new-cert-provider"
                     type="text"
                     required
                     placeholder="Oracle University / IBM SkillsBuild"
@@ -1405,8 +1693,11 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-300">Credential ID (optional)</label>
+                  <label htmlFor="new-cert-credential-id" className="block text-xs font-semibold text-neutral-300">
+                    Credential ID (optional)
+                  </label>
                   <input
+                    id="new-cert-credential-id"
                     type="text"
                     placeholder="e.g. OCI-DS-2025"
                     value={newCert.credential_id}
@@ -1416,8 +1707,11 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-300">Issue Year / Date</label>
+                  <label htmlFor="new-cert-issue-date" className="block text-xs font-semibold text-neutral-300">
+                    Issue Year / Date
+                  </label>
                   <input
+                    id="new-cert-issue-date"
                     type="text"
                     placeholder="2025"
                     value={newCert.issue_date}
@@ -1425,11 +1719,25 @@ export default function AdminDashboardPage() {
                     className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="new-cert-url" className="block text-xs font-semibold text-neutral-300">
+                    Certificate Verification URL (optional)
+                  </label>
+                  <input
+                    id="new-cert-url"
+                    type="url"
+                    placeholder="https://..."
+                    value={newCert.url}
+                    onChange={(e) => setNewCert({ ...newCert, url: e.target.value })}
+                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <button
                 type="submit"
-                disabled={!newCert.title || !newCert.provider}
+                disabled={saving || !newCert.title.trim() || !newCert.provider.trim()}
                 className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2 text-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -1439,16 +1747,20 @@ export default function AdminDashboardPage() {
 
             {/* Edit Certificate Form */}
             {editingCert && (
-              <form onSubmit={handleUpdateCert} className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-6 backdrop-blur-md space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Pencil className="h-4 w-4 text-emerald-400" />
-                    Edit Certificate #{editingCert.id}
+              <form
+                onSubmit={handleUpdateCert}
+                className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-6 backdrop-blur-md space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-white flex items-center gap-2 min-w-0">
+                    <Pencil className="h-4 w-4 text-emerald-400 shrink-0" />
+                    <span className="truncate">Edit Certificate #{editingCert.id}</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => setEditingCert(null)}
-                    className="text-neutral-400 hover:text-white p-1"
+                    aria-label="Close edit certificate form"
+                    className="text-neutral-400 hover:text-white p-1 shrink-0 cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1456,8 +1768,11 @@ export default function AdminDashboardPage() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-300">Certificate Title *</label>
+                    <label htmlFor="edit-cert-title" className="block text-xs font-semibold text-neutral-300">
+                      Certificate Title *
+                    </label>
                     <input
+                      id="edit-cert-title"
                       type="text"
                       required
                       value={editingCert.title}
@@ -1467,8 +1782,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-300">Issuing Organization / Provider *</label>
+                    <label htmlFor="edit-cert-provider" className="block text-xs font-semibold text-neutral-300">
+                      Issuing Organization / Provider *
+                    </label>
                     <input
+                      id="edit-cert-provider"
                       type="text"
                       required
                       value={editingCert.provider}
@@ -1478,8 +1796,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-300">Credential ID (optional)</label>
+                    <label htmlFor="edit-cert-credential-id" className="block text-xs font-semibold text-neutral-300">
+                      Credential ID (optional)
+                    </label>
                     <input
+                      id="edit-cert-credential-id"
                       type="text"
                       value={editingCert.credential_id}
                       onChange={(e) => setEditingCert({ ...editingCert, credential_id: e.target.value })}
@@ -1488,8 +1809,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-300">Issue Year / Date</label>
+                    <label htmlFor="edit-cert-issue-date" className="block text-xs font-semibold text-neutral-300">
+                      Issue Year / Date
+                    </label>
                     <input
+                      id="edit-cert-issue-date"
                       type="text"
                       value={editingCert.issue_date}
                       onChange={(e) => setEditingCert({ ...editingCert, issue_date: e.target.value })}
@@ -1498,8 +1822,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-neutral-300">Certificate Verification URL (optional)</label>
+                    <label htmlFor="edit-cert-url" className="block text-xs font-semibold text-neutral-300">
+                      Certificate Verification URL (optional)
+                    </label>
                     <input
+                      id="edit-cert-url"
                       type="url"
                       value={editingCert.url}
                       onChange={(e) => setEditingCert({ ...editingCert, url: e.target.value })}
@@ -1508,10 +1835,10 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="submit"
-                    disabled={saving || !editingCert.title || !editingCert.provider}
+                    disabled={saving || !editingCert.title.trim() || !editingCert.provider.trim()}
                     className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2 text-xs transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
@@ -1530,28 +1857,36 @@ export default function AdminDashboardPage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {certificates.map((cert) => (
-                <div key={cert.id} className="rounded-xl border border-neutral-800 bg-neutral-900/40 p-4 flex flex-col justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">{cert.provider}</span>
-                    <h4 className="font-bold text-white text-xs mt-1 leading-snug">{cert.title}</h4>
+                <div
+                  key={cert.id}
+                  className="rounded-xl border border-neutral-800 bg-neutral-900/40 p-4 flex flex-col justify-between min-w-0"
+                >
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider break-words">
+                      {cert.provider}
+                    </span>
+                    <h4 className="font-bold text-white text-xs mt-1 leading-snug break-words">{cert.title}</h4>
                     {cert.credential_id && (
-                      <p className="text-[10px] text-neutral-500 mt-1">ID: {cert.credential_id}</p>
+                      <p className="text-[10px] text-neutral-500 mt-1 break-all">ID: {cert.credential_id}</p>
                     )}
                   </div>
-                  <div className="mt-3 pt-2 border-t border-neutral-800 flex items-center justify-between">
+                  <div className="mt-3 pt-2 border-t border-neutral-800 flex items-center justify-between gap-2">
                     <span className="text-[10px] text-neutral-400">{cert.issue_date}</span>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setEditingCert({
-                          id: cert.id,
-                          credential_id: cert.credential_id || '',
-                          title: cert.title,
-                          provider: cert.provider,
-                          issue_date: cert.issue_date || '',
-                          url: cert.url || '',
-                        })}
-                        className="text-neutral-500 hover:text-emerald-400 transition-colors p-1"
+                        onClick={() =>
+                          setEditingCert({
+                            id: cert.id,
+                            credential_id: cert.credential_id || '',
+                            title: cert.title,
+                            provider: cert.provider,
+                            issue_date: cert.issue_date || '',
+                            url: cert.url || '',
+                          })
+                        }
+                        aria-label={`Edit certificate ${cert.title}`}
+                        className="text-neutral-500 hover:text-emerald-400 transition-colors p-1 cursor-pointer"
                         title="Edit Certificate"
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -1559,7 +1894,8 @@ export default function AdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteCert(cert.id)}
-                        className="text-neutral-500 hover:text-red-400 p-1"
+                        aria-label={`Delete certificate ${cert.title}`}
+                        className="text-neutral-500 hover:text-red-400 p-1 cursor-pointer"
                         title="Delete Certificate"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1572,7 +1908,77 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* 6. SETTINGS TAB */}
+        {/* 6. MESSAGES / INBOX TAB */}
+        {activeTab === 'messages' && (
+          <div className="space-y-4">
+            <div className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <Mail className="h-5 w-5 text-emerald-400" />
+                Contact Inbox ({messages.length})
+              </h2>
+              <p className="text-xs text-neutral-400 mt-1">
+                Messages received from the portfolio contact form (stored in Neon Postgres guestbook_messages).
+              </p>
+            </div>
+
+            {messages.length === 0 ? (
+              <div className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-8 text-center">
+                <p className="text-sm font-medium text-neutral-300">No contact messages yet.</p>
+                <p className="text-xs text-neutral-500 mt-1">
+                  Submissions sent through the public contact form will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {messages.map((msg) => {
+                  const formattedDate = msg.created_at
+                    ? new Date(msg.created_at).toLocaleString('en-US', {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })
+                    : 'Unknown date';
+                  return (
+                    <div
+                      key={msg.id}
+                      className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-5 flex flex-wrap items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-bold text-white text-sm break-words">{msg.name}</h3>
+                          {msg.email && (
+                            <a
+                              href={`mailto:${msg.email}`}
+                              className="text-xs text-emerald-400 hover:text-emerald-300 underline-offset-2 hover:underline break-all"
+                            >
+                              {msg.email}
+                            </a>
+                          )}
+                          <span className="text-[11px] text-neutral-500">{formattedDate}</span>
+                        </div>
+                        <p className="text-xs text-neutral-200 whitespace-pre-wrap break-words leading-relaxed">
+                          {msg.message}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMessage(msg.id)}
+                          aria-label={`Delete message from ${msg.name}`}
+                          className="text-neutral-500 hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-red-500/10 cursor-pointer"
+                          title="Delete Message"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 7. SETTINGS TAB */}
         {activeTab === 'settings' && (
           <div className="max-w-md bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-4">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -1580,16 +1986,37 @@ export default function AdminDashboardPage() {
               Update Admin Password
             </h3>
             <p className="text-xs text-neutral-400">
-              Change the password required to access this admin panel. Stored securely using salted Scrypt in Neon Postgres.
+              Change the password required to access this admin panel. Updating your password invalidates all active
+              sessions and requires signing in again.
             </p>
 
             <form onSubmit={handleChangePassword} className="space-y-4 pt-2">
               <div>
-                <label className="block text-xs font-semibold text-neutral-300">New Password (min 8 chars)</label>
+                <label htmlFor="admin-current-password" className="block text-xs font-semibold text-neutral-300">
+                  Current Password
+                </label>
                 <input
+                  id="admin-current-password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  placeholder="Enter current password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="admin-new-password" className="block text-xs font-semibold text-neutral-300">
+                  New Password (min 8 chars)
+                </label>
+                <input
+                  id="admin-new-password"
                   type="password"
                   required
                   minLength={8}
+                  autoComplete="new-password"
                   placeholder="Enter new secure password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -1599,10 +2026,10 @@ export default function AdminDashboardPage() {
 
               <button
                 type="submit"
-                disabled={newPassword.length < 8}
+                disabled={saving || !currentPassword || newPassword.length < 8}
                 className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2.5 text-xs transition-colors cursor-pointer disabled:opacity-50"
               >
-                <Save className="h-3.5 w-3.5" />
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                 Update Password
               </button>
             </form>

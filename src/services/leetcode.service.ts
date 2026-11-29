@@ -310,6 +310,11 @@ export async function fetchLeetCodeData(username = 'Saran-R'): Promise<LeetCodeA
               count
               submissions
             }
+            totalSubmissionNum {
+              difficulty
+              count
+              submissions
+            }
           }
           languageProblemCount {
             languageName
@@ -358,14 +363,36 @@ export async function fetchLeetCodeData(username = 'Saran-R'): Promise<LeetCodeA
 
       if (matchedUser) {
         const stats = matchedUser.submitStatsGlobal?.acSubmissionNum || [];
-        const allStats = stats.find((s: LeetCodeDifficultyCount) => s.difficulty === 'All') || { count: 90, submissions: 274 };
-        const easyStats = stats.find((s: LeetCodeDifficultyCount) => s.difficulty === 'Easy') || { count: 81, submissions: 257 };
-        const mediumStats = stats.find((s: LeetCodeDifficultyCount) => s.difficulty === 'Medium') || { count: 9, submissions: 17 };
-        const hardStats = stats.find((s: LeetCodeDifficultyCount) => s.difficulty === 'Hard') || { count: 0, submissions: 0 };
+        const totalStats = matchedUser.submitStatsGlobal?.totalSubmissionNum || [];
+        const allStats = stats.find((s: LeetCodeDifficultyCount) => s.difficulty === 'All');
+        const easyStats = stats.find((s: LeetCodeDifficultyCount) => s.difficulty === 'Easy');
+        const mediumStats = stats.find((s: LeetCodeDifficultyCount) => s.difficulty === 'Medium');
+        const hardStats = stats.find((s: LeetCodeDifficultyCount) => s.difficulty === 'Hard');
+        const allTotalStats = totalStats.find((s: LeetCodeDifficultyCount) => s.difficulty === 'All');
+
+        const totalSolved = allStats?.count ?? FALLBACK_LEETCODE_DATA.totalSolved;
+        const easySolved = easyStats?.count ?? FALLBACK_LEETCODE_DATA.easySolved;
+        const mediumSolved = mediumStats?.count ?? FALLBACK_LEETCODE_DATA.mediumSolved;
+        const hardSolved = hardStats?.count ?? FALLBACK_LEETCODE_DATA.hardSolved;
+        const acceptedSubmissions =
+          allStats && allStats.submissions > 0
+            ? allStats.submissions
+            : FALLBACK_LEETCODE_DATA.acceptedSubmissions;
+        const hasRealTotal = Boolean(allTotalStats && allTotalStats.submissions > 0);
+        const totalSubmissions = hasRealTotal
+          ? allTotalStats!.submissions
+          : FALLBACK_LEETCODE_DATA.totalSubmissions;
+        const acceptanceRate =
+          hasRealTotal && totalSubmissions > 0
+            ? Math.round((acceptedSubmissions / totalSubmissions) * 1000) / 10
+            : FALLBACK_LEETCODE_DATA.acceptanceRate;
 
         // Parse language stats
         const rawLangs = matchedUser.languageProblemCount || [];
-        const totalSolvedLang = rawLangs.reduce((acc: number, curr: { problemsSolved: number }) => acc + curr.problemsSolved, 0) || allStats.count;
+        const totalSolvedLang =
+          rawLangs.reduce((acc: number, curr: { problemsSolved: number }) => acc + curr.problemsSolved, 0) ||
+          totalSolved ||
+          1;
         const languages: LeetCodeLanguageStat[] = rawLangs.map((l: { languageName: string; problemsSolved: number }) => ({
           languageName: l.languageName,
           problemsSolved: l.problemsSolved,
@@ -432,17 +459,17 @@ export async function fetchLeetCodeData(username = 'Saran-R'): Promise<LeetCodeA
         return {
           username,
           ranking: matchedUser.profile?.ranking || FALLBACK_LEETCODE_DATA.ranking,
-          totalSolved: allStats.count,
+          totalSolved,
           totalQuestions: 4114,
-          easySolved: easyStats.count,
+          easySolved,
           totalEasy: 976,
-          mediumSolved: mediumStats.count,
+          mediumSolved,
           totalMedium: 2148,
-          hardSolved: hardStats.count,
+          hardSolved,
           totalHard: 990,
-          totalSubmissions: 450,
-          acceptedSubmissions: allStats.submissions,
-          acceptanceRate: Math.round((allStats.submissions / 450) * 1000) / 10 || 60.9,
+          totalSubmissions,
+          acceptedSubmissions,
+          acceptanceRate,
           streak: matchedUser.userCalendar?.streak || 9,
           totalActiveDays: matchedUser.userCalendar?.totalActiveDays || 13,
           languages: languages.length > 0 ? languages : FALLBACK_LEETCODE_DATA.languages,

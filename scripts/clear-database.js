@@ -16,10 +16,10 @@ async function clearDatabase() {
     process.exit(1);
   }
 
-  const connectionString = match[1];
+  const connectionString = match[1].replace(/([?&])sslmode=require\b/g, '$1sslmode=verify-full');
   const pool = new Pool({
     connectionString,
-    ssl: { rejectUnauthorized: false },
+    ssl: { rejectUnauthorized: true },
   });
 
   try {

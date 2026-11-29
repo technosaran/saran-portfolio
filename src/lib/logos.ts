@@ -61,13 +61,13 @@ export const ENTITY_REGISTRY: Record<string, EntityInfo> = {
   // --- AI, Machine Learning & Data Science ---
   'pytorch': { domain: 'pytorch.org', deviconName: 'pytorch', brandColor: '#ee4c2c', displayName: 'PyTorch' },
   'torch': { domain: 'pytorch.org', deviconName: 'pytorch', brandColor: '#ee4c2c', displayName: 'PyTorch' },
-  'opencv': { domain: 'opencv.org', deviconName: 'opencv', brandColor: '#5c3ee8', displayName: 'OpenCV' },
+  'opencv': { domain: 'opencv.org', deviconName: 'opencv', brandColor: '#0ea5e9', displayName: 'OpenCV' },
   'scikit-learn': { domain: 'scikit-learn.org', deviconName: 'scikitlearn', brandColor: '#f7931e', displayName: 'Scikit-Learn' },
   'sklearn': { domain: 'scikit-learn.org', deviconName: 'scikitlearn', brandColor: '#f7931e', displayName: 'Scikit-Learn' },
-  'pandas': { domain: 'pandas.pydata.org', deviconName: 'pandas', brandColor: '#150458', displayName: 'Pandas' },
+  'pandas': { domain: 'pandas.pydata.org', deviconName: 'pandas', brandColor: '#0ea5e9', displayName: 'Pandas' },
   'numpy': { domain: 'numpy.org', deviconName: 'numpy', brandColor: '#013243', displayName: 'NumPy' },
   'spacy': { domain: 'spacy.io', brandColor: '#09a3d5', displayName: 'SpaCy' },
-  'computer vision': { domain: 'opencv.org', deviconName: 'opencv', brandColor: '#5c3ee8', displayName: 'Computer Vision' },
+  'computer vision': { domain: 'opencv.org', deviconName: 'opencv', brandColor: '#0ea5e9', displayName: 'Computer Vision' },
   'cuda': { domain: 'nvidia.com', brandColor: '#76b900', displayName: 'NVIDIA CUDA' },
 
   // --- Databases, Cloud & DevOps ---
@@ -90,20 +90,55 @@ export const ENTITY_REGISTRY: Record<string, EntityInfo> = {
   'linkedin': { domain: 'linkedin.com', deviconName: 'linkedin', brandColor: '#0a66c2', displayName: 'LinkedIn' },
 };
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function findWordBoundaryIndex(haystack: string, needle: string): number {
+  if (!needle) return -1;
+  const regex = new RegExp(`(?:^|[^a-z0-9])(${escapeRegExp(needle)})(?:$|[^a-z0-9])`, 'i');
+  const match = regex.exec(haystack);
+  if (!match) return -1;
+  const fullIndex = match.index;
+  const offset = match[0].toLowerCase().indexOf(needle.toLowerCase());
+  return fullIndex + Math.max(0, offset);
+}
+
 /**
  * Normalizes input name to find registry entry
  */
 export function getEntityInfo(name: string): EntityInfo | null {
   if (!name) return null;
   const clean = name.toLowerCase().trim();
+  if (!clean) return null;
 
-  // 1. Direct match
+  // 1. Direct exact match
   if (ENTITY_REGISTRY[clean]) return ENTITY_REGISTRY[clean];
 
-  // 2. Substring matching
+  // 2a. Word-boundary match where the input contains a canonical registry key
+  let bestMatch: { idx: number; len: number; info: EntityInfo } | null = null;
   for (const [key, val] of Object.entries(ENTITY_REGISTRY)) {
-    if (clean.includes(key) || key.includes(clean)) {
-      return val;
+    const matchIdx = findWordBoundaryIndex(clean, key);
+    if (matchIdx !== -1) {
+      if (
+        !bestMatch ||
+        matchIdx < bestMatch.idx ||
+        (matchIdx === bestMatch.idx && key.length > bestMatch.len)
+      ) {
+        bestMatch = { idx: matchIdx, len: key.length, info: val };
+      }
+    }
+  }
+  if (bestMatch) {
+    return bestMatch.info;
+  }
+
+  // 2b. Multi-char word-boundary token match inside registry keys (never match <= 2 chars as substring)
+  if (clean.length > 2) {
+    for (const [key, val] of Object.entries(ENTITY_REGISTRY)) {
+      if (findWordBoundaryIndex(key, clean) !== -1) {
+        return val;
+      }
     }
   }
 
@@ -119,17 +154,18 @@ export function getEntityInfo(name: string): EntityInfo | null {
 }
 
 /**
- * Returns user-configured Logo.dev high-resolution PNG URL
+ * Returns user-configured Logo.dev high-resolution PNG URL, or empty string if API key is unset
  */
-export function getLogoDevUrl(domain: string, size: number = 160): string {
-  const token =
-    process.env.NEXT_PUBLIC_LOGOS_DEV_API_KEY ||
-    'pk_bIuq9jRhRO-QRCdxlZWt4Q';
+export function getLogoDevUrl(domain: string, size: number = 64): string {
+  const token = process.env.NEXT_PUBLIC_LOGOS_DEV_API_KEY?.trim();
+  if (!token) {
+    return '';
+  }
 
   const params = new URLSearchParams();
-  if (token) params.set('token', token);
-  // High-density 3x retina scaling for razor-sharp rendering on 4K/Retina displays
-  params.set('size', String(Math.max(size * 3, 200)));
+  params.set('token', token);
+  // Compact 2x retina scaling capped at 128px
+  params.set('size', String(Math.min(128, Math.max(size * 2, 64))));
   params.set('format', 'png');
   params.set('retina', 'true');
 
@@ -181,9 +217,12 @@ export function getCandidateLogoUrls(name: string, size: number = 64): string[] 
     urls.push(getDeviconVectorUrl(info.deviconName));
   }
 
-  // Logo.dev (Tier 1 for corporations, providers, banks, institutions)
+  // Logo.dev (Tier 1 for corporations, providers, banks, institutions when configured)
   if (info.domain) {
-    urls.push(getLogoDevUrl(info.domain, size));
+    const logoDevUrl = getLogoDevUrl(info.domain, size);
+    if (logoDevUrl) {
+      urls.push(logoDevUrl);
+    }
     urls.push(getUnavatarUrl(info.domain));
     urls.push(getGoogleFaviconUrl(info.domain, 128));
   }

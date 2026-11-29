@@ -70,8 +70,8 @@ const FALLBACK_GITHUB_DATA: GitHubActivityData = {
       name: 'SQL & PLpgSQL',
       share: 6,
       bytes: 112312,
-      color: 'bg-indigo-500',
-      textColor: 'text-indigo-400',
+      color: 'bg-sky-500',
+      textColor: 'text-sky-400',
       usage: 'PostgreSQL schemas, Supabase Row-Level Security, database migrations'
     },
     {
@@ -286,8 +286,8 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
           textColor = 'text-blue-400';
           usage = 'Next.js 16 App Router, arthaX Wealth Terminal, Modern UI components';
         } else if (l.name === 'PLpgSQL' || l.name === 'SQL') {
-          color = 'bg-indigo-500';
-          textColor = 'text-indigo-400';
+          color = 'bg-sky-500';
+          textColor = 'text-sky-400';
           usage = 'PostgreSQL schemas, Supabase Row-Level Security, Database functions';
         } else if (l.name === 'Python') {
           color = 'bg-emerald-500';
