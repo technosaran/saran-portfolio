@@ -123,7 +123,7 @@ export default function Navbar({ profile, onOpenCommandMenu }: NavbarProps) {
             : 'border-[#1b202e] bg-[#0a0c13]/80 backdrop-blur-md'
         }`}
       >
-        <div className="flex items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-2.5">
+        <div className="relative z-50 flex items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-2.5">
           {/* Brand Identity - Logo links to homepage */}
           <Link href="/" className="flex items-center gap-2.5 group shrink-0" aria-label="Go to homepage">
             <span className="relative inline-flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-500/30 bg-gradient-to-br from-emerald-500/15 to-sky-500/10 text-[11px] font-mono font-bold text-emerald-400 group-hover:border-emerald-400/60 group-hover:shadow-[0_0_16px_rgba(16,185,129,0.25)] transition-all">

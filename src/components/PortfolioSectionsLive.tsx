@@ -239,6 +239,7 @@ export default function PortfolioSectionsLive({
             </span>
             <Link
               href="/admin"
+              prefetch={false}
               className="text-zinc-400 hover:text-emerald-400 transition-colors inline-flex items-center gap-1 text-[11px] font-mono"
               title="Admin Portal"
             >

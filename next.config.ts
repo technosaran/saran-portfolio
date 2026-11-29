@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
+const isVercelRuntime = Boolean(process.env.VERCEL);
 const hasGa = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
 
 const cspDirectives = [
@@ -14,7 +15,7 @@ const cspDirectives = [
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  ...(!isDev ? ['upgrade-insecure-requests'] : []),
+  ...(isVercelRuntime ? ['upgrade-insecure-requests'] : []),
 ];
 
 const securityHeaders = [

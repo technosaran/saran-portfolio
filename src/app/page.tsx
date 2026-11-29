@@ -23,6 +23,19 @@ function normalizeDashes(value: string): string {
   return value.replace(/[\u2013\u2014]/g, '-');
 }
 
+function truncateAtWordBoundary(value: string, maxLength = 160): string {
+  const clean = normalizeDashes(value).replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+  const slice = clean.slice(0, maxLength + 1);
+  const lastSentenceEnd = slice.lastIndexOf('. ');
+  if (lastSentenceEnd >= Math.floor(maxLength * 0.55)) {
+    return slice.slice(0, lastSentenceEnd + 1).trim();
+  }
+  const lastSpace = slice.lastIndexOf(' ');
+  const trimmed = lastSpace > 0 ? slice.slice(0, lastSpace) : clean.slice(0, maxLength);
+  return trimmed.replace(/[,:;.\s-]+$/, '');
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const profile = await getCachedProfile();
   const fullName = normalizeDisplayName(profile.full_name);
@@ -30,9 +43,10 @@ export async function generateMetadata(): Promise<Metadata> {
     profile.title || 'AI & ML Engineer | Full-Stack Cloud Architect'
   );
   const title = `${fullName} | ${roleTitle}`;
-  const description = normalizeDashes(
-    profile.bio?.slice(0, 160) ||
-      'AI/ML engineering student at Panimalar Engineering College (2023-2027). Building scalable web platforms, computer vision pipelines, and cloud workloads with Next.js, PyTorch, and AWS.'
+  const description = truncateAtWordBoundary(
+    profile.bio ||
+      'AI/ML engineering student at Panimalar Engineering College (2023-2027). Building scalable web platforms, computer vision pipelines, and cloud workloads with Next.js, PyTorch, and AWS.',
+    160
   );
   const ogDescription = normalizeDashes(profile.headline || description);
 
