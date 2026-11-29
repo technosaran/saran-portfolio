@@ -14,17 +14,17 @@ export class ProfileRepository {
       const inserted = await db.insert(profile).values({
         full_name: data.full_name || 'SARAN R',
         title: data.title || 'Artificial Intelligence & Machine Learning Engineer',
-        headline: data.headline || 'AI/ML Engineering Student | Cloud Infrastructure & Full-Stack Architect',
-        bio: data.bio || 'Innovative AI/ML engineering student with hands-on experience in AWS cloud and full-stack development.',
+        headline: data.headline || 'AI/ML Engineering Student | Cloud Infrastructure & Full-Stack Systems',
+        bio: data.bio || 'AI/ML engineering student working with AWS cloud infrastructure and full-stack TypeScript systems.',
         email: data.email || 'iamsaran.ai@gmail.com',
         phone: data.phone || '+91 6384957740',
         location: data.location || 'Chennai, Tamil Nadu',
         college: data.college || 'Panimalar Engineering College',
         degree: data.degree || 'Bachelor of Technology in Artificial Intelligence and Machine Learning',
-        graduation_year: data.graduation_year || '2023 – 2027',
+        graduation_year: data.graduation_year || '2023 - 2027',
         github_url: data.github_url || 'https://github.com/technosaran',
         linkedin_url: data.linkedin_url || 'https://linkedin.com/in/saran-r-b2b1a5275',
-        website_url: data.website_url || 'https://technosaran.vercel.app',
+        website_url: data.website_url || 'https://technosaran.me',
         leetcode_url: data.leetcode_url || 'https://leetcode.com/u/Saran-R/',
       }).returning();
       return inserted[0];

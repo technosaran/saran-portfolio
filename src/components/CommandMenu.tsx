@@ -20,6 +20,7 @@ import {
 import { GithubIcon, LinkedinIcon, LeetCodeIcon } from './SocialIcons';
 import { useToast } from './Toast';
 import { useRealtimeData } from './RealtimePortfolioProvider';
+import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 
 type CommandCategory =
   | 'Navigation'
@@ -114,7 +115,7 @@ export default function CommandMenu({
 
     const experienceItems: CommandItem[] = experience.map((e) => ({
       id: `exp-${e.id}`,
-      title: `${e.role} — ${e.company}`,
+      title: `${e.role} - ${e.company}`,
       subtitle: `${e.period} · ${e.location || 'Remote'}`,
       category: 'Credentials',
       icon: Briefcase,
@@ -175,7 +176,6 @@ export default function CommandMenu({
         category: 'Navigation',
         icon: Activity,
         action: () => navigateTo('#activity'),
-        badge: '90+ Solved',
       },
       {
         id: 'nav-certifications',
@@ -230,7 +230,8 @@ export default function CommandMenu({
         icon: Download,
         action: () => {
           onClose();
-          window.open(resumeUrl, '_blank', 'noopener,noreferrer');
+          const safeResume = sanitizeExternalUrl(resumeUrl) || (resumeUrl.startsWith('/') ? resumeUrl : null);
+          if (safeResume) window.open(safeResume, '_blank', 'noopener,noreferrer');
         },
         badge: 'PDF',
       },
@@ -256,7 +257,8 @@ export default function CommandMenu({
         icon: GithubIcon,
         action: () => {
           onClose();
-          window.open(profile.github_url || 'https://github.com/technosaran', '_blank', 'noopener,noreferrer');
+          const safeUrl = sanitizeExternalUrl(profile.github_url) || 'https://github.com/technosaran';
+          window.open(safeUrl, '_blank', 'noopener,noreferrer');
         },
       },
       {
@@ -267,22 +269,21 @@ export default function CommandMenu({
         icon: LinkedinIcon,
         action: () => {
           onClose();
-          window.open(
-            profile.linkedin_url || 'https://linkedin.com/in/saran-r-b2b1a5275',
-            '_blank',
-            'noopener,noreferrer'
-          );
+          const safeUrl =
+            sanitizeExternalUrl(profile.linkedin_url) || 'https://linkedin.com/in/saran-r-b2b1a5275';
+          window.open(safeUrl, '_blank', 'noopener,noreferrer');
         },
       },
       {
         id: 'social-leetcode',
         title: 'LeetCode Profile',
-        subtitle: 'leetcode.com/u/Saran-R/ (90+ Solved)',
+        subtitle: 'leetcode.com/u/Saran-R/',
         category: 'Socials',
         icon: LeetCodeIcon,
         action: () => {
           onClose();
-          window.open(profile.leetcode_url || 'https://leetcode.com/u/Saran-R/', '_blank', 'noopener,noreferrer');
+          const safeUrl = sanitizeExternalUrl(profile.leetcode_url) || 'https://leetcode.com/u/Saran-R/';
+          window.open(safeUrl, '_blank', 'noopener,noreferrer');
         },
       },
     ];
@@ -374,7 +375,7 @@ export default function CommandMenu({
             }}
             placeholder="Search sections, projects, skills (e.g. PyTorch), certs..."
             aria-label="Search commands, projects, skills, or actions"
-            className="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none font-sans min-h-[36px]"
+            className="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 rounded-md px-1 font-sans min-h-[36px]"
           />
           {query ? (
             <button
@@ -401,9 +402,13 @@ export default function CommandMenu({
         </div>
 
         {/* Results List */}
-        <div className="max-h-[400px] overflow-y-auto p-2 space-y-1 scroll-py-2">
+        <div
+          role="listbox"
+          aria-label="Command palette results"
+          className="max-h-[400px] overflow-y-auto p-2 space-y-1 scroll-py-2"
+        >
           {filteredItems.length === 0 ? (
-            <div className="py-12 text-center text-xs font-mono text-zinc-500">
+            <div className="py-12 text-center text-xs font-mono text-zinc-400">
               No matching commands found for &quot;{query}&quot;.
             </div>
           ) : (
@@ -416,7 +421,7 @@ export default function CommandMenu({
               return (
                 <React.Fragment key={item.id}>
                   {showGroupHeader && (
-                    <div className="px-3 pt-2 pb-1 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+                    <div className="px-3 pt-2 pb-1 text-[10px] font-mono uppercase tracking-wider text-zinc-400">
                       {item.category}
                     </div>
                   )}
@@ -425,6 +430,8 @@ export default function CommandMenu({
                       itemRefs.current[index] = el;
                     }}
                     type="button"
+                    role="option"
+                    aria-selected={isSelected}
                     onClick={item.action}
                     onMouseEnter={() => setRawIndex(index)}
                     className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
@@ -475,7 +482,7 @@ export default function CommandMenu({
         </div>
 
         {/* Footer shortcuts hint */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-t border-[#1b1f2b] bg-[#0a0c12] text-[11px] font-mono text-zinc-400 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-t border-[#1b1f2b] bg-[#0a0c12] text-[11px] font-mono text-zinc-400 shrink-0">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">
               <kbd className="rounded border border-[#222838] bg-[#141722] px-1.5 py-0.5 text-[10px]">↑</kbd>
@@ -487,7 +494,7 @@ export default function CommandMenu({
               <span>select</span>
             </span>
           </div>
-          <span className="text-zinc-500">Type any skill, project, or cert</span>
+          <span className="hidden sm:inline text-zinc-400">Type any skill, project, or cert</span>
         </div>
       </div>
     </div>

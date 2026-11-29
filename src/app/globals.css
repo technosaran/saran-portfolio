@@ -40,12 +40,10 @@
     min-height: 100dvh;
   }
 
-  /* Lock body scroll when mobile menu is open */
+  /* Lock body scroll when mobile menu is open without resetting scroll position */
   body.menu-open {
     overflow: hidden;
-    position: fixed;
-    width: 100%;
-    inset: 0;
+    overscroll-behavior: none;
   }
 
   /* Prevent any element from causing horizontal overflow */
@@ -168,52 +166,6 @@
   background-color: #131620;
 }
 
-/* Interactive Mouse Spotlight Surface & Border Rim */
-.card-spotlight {
-  position: relative;
-  overflow: hidden;
-}
-.card-spotlight::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: radial-gradient(
-    280px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    var(--spotlight-border, rgba(16, 185, 129, 0.32)),
-    transparent 70%
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.28s ease;
-  z-index: 2;
-}
-.card-spotlight::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    380px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    var(--spotlight-fill, rgba(16, 185, 129, 0.055)),
-    transparent 70%
-  );
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.28s ease;
-  z-index: 1;
-}
-.card-spotlight:hover::before,
-.card-spotlight:hover::after {
-  opacity: 1;
-}
-
 /* Section Scroll Offset */
 section[id] {
   scroll-margin-top: 5rem;
@@ -232,43 +184,6 @@ section[id] {
 
 .safe-top {
   padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
-}
-
-/* Smooth Entrance on Scroll */
-.animate-on-scroll {
-  opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.animate-on-scroll.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.animate-on-scroll-scale {
-  opacity: 0;
-  transform: scale(0.98);
-  transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.animate-on-scroll-scale.is-visible {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.stagger-children > * {
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.stagger-children.is-visible > * {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 /* Skeleton loader */
@@ -293,140 +208,20 @@ section[id] {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-/* Status indicator pulse */
-@keyframes pulse-dot {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.4;
-    transform: scale(0.95);
-  }
-}
-
-.animate-pulse-dot {
-  animation: pulse-dot 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-/* ======================================================== */
-/* Celestial Orbit & Gravitational Physics Core Animations  */
-/* ======================================================== */
-
-/* Prograde (Counter-Clockwise) Orbital Revolution */
-@keyframes orbit-spin-ccw {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-/* Retrograde / Clockwise Orbital Revolution */
-@keyframes orbit-spin-cw {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Synchronous Counter-Rotation for Prograde Orbit (keeps badges level and upright) */
-@keyframes counter-spin-ccw {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Counter-Rotation for Clockwise Orbit */
-@keyframes counter-spin-cw {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-/* Central Nucleus Gravitational Pulsation */
+/* Central Nucleus Subtle Glow */
 @keyframes nucleus-pulse {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 0 35px rgba(56, 189, 248, 0.45), 0 0 75px rgba(99, 102, 241, 0.3), inset 0 0 20px rgba(56, 189, 248, 0.35);
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.25), 0 0 56px rgba(14, 165, 233, 0.18), inset 0 0 18px rgba(16, 185, 129, 0.22);
   }
   50% {
-    transform: scale(1.04);
-    box-shadow: 0 0 60px rgba(56, 189, 248, 0.7), 0 0 110px rgba(99, 102, 241, 0.5), inset 0 0 30px rgba(56, 189, 248, 0.55);
+    transform: scale(1.02);
+    box-shadow: 0 0 40px rgba(16, 185, 129, 0.38), 0 0 76px rgba(14, 165, 233, 0.28), inset 0 0 24px rgba(16, 185, 129, 0.32);
   }
-}
-
-/* Event Horizon Prograde Accretion Spin */
-@keyframes event-horizon-spin {
-  0% {
-    transform: rotate(0deg) scale(1);
-  }
-  50% {
-    transform: rotate(-180deg) scale(1.02);
-  }
-  100% {
-    transform: rotate(-360deg) scale(1);
-  }
-}
-
-/* Spacetime Gravitational Wave Ripple */
-@keyframes spacetime-ripple {
-  0% {
-    transform: scale(0.75);
-    opacity: 0.85;
-  }
-  50% {
-    opacity: 0.35;
-  }
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-}
-
-.animate-orbit-ccw {
-  animation: orbit-spin-ccw linear infinite;
-}
-
-.animate-orbit-cw {
-  animation: orbit-spin-cw linear infinite;
-}
-
-.animate-counter-ccw {
-  animation: counter-spin-ccw linear infinite;
-}
-
-.animate-counter-cw {
-  animation: counter-spin-cw linear infinite;
 }
 
 .animate-nucleus-pulse {
-  animation: nucleus-pulse 3.8s ease-in-out infinite;
-}
-
-.animate-event-horizon {
-  animation: event-horizon-spin 25s linear infinite;
-}
-
-.animate-spacetime-ripple {
-  animation: spacetime-ripple 4s cubic-bezier(0.1, 0.5, 0.4, 1) infinite;
-}
-
-/* Pause animation on hover of an orbit ring or any badge inside */
-.orbit-ring:hover,
-.orbit-ring:has(:hover),
-.orbit-ring:hover .orbit-counter,
-.orbit-ring:has(:hover) .orbit-counter {
-  animation-play-state: paused !important;
+  animation: nucleus-pulse 4.2s ease-in-out infinite;
 }
 
 /* Reduced motion accessibility */

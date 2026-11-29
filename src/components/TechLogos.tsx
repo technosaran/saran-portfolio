@@ -427,8 +427,8 @@ export function DSALogo({ className = 'w-6 h-6' }: LogoProps) {
   return (
     <svg className={className} viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="64" cy="28" r="14" fill="#3B82F6" />
-      <circle cx="34" cy="74" r="14" fill="#6366F1" />
-      <circle cx="94" cy="74" r="14" fill="#6366F1" />
+      <circle cx="34" cy="74" r="14" fill="#0ea5e9" />
+      <circle cx="94" cy="74" r="14" fill="#0ea5e9" />
       <circle cx="20" cy="108" r="10" fill="#38BDF8" />
       <circle cx="48" cy="108" r="10" fill="#38BDF8" />
       <line x1="64" y1="28" x2="34" y2="74" stroke="#93C5FD" strokeWidth="6" />
@@ -465,7 +465,7 @@ export function MicroservicesLogo({ className = 'w-6 h-6' }: LogoProps) {
   return (
     <svg className={className} viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
       <rect x="18" y="18" width="36" height="36" rx="8" fill="#38BDF8" />
-      <rect x="74" y="18" width="36" height="36" rx="8" fill="#818CF8" />
+      <rect x="74" y="18" width="36" height="36" rx="8" fill="#0ea5e9" />
       <rect x="46" y="74" width="36" height="36" rx="8" fill="#34D399" />
       <line x1="36" y1="54" x2="64" y2="74" stroke="white" strokeWidth="5" strokeDasharray="4 4" />
       <line x1="92" y1="54" x2="64" y2="74" stroke="white" strokeWidth="5" strokeDasharray="4 4" />
@@ -506,11 +506,11 @@ export function OSLogo({ className = 'w-6 h-6' }: LogoProps) {
 export function NetworksLogo({ className = 'w-6 h-6' }: LogoProps) {
   return (
     <svg className={className} viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="64" cy="30" r="14" fill="#6366f1" />
+      <circle cx="64" cy="30" r="14" fill="#10b981" />
       <circle cx="28" cy="98" r="14" fill="#3b82f6" />
       <circle cx="100" cy="98" r="14" fill="#3b82f6" />
-      <path d="M64 44v34M28 84l36-6M100 84l-36-6" stroke="#818cf8" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="64" cy="78" r="6" fill="#a5b4fc" />
+      <path d="M64 44v34M28 84l36-6M100 84l-36-6" stroke="#38bdf8" strokeWidth="6" strokeLinecap="round" />
+      <circle cx="64" cy="78" r="6" fill="#0ea5e9" />
     </svg>
   );
 }

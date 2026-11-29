@@ -5,6 +5,7 @@ import { ExternalLink, Flame, Activity } from 'lucide-react';
 import { GithubIcon, LeetCodeIcon } from './SocialIcons';
 import { GitHubActivityData, GitHubRepoItem } from '@/services/github.service';
 import { LeetCodeActivityData, LeetCodeTopicStat } from '@/services/leetcode.service';
+import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 
 interface ActivityShowcaseProps {
   initialGithubData?: GitHubActivityData;
@@ -22,7 +23,7 @@ const DEFAULT_REAL_GITHUB: GitHubActivityData = {
   languages: [
     {
       name: 'TypeScript',
-      share: 86,
+      share: 89,
       bytes: 2954244,
       color: 'bg-blue-500',
       textColor: 'text-blue-400',
@@ -32,8 +33,8 @@ const DEFAULT_REAL_GITHUB: GitHubActivityData = {
       name: 'SQL & PLpgSQL',
       share: 6,
       bytes: 209420,
-      color: 'bg-indigo-500',
-      textColor: 'text-indigo-400',
+      color: 'bg-sky-500',
+      textColor: 'text-sky-400',
       usage: 'PostgreSQL schemas, Supabase Row-Level Security, Database functions',
     },
     {
@@ -198,9 +199,15 @@ export default function ActivityShowcase({
   return (
     <div className="space-y-6">
       {/* View Switcher */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl border border-[#1b1f2b] bg-[#0c0e14] w-full sm:w-fit">
+      <div
+        role="tablist"
+        aria-label="Engineering activity views"
+        className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl border border-[#1b1f2b] bg-[#0c0e14] w-full sm:w-fit"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'all'}
           onClick={() => setActiveTab('all')}
           className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer whitespace-nowrap ${
             activeTab === 'all'
@@ -212,6 +219,8 @@ export default function ActivityShowcase({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'github'}
           onClick={() => setActiveTab('github')}
           className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer whitespace-nowrap ${
             activeTab === 'github'
@@ -223,6 +232,8 @@ export default function ActivityShowcase({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'leetcode'}
           onClick={() => setActiveTab('leetcode')}
           className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer whitespace-nowrap ${
             activeTab === 'leetcode'
@@ -237,17 +248,17 @@ export default function ActivityShowcase({
       <div className={`grid gap-6 ${activeTab === 'all' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
         {/* GitHub Card */}
         {(activeTab === 'all' || activeTab === 'github') && (
-          <div className="rounded-xl border border-[#1f2432] bg-[#0f1118] card-bevel p-5 sm:p-6 space-y-5">
+          <div className="rounded-xl border border-[#1f2432] bg-[#0f1118] card-bevel p-5 sm:p-6 space-y-5 min-w-0">
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#1b1f2b]">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <GithubIcon className="h-5 w-5 text-zinc-100 shrink-0" />
-                <div>
-                  <h3 className="text-sm font-bold text-zinc-100">GitHub Profile</h3>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-zinc-100 truncate">GitHub Profile</h3>
                   <a
-                    href={`https://github.com/${githubData.username}`}
+                    href={sanitizeExternalUrl(`https://github.com/${encodeURIComponent(githubData.username)}`) || 'https://github.com'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs font-mono text-zinc-400 hover:text-white"
+                    className="text-xs font-mono text-zinc-400 hover:text-white truncate block"
                   >
                     @{githubData.username}
                   </a>
@@ -255,7 +266,7 @@ export default function ActivityShowcase({
               </div>
 
               <a
-                href={`https://github.com/${githubData.username}`}
+                href={sanitizeExternalUrl(`https://github.com/${encodeURIComponent(githubData.username)}`) || 'https://github.com'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-mono text-zinc-400 hover:text-white whitespace-nowrap shrink-0"
@@ -308,7 +319,10 @@ export default function ActivityShowcase({
                     loading="eager"
                   />
                 </div>
-                <div className="flex items-center justify-between pt-2 text-[10px] font-mono text-zinc-500 border-t border-[#1b1f2b] mt-1.5">
+                <p className="sm:hidden text-[10px] font-mono text-zinc-400 pt-1">
+                  Swipe horizontally to inspect full heatmap
+                </p>
+                <div className="flex items-center justify-between pt-2 text-[10px] font-mono text-zinc-400 border-t border-[#1b1f2b] mt-1.5">
                   <span>Verified live from GitHub</span>
                   <span className="text-sky-400">@{githubData.username}</span>
                 </div>
@@ -355,7 +369,7 @@ export default function ActivityShowcase({
                 {githubData.repos.map((repo: GitHubRepoItem) => (
                   <a
                     key={repo.name}
-                    href={repo.url}
+                    href={sanitizeExternalUrl(repo.url) || 'https://github.com/technosaran'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block p-3.5 rounded-lg border border-[#1b1f2b] bg-[#12151e] hover:border-[#2e364d] transition-colors"
@@ -384,17 +398,17 @@ export default function ActivityShowcase({
 
         {/* LeetCode Card */}
         {(activeTab === 'all' || activeTab === 'leetcode') && (
-          <div className="rounded-xl border border-[#1f2432] bg-[#0f1118] card-bevel p-5 sm:p-6 space-y-5">
+          <div className="rounded-xl border border-[#1f2432] bg-[#0f1118] card-bevel p-5 sm:p-6 space-y-5 min-w-0">
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#1b1f2b]">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <LeetCodeIcon className="h-5 w-5 text-amber-500 shrink-0" />
-                <div>
-                  <h3 className="text-sm font-bold text-zinc-100">LeetCode Algorithmic Practice</h3>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-zinc-100 truncate">LeetCode Algorithmic Practice</h3>
                   <a
-                    href={`https://leetcode.com/u/${leetcodeData.username}/`}
+                    href={sanitizeExternalUrl(`https://leetcode.com/u/${encodeURIComponent(leetcodeData.username)}/`) || 'https://leetcode.com'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs font-mono text-zinc-400 hover:text-amber-400"
+                    className="text-xs font-mono text-zinc-400 hover:text-amber-400 truncate block"
                   >
                     u/{leetcodeData.username}
                   </a>
@@ -402,7 +416,7 @@ export default function ActivityShowcase({
               </div>
 
               <a
-                href={`https://leetcode.com/u/${leetcodeData.username}/`}
+                href={sanitizeExternalUrl(`https://leetcode.com/u/${encodeURIComponent(leetcodeData.username)}/`) || 'https://leetcode.com'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-mono text-zinc-400 hover:text-white whitespace-nowrap shrink-0"
@@ -471,7 +485,10 @@ export default function ActivityShowcase({
                     loading="eager"
                   />
                 </div>
-                <div className="flex items-center justify-between pt-2 text-[10px] font-mono text-zinc-500 border-t border-[#1b1f2b] mt-1.5">
+                <p className="sm:hidden text-[10px] font-mono text-zinc-400 pt-1">
+                  Swipe horizontally to inspect full heatmap
+                </p>
+                <div className="flex items-center justify-between pt-2 text-[10px] font-mono text-zinc-400 border-t border-[#1b1f2b] mt-1.5">
                   <span>Verified live from LeetCode GraphQL</span>
                   <span className="text-amber-500">u/{leetcodeData.username}</span>
                 </div>

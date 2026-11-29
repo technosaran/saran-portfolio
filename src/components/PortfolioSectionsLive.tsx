@@ -8,11 +8,11 @@ import SkillsNucleus from '@/components/SkillsNucleus';
 import CertificatesShowcase from '@/components/CertificatesShowcase';
 import ActivityShowcase from '@/components/ActivityShowcase';
 import ContactSection from '@/components/ContactSection';
-import ScrollReveal from '@/components/ScrollReveal';
 import { GithubIcon, LinkedinIcon, LeetCodeIcon } from '@/components/SocialIcons';
 import { useRealtimeData } from '@/components/RealtimePortfolioProvider';
 import { GitHubActivityData } from '@/services/github.service';
 import { LeetCodeActivityData } from '@/services/leetcode.service';
+import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 import { ArrowUp, Mail, Lock, Phone } from 'lucide-react';
 import Link from 'next/link';
 
@@ -49,6 +49,12 @@ export default function PortfolioSectionsLive({
           'Software Engineering (SDLC)',
         ];
 
+  const githubUrl = sanitizeExternalUrl(profile.github_url) || 'https://github.com/technosaran';
+  const linkedinUrl =
+    sanitizeExternalUrl(profile.linkedin_url) || 'https://linkedin.com/in/saran-r-b2b1a5275';
+  const leetcodeUrl =
+    sanitizeExternalUrl(profile.leetcode_url) || 'https://leetcode.com/u/Saran-R/';
+
   return (
     <>
       {/* Hero Section */}
@@ -58,156 +64,137 @@ export default function PortfolioSectionsLive({
         projectCount={projects.length}
         certCount={certificates.length}
         internshipCount={experience.length}
+        githubData={initialGithubData}
+        leetcodeData={initialLeetcodeData}
+        isRealtimeConnected={isRealtimeConnected}
       />
 
       {/* Featured Projects Section */}
       <section id="projects" className="py-14 md:py-20 border-b border-[#1b1f2b]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <ScrollReveal>
-            <div className="mb-8 space-y-1">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
-                  Featured Projects
-                </h2>
-                <span className="inline-flex items-center rounded-md border border-[#222838] bg-[#121520] px-2 py-0.5 text-[11px] font-mono text-zinc-400">
-                  {projects.length} {projects.length === 1 ? 'project' : 'projects'}
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
-                Full-stack platforms, computer vision pipelines, and natural language processing applications.
-              </p>
+          <div className="mb-8 space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+                Featured Projects
+              </h2>
+              <span className="inline-flex items-center rounded-md border border-[#222838] bg-[#121520] px-2 py-0.5 text-[11px] font-mono text-zinc-400">
+                {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+              </span>
             </div>
-          </ScrollReveal>
+            <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+              Full-stack platforms, computer vision pipelines, and natural language processing applications.
+            </p>
+          </div>
 
-          <ScrollReveal delay={60}>
-            <ProjectsShowcase projects={projects} />
-          </ScrollReveal>
+          <ProjectsShowcase projects={projects} />
         </div>
       </section>
 
       {/* Experience & Education Section */}
       <section id="experience" className="py-14 md:py-20 border-b border-[#1b1f2b]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <ScrollReveal>
-            <div className="mb-8 space-y-1">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
-                  Experience &amp; Education
-                </h2>
-                <span className="inline-flex items-center rounded-md border border-[#222838] bg-[#121520] px-2 py-0.5 text-[11px] font-mono text-zinc-400">
-                  {experience.length} {experience.length === 1 ? 'role' : 'roles'}
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
-                Hands-on engineering internships, cloud infrastructure deployments, and core academic foundations.
-              </p>
+          <div className="mb-8 space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+                Experience &amp; Education
+              </h2>
+              <span className="inline-flex items-center rounded-md border border-[#222838] bg-[#121520] px-2 py-0.5 text-[11px] font-mono text-zinc-400">
+                {experience.length} {experience.length === 1 ? 'role' : 'roles'}
+              </span>
             </div>
-            <ExperienceTimeline
-              experience={experience}
-              profile={profile}
-              displayedCoursework={displayedCoursework}
-            />
-          </ScrollReveal>
+            <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+              Hands-on engineering internships, cloud infrastructure deployments, and core academic foundations.
+            </p>
+          </div>
+          <ExperienceTimeline
+            experience={experience}
+            profile={profile}
+            displayedCoursework={displayedCoursework}
+          />
         </div>
       </section>
 
       {/* Technical Skills Section */}
       <section id="skills" className="py-14 md:py-20 border-b border-[#1b1f2b]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <ScrollReveal>
-            <div className="mb-8 space-y-1">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
-                  Technical Tooling
-                </h2>
-                <span className="inline-flex items-center rounded-md border border-[#222838] bg-[#121520] px-2 py-0.5 text-[11px] font-mono text-zinc-400">
-                  {skills.length} skills tracked
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
-                Core technologies used in production applications, deep learning architectures, and cloud deployments.
-              </p>
+          <div className="mb-8 space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+                Technical Tooling
+              </h2>
+              <span className="inline-flex items-center rounded-md border border-[#222838] bg-[#121520] px-2 py-0.5 text-[11px] font-mono text-zinc-400">
+                {skills.length} skills tracked
+              </span>
             </div>
-          </ScrollReveal>
+            <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+              Core technologies used in production applications, deep learning architectures, and cloud deployments.
+            </p>
+          </div>
 
-          <ScrollReveal delay={60}>
-            <SkillsNucleus skills={skills} />
-          </ScrollReveal>
+          <SkillsNucleus skills={skills} />
         </div>
       </section>
 
       {/* Engineering Activity Section (GitHub & LeetCode) */}
       <section id="activity" className="py-14 md:py-20 border-b border-[#1b1f2b]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <ScrollReveal>
-            <div className="mb-8 space-y-1">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
-                Activity &amp; Problem Solving
-              </h2>
-              <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
-                Open-source contributions on GitHub and algorithmic problem-solving on LeetCode.
-              </p>
-            </div>
-          </ScrollReveal>
+          <div className="mb-8 space-y-1">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+              Activity &amp; Problem Solving
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+              Open-source contributions on GitHub and algorithmic problem-solving on LeetCode.
+            </p>
+          </div>
 
-          <ScrollReveal delay={60}>
-            <ActivityShowcase
-              initialGithubData={initialGithubData}
-              initialLeetcodeData={initialLeetcodeData}
-            />
-          </ScrollReveal>
+          <ActivityShowcase
+            initialGithubData={initialGithubData}
+            initialLeetcodeData={initialLeetcodeData}
+          />
         </div>
       </section>
 
       {/* Certifications Section */}
       <section id="certifications" className="py-14 md:py-20 border-b border-[#1b1f2b]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <ScrollReveal>
-            <div className="mb-8 space-y-1">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
-                  Certifications
-                </h2>
-                <span className="inline-flex items-center rounded-md border border-[#222838] bg-[#121520] px-2 py-0.5 text-[11px] font-mono text-zinc-400">
-                  {certificates.length} verified
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
-                Professional certifications across cloud computing, machine learning, and software development.
-              </p>
+          <div className="mb-8 space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+                Certifications
+              </h2>
+              <span className="inline-flex items-center rounded-md border border-[#222838] bg-[#121520] px-2 py-0.5 text-[11px] font-mono text-zinc-400">
+                {certificates.length} verified
+              </span>
             </div>
-          </ScrollReveal>
+            <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+              Professional certifications across cloud computing, machine learning, and software development.
+            </p>
+          </div>
 
-          <ScrollReveal delay={60}>
-            <CertificatesShowcase certificates={certificates} />
-          </ScrollReveal>
+          <CertificatesShowcase certificates={certificates} />
         </div>
       </section>
 
       {/* Contact Section */}
       <section id="contact" className="py-14 md:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <ScrollReveal>
-            <div className="mb-8 space-y-1">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
-                Get in Touch
-              </h2>
-              <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
-                Open to full-time software engineering roles, AI/ML opportunities, and collaborative discussions.
-              </p>
-            </div>
-            <ContactSection profile={profile} />
-          </ScrollReveal>
+          <div className="mb-8 space-y-1">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+              Get in Touch
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+              Open to full-time software engineering roles, AI/ML opportunities, and collaborative discussions.
+            </p>
+          </div>
+          <ContactSection profile={profile} />
         </div>
       </section>
 
       {/* Compact Minimal Footer */}
       <footer className="border-t border-[#1b1f2b] bg-[#090a0f] py-7 text-xs text-zinc-400">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-zinc-400 text-xs">
-            <span className="text-zinc-500">
-              © {new Date().getFullYear()}
-            </span>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2.5 gap-y-1.5 text-zinc-400 text-xs">
+            <span>© {new Date().getFullYear()}</span>
             <Link
               href="/"
               className="font-semibold text-zinc-200 tracking-tight hover:text-emerald-400 transition-colors"
@@ -223,18 +210,30 @@ export default function PortfolioSectionsLive({
                   isRealtimeConnected
                     ? 'bg-emerald-400'
                     : dataSource === 'database'
-                    ? 'bg-amber-400'
-                    : 'bg-sky-400'
+                    ? 'bg-sky-400'
+                    : 'bg-zinc-400'
                 }`}
               />
               <span>
                 {isRealtimeConnected
                   ? 'Neon Live Sync'
                   : dataSource === 'database'
-                  ? 'Reconnecting Sync'
-                  : 'Next.js 16'}
+                  ? 'Neon Postgres'
+                  : 'Verified Snapshot'}
               </span>
             </span>
+            <span className="text-zinc-600" aria-hidden="true">
+              ·
+            </span>
+            <Link href="/privacy" className="text-zinc-400 hover:text-emerald-400 transition-colors">
+              Privacy Policy
+            </Link>
+            <span className="text-zinc-600" aria-hidden="true">
+              ·
+            </span>
+            <Link href="/terms" className="text-zinc-400 hover:text-emerald-400 transition-colors">
+              Terms
+            </Link>
             <span className="text-zinc-600" aria-hidden="true">
               ·
             </span>
@@ -248,32 +247,32 @@ export default function PortfolioSectionsLive({
             </Link>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1">
             <a
-              href={profile.github_url || 'https://github.com/technosaran'}
+              href={githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-zinc-400 hover:text-white transition-colors"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800/40 transition-colors"
               title="GitHub"
               aria-label="GitHub profile"
             >
               <GithubIcon className="h-4 w-4" />
             </a>
             <a
-              href={profile.linkedin_url || 'https://linkedin.com/in/saran-r-b2b1a5275'}
+              href={linkedinUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-zinc-400 hover:text-sky-400 transition-colors"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-sky-400 hover:bg-zinc-800/40 transition-colors"
               title="LinkedIn"
               aria-label="LinkedIn profile"
             >
               <LinkedinIcon className="h-4 w-4" />
             </a>
             <a
-              href={profile.leetcode_url || 'https://leetcode.com/u/Saran-R/'}
+              href={leetcodeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-zinc-400 hover:text-amber-400 transition-colors"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-amber-400 hover:bg-zinc-800/40 transition-colors"
               title="LeetCode"
               aria-label="LeetCode profile"
             >
@@ -281,7 +280,7 @@ export default function PortfolioSectionsLive({
             </a>
             <a
               href={`mailto:${profile.email}`}
-              className="text-zinc-400 hover:text-emerald-400 transition-colors"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-emerald-400 hover:bg-zinc-800/40 transition-colors"
               title={`Email ${profile.email}`}
               aria-label="Send email"
             >
@@ -289,7 +288,7 @@ export default function PortfolioSectionsLive({
             </a>
             <a
               href={`tel:${profile.phone.replace(/\s+/g, '')}`}
-              className="text-zinc-400 hover:text-sky-300 transition-colors sm:hidden"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-sky-300 hover:bg-zinc-800/40 transition-colors sm:hidden"
               title={`Call ${profile.phone}`}
               aria-label="Call phone number"
             >
@@ -299,7 +298,7 @@ export default function PortfolioSectionsLive({
 
           <a
             href="#home"
-            className="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-400 hover:text-zinc-100 transition-colors whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-mono text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/40 transition-colors whitespace-nowrap"
           >
             <span>Back to top</span>
             <ArrowUp className="h-3 w-3" />

@@ -46,7 +46,7 @@ const ORBIT_CENTER = ORBIT_STAGE_SIZE / 2;
 const CELESTIAL_ORBITS = {
   orbit1: { radius: 120, duration: 72, offset: 12, label: 'Languages', dotClass: 'bg-cyan-400' },
   orbit2: { radius: 208, duration: 72, offset: 12, label: 'Frameworks & Web', dotClass: 'bg-blue-400' },
-  orbit3: { radius: 296, duration: 72, offset: 10, label: 'AI & Machine Learning', dotClass: 'bg-purple-400' },
+  orbit3: { radius: 296, duration: 72, offset: 10, label: 'AI & Machine Learning', dotClass: 'bg-amber-400' },
   orbit4: { radius: 384, duration: 72, offset: 27, label: 'Cloud & Databases', dotClass: 'bg-emerald-400' },
 } as const;
 
@@ -124,11 +124,16 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
   // Close detail modal on Escape
   useEffect(() => {
     if (!selectedSkill) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelectedSkill(null);
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [selectedSkill]);
 
   // Auto-select readable Matrix view on narrow mobile screens on initial mount
@@ -142,7 +147,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
   useEffect(() => {
     const handleResize = () => {
       const arenaWidth = arenaRef.current ? arenaRef.current.clientWidth : window.innerWidth;
-      const targetScale = Math.min(0.88, Math.max(0.38, (arenaWidth - 24) / ORBIT_STAGE_SIZE));
+      const targetScale = Math.min(0.88, Math.max(0.3, (arenaWidth - 16) / ORBIT_STAGE_SIZE));
       setZoomScale(targetScale);
     };
 
@@ -249,7 +254,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
         name: dbSkill.name,
         category,
         categoryLabel: dbSkill.category || 'Technical Skill',
-        context: `${dbSkill.name} in modern full-stack production architecture (${dbSkill.level || 'Proficient'}).`,
+        context: `${dbSkill.name} (${dbSkill.level || 'Proficient'}).`,
         projects: ['Portfolio & Production Applications'],
         orbit,
         proficiency: dbSkill.level || 'Proficient',
@@ -409,10 +414,10 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
       case 3:
         return {
           badge: isCurrent
-            ? 'bg-purple-950/90 border-purple-400 shadow-[0_0_20px_rgba(168,85,247,0.65)] scale-105 z-30'
-            : 'bg-[#140e2b]/90 hover:bg-[#1e153f] border-purple-500/40 hover:border-purple-400 hover:shadow-[0_0_16px_rgba(168,85,247,0.45)] z-10',
-          dot: 'bg-purple-400 shadow-[0_0_8px_#c084fc]',
-          text: 'group-hover:text-purple-300',
+            ? 'bg-amber-950/90 border-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.55)] scale-105 z-30'
+            : 'bg-[#1a150a]/90 hover:bg-[#2a210f] border-amber-500/40 hover:border-amber-400 hover:shadow-[0_0_16px_rgba(245,158,11,0.4)] z-10',
+          dot: 'bg-amber-400 shadow-[0_0_8px_#fbbf24]',
+          text: 'group-hover:text-amber-300',
         };
       case 4:
       default:
@@ -429,7 +434,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
   const categoryHeadings: Record<string, { title: string; shortLabel: string; color: string }> = {
     languages: { title: 'Programming Languages', shortLabel: 'Languages', color: 'text-cyan-400' },
     frameworks: { title: 'Frameworks & Web Runtimes', shortLabel: 'Web & Frameworks', color: 'text-blue-400' },
-    aiml: { title: 'AI & Machine Learning', shortLabel: 'AI & ML', color: 'text-purple-400' },
+    aiml: { title: 'AI & Machine Learning', shortLabel: 'AI & ML', color: 'text-amber-400' },
     cloud: { title: 'Cloud Infrastructure & DevOps', shortLabel: 'Cloud & DevOps', color: 'text-sky-400' },
     database: { title: 'Databases & Storage', shortLabel: 'Databases', color: 'text-emerald-400' },
     fundamentals: { title: 'Core CS Fundamentals', shortLabel: 'CS Fundamentals', color: 'text-amber-400' },
@@ -439,9 +444,15 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
     <div className="relative w-full flex flex-col items-center justify-center select-none py-2 space-y-5">
       {/* Top View Switcher Controls */}
       <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 p-1 rounded-xl border border-[#1f2432] bg-[#0c0e14] w-full sm:w-fit">
+        <div
+          role="tablist"
+          aria-label="Technical skills view mode"
+          className="flex items-center gap-1.5 p-1 rounded-xl border border-[#1f2432] bg-[#0c0e14] w-full sm:w-fit"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={viewMode === 'orbital'}
             onClick={() => {
               userToggledModeRef.current = true;
               setViewMode('orbital');
@@ -457,6 +468,8 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={viewMode === 'matrix'}
             onClick={() => {
               userToggledModeRef.current = true;
               setViewMode('matrix');
@@ -474,14 +487,14 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
 
         {viewMode === 'matrix' && (
           <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search tools & frameworks..."
               aria-label="Search skills and frameworks"
-              className="w-full pl-9 pr-8 py-1.5 rounded-lg border border-[#202534] bg-[#0f1118] text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors font-mono"
+              className="w-full pl-9 pr-8 py-1.5 rounded-lg border border-[#202534] bg-[#0f1118] text-xs text-zinc-200 placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:border-emerald-500 transition-colors font-mono"
             />
             {searchQuery && (
               <button
@@ -545,25 +558,22 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
 
                 <circle cx={ORBIT_CENTER} cy={ORBIT_CENTER} r={CELESTIAL_ORBITS.orbit1.radius} fill="none" stroke="rgba(56, 189, 248, 0.25)" strokeWidth="1.5" strokeDasharray="4 6" />
                 <circle cx={ORBIT_CENTER} cy={ORBIT_CENTER} r={CELESTIAL_ORBITS.orbit2.radius} fill="none" stroke="rgba(59, 130, 246, 0.25)" strokeWidth="1.5" strokeDasharray="5 7" />
-                <circle cx={ORBIT_CENTER} cy={ORBIT_CENTER} r={CELESTIAL_ORBITS.orbit3.radius} fill="none" stroke="rgba(168, 85, 247, 0.25)" strokeWidth="1.5" strokeDasharray="6 8" />
+                <circle cx={ORBIT_CENTER} cy={ORBIT_CENTER} r={CELESTIAL_ORBITS.orbit3.radius} fill="none" stroke="rgba(245, 158, 11, 0.25)" strokeWidth="1.5" strokeDasharray="6 8" />
                 <circle cx={ORBIT_CENTER} cy={ORBIT_CENTER} r={CELESTIAL_ORBITS.orbit4.radius} fill="none" stroke="rgba(16, 185, 129, 0.25)" strokeWidth="1.5" strokeDasharray="6 10" />
               </svg>
 
               {/* Tech Nucleus */}
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 select-none pointer-events-none">
-                <div className="absolute inset-0 rounded-full border border-cyan-400/25 animate-spacetime-ripple pointer-events-none" />
-                <div className="absolute -inset-3 rounded-full border border-dashed border-cyan-400/35 animate-event-horizon pointer-events-none" />
-
-                <div className="relative w-26 h-26 rounded-full flex flex-col items-center justify-center p-2 text-center border-2 border-cyan-400/60 bg-gradient-to-b from-[#0b162c] via-[#091024] to-[#04060c] shadow-[0_0_30px_rgba(56,189,248,0.45),0_0_60px_rgba(99,102,241,0.28),inset_0_0_16px_rgba(56,189,248,0.35)] transition-all duration-300 animate-nucleus-pulse">
+                <div className="relative w-26 h-26 rounded-full flex flex-col items-center justify-center p-2 text-center border-2 border-cyan-400/60 bg-gradient-to-b from-[#0b162c] via-[#091024] to-[#04060c] shadow-[0_0_28px_rgba(16,185,129,0.28),0_0_48px_rgba(56,189,248,0.22),inset_0_0_16px_rgba(56,189,248,0.3)] transition-all duration-300 animate-nucleus-pulse">
                   {activeInspected ? (
                     <>
                       <div className="text-xs font-bold text-white tracking-tight line-clamp-1 px-1">
                         {activeInspected.name}
                       </div>
-                      <div className="text-[8px] font-mono text-cyan-300 uppercase tracking-wider mt-0.5 line-clamp-1 px-1">
+                      <div className="text-[10px] font-mono text-cyan-300 uppercase tracking-wider mt-0.5 line-clamp-1 px-1">
                         {activeInspected.categoryLabel}
                       </div>
-                      <div className="mt-1 px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[7px] font-mono text-cyan-300">
+                      <div className="mt-1 px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-mono text-cyan-300">
                         {activeInspected.proficiency || 'Active'}
                       </div>
                     </>
@@ -572,10 +582,10 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                       <div className="font-mono font-black text-base tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-white to-blue-300 whitespace-nowrap">
                         Tech Stack
                       </div>
-                      <div className="text-[9px] font-mono font-bold tracking-widest text-cyan-300 uppercase mt-0.5 leading-tight">
+                      <div className="text-[10px] font-mono font-bold tracking-widest text-cyan-300 uppercase mt-0.5 leading-tight">
                         Orbits
                       </div>
-                      <div className="text-[7.5px] font-mono text-zinc-400 mt-0.5">Click for details</div>
+                      <div className="text-[10px] font-mono text-zinc-400 mt-0.5">Click for details</div>
                     </>
                   )}
                 </div>
@@ -615,7 +625,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                         isPausedRef.current = selectedSkill !== null;
                       }}
                       onClick={() => setSelectedSkill(skill)}
-                      className="group relative flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
+                      className="group relative flex flex-col items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 rounded-xl"
                     >
                       <span
                         className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-200 shadow-lg group-hover:scale-110 group-active:scale-95 ${colors.badge} backdrop-blur-xl`}
@@ -739,10 +749,10 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                           <div className="flex items-center gap-2.5 min-w-0">
                             <BrandLogo name={skill.name} size={24} badgeVariant="glass" />
                             <div className="min-w-0">
-                              <h4 className="text-sm font-bold text-zinc-100 group-hover:text-emerald-400 transition-colors truncate">
+                              <h3 className="text-sm font-bold text-zinc-100 group-hover:text-emerald-400 transition-colors truncate">
                                 {skill.name}
-                              </h4>
-                              <span className="text-[10px] font-mono text-zinc-500 block">
+                              </h3>
+                              <span className="text-[10px] font-mono text-zinc-400 block">
                                 {skill.proficiency || 'Advanced'}
                               </span>
                             </div>

@@ -40,16 +40,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {/* Toast Render Portal */}
       <div 
         aria-live="polite" 
-        className="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+        className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-5 sm:right-5 z-[100] flex flex-col gap-2 sm:w-full sm:max-w-sm pointer-events-none"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-2xl transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 ${
+            className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-2xl transition-all duration-300 ${
               t.type === 'error'
                 ? 'bg-[#1c0d12]/95 border-rose-500/40 text-rose-200 shadow-[0_0_20px_rgba(244,63,94,0.2)]'
                 : t.type === 'info'
-                ? 'bg-[#090e24]/95 border-indigo-500/40 text-cyan-200 shadow-[0_0_20px_rgba(99,102,241,0.2)]'
+                ? 'bg-[#09121a]/95 border-sky-500/40 text-sky-200 shadow-[0_0_20px_rgba(14,165,233,0.2)]'
                 : 'bg-[#081614]/95 border-emerald-500/40 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.2)]'
             }`}
           >

@@ -4,24 +4,24 @@ export const FALLBACK_PROFILE: Profile = {
   id: 1,
   full_name: 'SARAN R',
   title: 'Artificial Intelligence & Machine Learning Engineer',
-  headline: 'AI/ML Engineering Student | Cloud Infrastructure & Full-Stack Architect',
-  bio: 'Artificial Intelligence and Machine Learning engineering student with hands-on experience in cloud infrastructure (AWS) and full-stack development. Proven ability to architect scalable web applications, implement machine learning models, and solve algorithmic challenges. Passionate about modern software engineering practices, robust database architecture, and building production-grade systems.',
+  headline: 'AI/ML Engineering Student | Cloud Infrastructure & Full-Stack Systems',
+  bio: 'Artificial Intelligence and Machine Learning engineering student working with AWS cloud infrastructure and full-stack TypeScript systems. Focuses on relational database schema design, backend APIs, computer vision, and NLP pipelines.',
   email: 'iamsaran.ai@gmail.com',
   phone: '+91 6384957740',
   location: 'Chennai, Tamil Nadu',
   college: 'Panimalar Engineering College',
   degree: 'Bachelor of Technology in Artificial Intelligence and Machine Learning',
-  graduation_year: '2023 – 2027',
+  graduation_year: '2023 - 2027',
   github_url: 'https://github.com/technosaran',
   linkedin_url: 'https://linkedin.com/in/saran-r-b2b1a5275',
-  website_url: 'https://technosaran.vercel.app',
+  website_url: 'https://technosaran.me',
   leetcode_url: 'https://leetcode.com/u/Saran-R/',
 };
 
 export const FALLBACK_PROJECTS: Project[] = [
   {
     id: 1,
-    title: 'arthaX – Enterprise Personal Financial Management Terminal',
+    title: 'arthaX - Personal Financial Management Terminal',
     description:
       'Full-stack wealth terminal for real-time tracking of investments and net worth with a dark-mode financial terminal experience.',
     tech_stack: ['Next.js', 'TypeScript', 'PostgreSQL', 'Supabase', 'TailwindCSS'],
@@ -67,7 +67,7 @@ export const FALLBACK_EXPERIENCE: Experience[] = [
     intern_id: 'edunet-ibm-aiml-2025',
     role: 'AI & ML Intern',
     company: 'Edunet Foundation (in partnership with AICTE & IBM SkillsBuild)',
-    period: 'June 2025 – July 2025',
+    period: 'June 2025 - July 2025',
     location: 'Remote',
     description: [
       'Engineered machine learning models using Python and Scikit-Learn during an intensive 6-week program via IBM SkillsBuild.',
@@ -79,7 +79,7 @@ export const FALLBACK_EXPERIENCE: Experience[] = [
     intern_id: 'codtech-cloud-2025',
     role: 'Cloud Computing Intern',
     company: 'CodTech IT Solutions',
-    period: 'May 2025 – June 2025',
+    period: 'May 2025 - June 2025',
     location: 'Remote',
     description: [
       'Deployed and managed scalable cloud infrastructure utilizing AWS services and Docker containerization.',
@@ -132,7 +132,7 @@ export const FALLBACK_CERTIFICATES: Certificate[] = [
   {
     id: 6,
     credential_id: 'NASSCOM-DATA-GOLD-2025',
-    title: 'Acquiring Data: IT-ITeS Sector Skills Council NASSCOM – FutureSkills Prime Gold',
+    title: 'Acquiring Data: IT-ITeS Sector Skills Council NASSCOM - FutureSkills Prime Gold',
     provider: 'NASSCOM',
     issue_date: '2025',
     url: null,

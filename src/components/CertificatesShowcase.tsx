@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { Search, Copy, Check, X, ExternalLink } from 'lucide-react';
 import { Certificate } from '@/lib/neon/db';
+import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 import { useToast } from './Toast';
 import BrandLogo from './BrandLogo';
 
@@ -41,7 +42,7 @@ const CERT_COMPETENCIES: Record<string, string[]> = {
     'Few-Shot & Zero-Shot Prompting',
     'AI Model Integration',
   ],
-  'NASSCOM-GOLD': [
+  'NASSCOM-DATA-GOLD': [
     'Data Acquisition Fundamentals',
     'Data Cleansing & Transformation',
     'Feature Preparation',
@@ -130,14 +131,14 @@ export default function CertificatesShowcase({ certificates }: CertificatesShowc
 
         {/* Search Input */}
         <div className="relative sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search credentials..."
             aria-label="Search certifications"
-            className="w-full rounded-lg border border-[#1b1f2b] bg-[#0f1118] pl-9 pr-8 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/60"
+            className="w-full rounded-lg border border-[#1b1f2b] bg-[#0f1118] pl-9 pr-8 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:border-emerald-500/60"
           />
           {searchQuery && (
             <button
@@ -180,14 +181,14 @@ export default function CertificatesShowcase({ certificates }: CertificatesShowc
                   </div>
 
                   <div>
-                    <h4 className="text-sm font-semibold text-zinc-100 leading-snug">{cert.title}</h4>
+                    <h3 className="text-sm font-semibold text-zinc-100 leading-snug">{cert.title}</h3>
                     <div className="text-xs text-emerald-400 font-medium mt-1">{cert.provider}</div>
                   </div>
 
                   {/* Competencies */}
                   {competencies && (
                     <div className="pt-2.5 border-t border-[#1b1f2b] space-y-1.5">
-                      <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
                         Curriculum Competencies
                       </div>
                       <ul className="text-[11px] text-zinc-400 space-y-1">
@@ -216,16 +217,16 @@ export default function CertificatesShowcase({ certificates }: CertificatesShowc
                       {copiedId === cert.id ? (
                         <Check className="h-3 w-3 text-emerald-400 shrink-0" />
                       ) : (
-                        <Copy className="h-3 w-3 text-zinc-500 shrink-0" />
+                        <Copy className="h-3 w-3 text-zinc-400 shrink-0" />
                       )}
                     </button>
                   ) : (
-                    <span className="text-zinc-500">Verified Credential</span>
+                    <span className="text-zinc-400">Verified Credential</span>
                   )}
 
-                  {cert.url && (
+                  {sanitizeExternalUrl(cert.url) && (
                     <a
-                      href={cert.url}
+                      href={sanitizeExternalUrl(cert.url) as string}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-zinc-300 hover:text-emerald-300 inline-flex items-center gap-1 shrink-0"

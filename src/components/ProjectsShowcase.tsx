@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { GithubIcon } from './SocialIcons';
 import { Project } from '@/lib/neon/db';
+import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 import { useToast } from './Toast';
 import BrandLogo from './BrandLogo';
 
@@ -49,10 +50,10 @@ function getDomainBadgeClasses(domainTag: string): string {
     return 'border-sky-500/25 bg-sky-500/10 text-sky-300';
   }
   if (lower.includes('nlp')) {
-    return 'border-violet-500/25 bg-violet-500/10 text-violet-300';
+    return 'border-amber-500/25 bg-amber-500/10 text-amber-300';
   }
   if (lower.includes('cloud')) {
-    return 'border-indigo-500/25 bg-indigo-500/10 text-indigo-300';
+    return 'border-sky-500/25 bg-sky-500/10 text-sky-200';
   }
   if (lower.includes('full-stack')) {
     return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300';
@@ -72,15 +73,20 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
 
   useEffect(() => {
     if (!inspectedProject) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setInspectedProject(null);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [inspectedProject]);
 
   const copyCloneCommand = async (project: Project) => {
-    const gitUrl = project.github_url || 'https://github.com/technosaran/arthax';
+    const gitUrl = sanitizeExternalUrl(project.github_url) || 'https://github.com/technosaran/arthax';
     const cmd = `git clone ${gitUrl}.git`;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -168,10 +174,10 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
             <div className="space-y-4 max-w-2xl">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-mono font-medium text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Flagship Production System</span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span>Featured Project</span>
                 </span>
-                {flagship.live_url && (
+                {sanitizeExternalUrl(flagship.live_url) && (
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-300 border border-[#22283a] bg-[#131620] px-2 py-0.5 rounded-md">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     <span>Live Deployment</span>
@@ -216,9 +222,9 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
 
             {/* Right Action Box */}
             <div className="lg:w-72 shrink-0 flex flex-col gap-2.5 pt-2 lg:pt-0">
-              {flagship.live_url && (
+              {sanitizeExternalUrl(flagship.live_url) && (
                 <a
-                  href={flagship.live_url}
+                  href={sanitizeExternalUrl(flagship.live_url) as string}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 px-4 py-2.5 text-xs font-semibold transition-all shadow-md active:scale-[0.98]"
@@ -228,9 +234,9 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                 </a>
               )}
 
-              {flagship.github_url && (
+              {sanitizeExternalUrl(flagship.github_url) && (
                 <a
-                  href={flagship.github_url}
+                  href={sanitizeExternalUrl(flagship.github_url) as string}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#262b3a] bg-[#12151e] hover:bg-[#181c28] hover:border-zinc-500 px-4 py-2.5 text-xs font-medium text-zinc-200 transition-all"
@@ -240,7 +246,7 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                 </a>
               )}
 
-              {flagship.github_url && (
+              {sanitizeExternalUrl(flagship.github_url) && (
                 <button
                   type="button"
                   onClick={() => copyCloneCommand(flagship)}
@@ -248,15 +254,15 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                   title="Copy git clone command"
                 >
                   <div className="flex items-center gap-1.5 truncate">
-                    <FolderGit2 className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                    <FolderGit2 className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
                     <span className="truncate">
-                      git clone {flagship.github_url.replace('https://github.com/', '')}
+                      git clone {flagship.github_url?.replace('https://github.com/', '')}
                     </span>
                   </div>
                   {copiedId === flagship.id ? (
                     <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0 ml-2" />
                   ) : (
-                    <Copy className="h-3.5 w-3.5 text-zinc-500 shrink-0 ml-2" />
+                    <Copy className="h-3.5 w-3.5 text-zinc-400 shrink-0 ml-2" />
                   )}
                 </button>
               )}
@@ -271,7 +277,7 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h3 className="text-sm font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-2">
               <span>Engineering Systems &amp; Pipelines</span>
-              <span className="text-zinc-500">({secondaryProjects.length})</span>
+              <span className="text-zinc-400">({secondaryProjects.length})</span>
             </h3>
 
             {availableFilters.length > 2 && (
@@ -327,9 +333,9 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                           {domainTag}
                         </span>
 
-                        {project.github_url && (
+                        {sanitizeExternalUrl(project.github_url) && (
                           <a
-                            href={project.github_url}
+                            href={sanitizeExternalUrl(project.github_url) as string}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1.5 text-zinc-400 hover:text-white transition-colors"
@@ -342,9 +348,9 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                       </div>
 
                       <div>
-                        <h4 className="text-lg font-bold tracking-tight text-zinc-100">
+                        <h3 className="text-lg font-bold tracking-tight text-zinc-100">
                           {project.title}
-                        </h4>
+                        </h3>
                         <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed font-normal">
                           {project.description}
                         </p>
@@ -376,10 +382,10 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                       </div>
 
                       <div className="flex items-center justify-between gap-2 text-xs pt-1">
-                        {project.github_url ? (
+                        {sanitizeExternalUrl(project.github_url) ? (
                           <>
                             <a
-                              href={project.github_url}
+                              href={sanitizeExternalUrl(project.github_url) as string}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 text-zinc-300 hover:text-white font-medium"
@@ -417,7 +423,7 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                               <Layers className="h-3.5 w-3.5 text-emerald-400" />
                               <span>Architecture Brief</span>
                             </button>
-                            <span className="text-[11px] font-mono text-zinc-500">
+                            <span className="text-[11px] font-mono text-zinc-400">
                               AI &amp; ML Lab
                             </span>
                           </>
@@ -476,7 +482,7 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
 
               {inspectedProject.highlights && inspectedProject.highlights.length > 0 && (
                 <div className="space-y-2">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
                     Key Engineering Outcomes
                   </div>
                   <ul className="space-y-2 text-xs text-zinc-300">
@@ -494,7 +500,7 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
               )}
 
               <div className="space-y-2">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
                   Technology Stack
                 </div>
                 <div className="flex flex-wrap gap-1.5">
