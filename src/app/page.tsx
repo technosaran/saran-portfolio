@@ -1,40 +1,40 @@
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 60;
 
 import type { Metadata } from 'next';
 import PortfolioClientShell from '@/components/PortfolioClientShell';
 import PortfolioSectionsLive from '@/components/PortfolioSectionsLive';
-import { 
-  fetchProfile, 
-  fetchProjects, 
-  fetchSkills, 
-  fetchExperience, 
-  fetchCertificates, 
-  Profile, 
-  Project, 
-  Skill, 
-  Experience, 
-  Certificate 
-} from '@/lib/neon/db';
-import { fetchGitHubData, GitHubActivityData } from '@/services/github.service';
-import { fetchLeetCodeData, LeetCodeActivityData } from '@/services/leetcode.service';
 import {
-  FALLBACK_PROFILE,
-  FALLBACK_PROJECTS,
-  FALLBACK_SKILLS,
-  FALLBACK_EXPERIENCE,
-  FALLBACK_CERTIFICATES,
-} from '@/lib/fallback-data';
+  getCachedProfile,
+  getCachedPortfolioData,
+  getCachedExternalActivity,
+} from '@/lib/data/portfolio-cache';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://technosaran.vercel.app';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://technosaran.me';
+
+function normalizeDisplayName(name?: string | null): string {
+  const trimmed = name?.trim();
+  if (!trimmed || trimmed.toUpperCase() === 'SARAN R') {
+    return 'Saran R';
+  }
+  return trimmed;
+}
+
+function normalizeDashes(value: string): string {
+  return value.replace(/[\u2013\u2014]/g, '-');
+}
 
 export async function generateMetadata(): Promise<Metadata> {
-  const profile = (await fetchProfile().catch(() => null)) || FALLBACK_PROFILE;
-  const fullName = profile.full_name || 'Saran R';
-  const title = `${fullName} — ${profile.title || 'AI & ML Engineer | Full-Stack Cloud Architect'}`;
-  const description =
+  const profile = await getCachedProfile();
+  const fullName = normalizeDisplayName(profile.full_name);
+  const roleTitle = normalizeDashes(
+    profile.title || 'AI & ML Engineer | Full-Stack Cloud Architect'
+  );
+  const title = `${fullName} | ${roleTitle}`;
+  const description = normalizeDashes(
     profile.bio?.slice(0, 160) ||
-    'AI/ML engineering student at Panimalar Engineering College (2023–2027). Building scalable web platforms, computer vision pipelines, and cloud workloads with Next.js, PyTorch, and AWS.';
+      'AI/ML engineering student at Panimalar Engineering College (2023-2027). Building scalable web platforms, computer vision pipelines, and cloud workloads with Next.js, PyTorch, and AWS.'
+  );
+  const ogDescription = normalizeDashes(profile.headline || description);
 
   return {
     title,
@@ -44,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     openGraph: {
       title,
-      description: profile.headline || description,
+      description: ogDescription,
       url: SITE_URL,
       siteName: `${fullName} Portfolio`,
       type: 'profile',
@@ -53,7 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
           url: '/opengraph-image',
           width: 1200,
           height: 630,
-          alt: `${fullName} — AI & ML Engineer Portfolio`,
+          alt: `${fullName} | AI & ML Engineer Portfolio`,
           type: 'image/png',
         },
       ],
@@ -61,7 +61,7 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: {
       card: 'summary_large_image',
       title,
-      description: profile.headline || description,
+      description: ogDescription,
       creator: '@technosaran',
       images: ['/twitter-image'],
     },
@@ -69,60 +69,25 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  let profile: Profile = FALLBACK_PROFILE;
-  let projects: Project[] = FALLBACK_PROJECTS;
-  let experience: Experience[] = FALLBACK_EXPERIENCE;
-  let certificates: Certificate[] = FALLBACK_CERTIFICATES;
-  let skills: Skill[] = FALLBACK_SKILLS;
-  let githubData: GitHubActivityData | undefined;
-  let leetcodeData: LeetCodeActivityData | undefined;
-  let dataSource: 'database' | 'fallback' = 'fallback';
+  const [portfolioData, externalActivity] = await Promise.all([
+    getCachedPortfolioData(),
+    getCachedExternalActivity(),
+  ]);
 
-  try {
-    const hasDb = Boolean(process.env.DATABASE_URL);
-    const results = await Promise.allSettled([
-      hasDb ? fetchProfile() : Promise.reject(new Error('No DATABASE_URL')),
-      hasDb ? fetchProjects() : Promise.reject(new Error('No DATABASE_URL')),
-      hasDb ? fetchSkills() : Promise.reject(new Error('No DATABASE_URL')),
-      hasDb ? fetchExperience() : Promise.reject(new Error('No DATABASE_URL')),
-      hasDb ? fetchCertificates() : Promise.reject(new Error('No DATABASE_URL')),
-      fetchGitHubData('technosaran'),
-      fetchLeetCodeData('Saran-R'),
-    ]);
-
-    let dbFulfilled = false;
-    if (results[0].status === 'fulfilled' && results[0].value) {
-      profile = results[0].value;
-      dbFulfilled = true;
-    }
-    if (results[1].status === 'fulfilled') {
-      projects = results[1].value;
-      dbFulfilled = true;
-    }
-    if (results[2].status === 'fulfilled') {
-      skills = results[2].value;
-      dbFulfilled = true;
-    }
-    if (results[3].status === 'fulfilled') {
-      experience = results[3].value;
-      dbFulfilled = true;
-    }
-    if (results[4].status === 'fulfilled') {
-      certificates = results[4].value;
-      dbFulfilled = true;
-    }
-    if (dbFulfilled) {
-      dataSource = 'database';
-    }
-    if (results[5].status === 'fulfilled' && results[5].value) {
-      githubData = results[5].value;
-    }
-    if (results[6].status === 'fulfilled' && results[6].value) {
-      leetcodeData = results[6].value;
-    }
-  } catch (err) {
-    console.warn('Database fetch in Home:', err);
-  }
+  const { profile, projects, skills, experience, certificates, dataSource } = portfolioData;
+  const displayName = normalizeDisplayName(profile.full_name);
+  const jobTitle = normalizeDashes(profile.title || 'AI & ML Engineer');
+  const personDescription = normalizeDashes(profile.bio || '');
+  const sameAs = Array.from(
+    new Set(
+      [
+        profile.github_url,
+        profile.linkedin_url,
+        profile.leetcode_url,
+        profile.website_url,
+      ].filter((url): url is string => Boolean(url))
+    )
+  );
 
   // Dynamic Rich Schema.org / JSON-LD Knowledge Graph for Google & Bing
   const jsonLd = {
@@ -131,16 +96,16 @@ export default async function Home() {
       {
         '@type': 'Person',
         '@id': `${SITE_URL}/#person`,
-        name: profile.full_name,
+        name: displayName,
         givenName: 'Saran',
         familyName: 'R',
         additionalName: 'technosaran',
         gender: 'https://schema.org/Male',
-        jobTitle: profile.title,
-        description: profile.bio,
+        jobTitle,
+        description: personDescription,
         email: `mailto:${profile.email}`,
         telephone: profile.phone,
-        url: profile.website_url || SITE_URL,
+        url: SITE_URL,
         image: `${SITE_URL}/opengraph-image`,
         homeLocation: {
           '@type': 'Place',
@@ -157,42 +122,40 @@ export default async function Home() {
           name: profile.college,
           sameAs: 'https://en.wikipedia.org/wiki/Panimalar_Engineering_College',
         },
-        knowsAbout: skills.length > 0 ? skills.map((s) => s.name) : [
-          'Artificial Intelligence',
-          'Machine Learning',
-          'Deep Learning',
-          'PyTorch',
-          'Computer Vision',
-          'Natural Language Processing',
-          'Next.js 16',
-          'TypeScript',
-          'PostgreSQL',
-          'AWS Cloud',
-          'Docker',
-          'Algorithms & Data Structures',
-        ],
+        knowsAbout:
+          skills.length > 0
+            ? skills.map((s) => normalizeDashes(s.name))
+            : [
+                'Artificial Intelligence',
+                'Machine Learning',
+                'Deep Learning',
+                'PyTorch',
+                'Computer Vision',
+                'Natural Language Processing',
+                'Next.js 16',
+                'TypeScript',
+                'PostgreSQL',
+                'AWS Cloud',
+                'Docker',
+                'Algorithms & Data Structures',
+              ],
         hasCredential: certificates.map((c) => ({
           '@type': 'EducationalOccupationalCredential',
-          name: c.title,
+          name: normalizeDashes(c.title),
           recognizedBy: {
             '@type': 'Organization',
-            name: c.provider,
+            name: normalizeDashes(c.provider),
           },
           credentialCategory: 'Certificate',
           ...(c.url ? { url: c.url } : {}),
         })),
-        sameAs: [
-          profile.github_url,
-          profile.linkedin_url,
-          profile.leetcode_url,
-          profile.website_url,
-        ].filter(Boolean),
+        sameAs,
       },
       {
         '@type': 'WebSite',
         '@id': `${SITE_URL}/#website`,
         url: SITE_URL,
-        name: `${profile.full_name} — AI & ML Engineer Portfolio`,
+        name: `${displayName} | AI & ML Engineer Portfolio`,
         publisher: {
           '@id': `${SITE_URL}/#person`,
         },
@@ -202,7 +165,7 @@ export default async function Home() {
         '@type': 'ProfilePage',
         '@id': `${SITE_URL}/#webpage`,
         url: SITE_URL,
-        name: `${profile.full_name} — Engineering Showcase`,
+        name: `${displayName} | Engineering Showcase`,
         isPartOf: {
           '@id': `${SITE_URL}/#website`,
         },
@@ -213,23 +176,27 @@ export default async function Home() {
           '@id': `${SITE_URL}/#person`,
         },
         primaryImageOfPage: `${SITE_URL}/opengraph-image`,
-        dateModified: profile.updated_at || new Date().toISOString(),
+        dateModified: profile.updated_at
+          ? new Date(profile.updated_at).toISOString()
+          : new Date().toISOString(),
       },
       {
         '@type': 'ItemList',
         '@id': `${SITE_URL}/#projects-list`,
         name: 'Featured Engineering Systems',
-        description: 'Production software systems, computer vision models, and full-stack platforms architected by Saran R.',
+        description: `Production software systems, computer vision models, and full-stack platforms architected by ${displayName}.`,
         itemListElement: projects.map((p, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
           item: {
             '@type': 'SoftwareSourceCode',
-            name: p.title,
-            description: p.description,
+            name: normalizeDashes(p.title),
+            description: normalizeDashes(p.description),
             programmingLanguage: p.tech_stack,
             ...(p.github_url ? { codeRepository: p.github_url } : {}),
-            ...(p.live_url ? { targetProduct: { '@type': 'WebApplication', url: p.live_url } } : {}),
+            ...(p.live_url
+              ? { targetProduct: { '@type': 'WebApplication', url: p.live_url } }
+              : {}),
             author: {
               '@id': `${SITE_URL}/#person`,
             },
@@ -263,11 +230,13 @@ export default async function Home() {
     <PortfolioClientShell initialData={initialData}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
       />
-      <PortfolioSectionsLive 
-        initialGithubData={githubData} 
-        initialLeetcodeData={leetcodeData} 
+      <PortfolioSectionsLive
+        initialGithubData={externalActivity.githubData}
+        initialLeetcodeData={externalActivity.leetcodeData}
       />
     </PortfolioClientShell>
   );

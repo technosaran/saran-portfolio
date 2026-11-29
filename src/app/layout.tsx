@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,7 +15,13 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://technosaran.vercel.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://technosaran.me";
+const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const GA_MEASUREMENT_ID_REGEX = /^(G|GT)-[A-Z0-9]{4,20}$/i;
+const rawGaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || "";
+const gaMeasurementId = GA_MEASUREMENT_ID_REGEX.test(rawGaMeasurementId)
+  ? rawGaMeasurementId
+  : null;
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -29,14 +36,13 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Saran R — AI & ML Engineer | Full-Stack Cloud Architect",
-    template: "%s | Saran R — AI & ML Engineer",
+    default: "Saran R - AI & ML Engineer | Full-Stack Cloud Architect",
+    template: "%s | Saran R - AI & ML Engineer",
   },
   description:
-    "Official engineering portfolio of Saran R — Artificial Intelligence & Machine Learning engineering student at Panimalar Engineering College (2023–2027). Architecting high-performance web systems with Next.js 16, PostgreSQL, AWS cloud workloads, and deep learning vision pipelines.",
+    "Official engineering portfolio of Saran R - Artificial Intelligence & Machine Learning engineering student at Panimalar Engineering College (2023-2027). Architecting high-performance web systems with Next.js 16, PostgreSQL, AWS cloud workloads, and deep learning vision pipelines.",
   applicationName: "Saran R Portfolio",
   authors: [{ name: "Saran R", url: SITE_URL }],
-  generator: "Next.js 16",
   keywords: [
     "Saran R",
     "Saran R Portfolio",
@@ -69,31 +75,34 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  verification: GOOGLE_SITE_VERIFICATION
+    ? { google: GOOGLE_SITE_VERIFICATION }
+    : undefined,
   openGraph: {
     type: "profile",
     firstName: "Saran",
     lastName: "R",
     username: "technosaran",
     gender: "male",
-    title: "Saran R — AI & ML Engineer | Full-Stack Cloud Architect",
+    title: "Saran R - AI & ML Engineer | Full-Stack Cloud Architect",
     description:
       "Engineering portfolio of Saran R. AI/ML Engineering student at Panimalar Engineering College building scalable full-stack web platforms, deep learning models, and AWS cloud architectures.",
     url: SITE_URL,
-    siteName: "Saran R — Engineering Showcase",
+    siteName: "Saran R | Engineering Showcase",
     locale: "en_US",
     images: [
       {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "Saran R — AI & ML Engineer Portfolio",
+        alt: "Saran R | AI & ML Engineer Portfolio",
         type: "image/png",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Saran R — AI & ML Engineer | Full-Stack Cloud Architect",
+    title: "Saran R - AI & ML Engineer | Full-Stack Cloud Architect",
     description:
       "AI/ML engineering student at Panimalar Engineering College. Full-stack developer & AWS Cloud architect building real-time vision pipelines & financial terminals.",
     creator: "@technosaran",
@@ -115,11 +124,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.ico', sizes: '32x32', type: 'image/x-icon' },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "32x32", type: "image/x-icon" },
     ],
-    shortcut: '/favicon.ico',
-    apple: '/favicon.svg',
+    shortcut: "/favicon.ico",
+    apple: "/favicon.svg",
   },
 };
 
@@ -138,6 +147,20 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-[#090a0f] text-zinc-100 font-sans selection:bg-emerald-500/20 selection:text-emerald-200 overflow-x-hidden antialiased max-w-[100vw]">
         {children}
+        {gaMeasurementId && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="google-analytics" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', ${JSON.stringify(gaMeasurementId)});`}
+            </Script>
+          </>
+        )}
       </body>
     </html>
   );
