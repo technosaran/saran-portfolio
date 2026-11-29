@@ -1,11 +1,22 @@
 import { describe, it, expect } from 'vitest';
+import { NextRequest } from 'next/server';
 import {
   adminLoginSchema,
   changePasswordSchema,
+  profileUpdateSchema,
   projectCreateSchema,
   skillCreateSchema,
   certificateCreateSchema,
+  contactMessageSchema,
+  guestbookSchema,
 } from '../src/lib/validation/schemas';
+import {
+  sanitizeExternalUrl,
+  escapeXml,
+  sanitizePlainText,
+  parsePositiveIntId,
+  getClientIp,
+} from '../src/lib/security/sanitize';
 
 describe('Validation Schemas', () => {
   describe('adminLoginSchema', () => {
@@ -28,28 +39,60 @@ describe('Validation Schemas', () => {
       expect(res.success).toBe(false);
     });
 
-    it('rejects empty password', () => {
-      const res = adminLoginSchema.safeParse({
-        email: 'iamsaran.ai@gmail.com',
-        password: '',
-      });
-      expect(res.success).toBe(false);
+    it('rejects empty password and passwords exceeding 128 characters', () => {
+      expect(
+        adminLoginSchema.safeParse({
+          email: 'iamsaran.ai@gmail.com',
+          password: '',
+        }).success
+      ).toBe(false);
+
+      expect(
+        adminLoginSchema.safeParse({
+          email: 'iamsaran.ai@gmail.com',
+          password: 'x'.repeat(129),
+        }).success
+      ).toBe(false);
     });
   });
 
   describe('changePasswordSchema', () => {
-    it('accepts passwords >= 8 characters', () => {
-      const res = changePasswordSchema.safeParse({ newPassword: 'StrongPassword1!' });
+    it('accepts valid currentPassword and newPassword >= 8 characters', () => {
+      const res = changePasswordSchema.safeParse({
+        currentPassword: 'OldPassword1!',
+        newPassword: 'StrongPassword1!',
+      });
       expect(res.success).toBe(true);
     });
 
-    it('rejects passwords < 8 characters', () => {
-      const res = changePasswordSchema.safeParse({ newPassword: 'short' });
-      expect(res.success).toBe(false);
+    it('rejects missing or empty currentPassword', () => {
+      expect(changePasswordSchema.safeParse({ newPassword: 'StrongPassword1!' }).success).toBe(false);
+      expect(
+        changePasswordSchema.safeParse({
+          currentPassword: '',
+          newPassword: 'StrongPassword1!',
+        }).success
+      ).toBe(false);
+    });
+
+    it('rejects newPassword < 8 characters or > 128 characters', () => {
+      expect(
+        changePasswordSchema.safeParse({
+          currentPassword: 'OldPassword1!',
+          newPassword: 'short',
+        }).success
+      ).toBe(false);
+
+      expect(
+        changePasswordSchema.safeParse({
+          currentPassword: 'OldPassword1!',
+          newPassword: 'a'.repeat(129),
+        }).success
+      ).toBe(false);
     });
   });
 
-  describe('projectCreateSchema', () => {
+  describe('projectCreateSchema & URL protocol safety', () => {
     it('validates project payload and normalizes string tech stack', () => {
       const res = projectCreateSchema.safeParse({
         title: 'arthaX Terminal',
@@ -66,12 +109,45 @@ describe('Validation Schemas', () => {
       }
     });
 
-    it('rejects empty project title', () => {
-      const res = projectCreateSchema.safeParse({
-        title: ' ',
-        description: 'Valid description text here',
-      });
-      expect(res.success).toBe(false);
+    it('rejects javascript:, data:, and vbscript: URLs on projects and profiles', () => {
+      expect(
+        projectCreateSchema.safeParse({
+          title: 'Unsafe Project',
+          description: 'Testing unsafe protocol rejection',
+          github_url: 'javascript:alert(1)',
+        }).success
+      ).toBe(false);
+
+      expect(
+        projectCreateSchema.safeParse({
+          title: 'Unsafe Project',
+          description: 'Testing unsafe data URL rejection',
+          live_url: 'data:text/html,<script>alert(1)</script>',
+        }).success
+      ).toBe(false);
+
+      expect(
+        profileUpdateSchema.safeParse({
+          website_url: 'javascript:alert(document.cookie)',
+        }).success
+      ).toBe(false);
+    });
+
+    it('rejects empty project title and arrays exceeding 50 items', () => {
+      expect(
+        projectCreateSchema.safeParse({
+          title: ' ',
+          description: 'Valid description text here',
+        }).success
+      ).toBe(false);
+
+      expect(
+        projectCreateSchema.safeParse({
+          title: 'Too Many Tags',
+          description: 'Valid description text here',
+          tech_stack: Array.from({ length: 51 }, (_, i) => `Tech${i}`),
+        }).success
+      ).toBe(false);
     });
   });
 
@@ -110,5 +186,108 @@ describe('Validation Schemas', () => {
         expect(res.data.url).toBeNull();
       }
     });
+
+    it('rejects javascript: certificate URLs', () => {
+      const res = certificateCreateSchema.safeParse({
+        title: 'Java Certification',
+        provider: 'Infosys',
+        url: 'javascript:alert(1)',
+      });
+      expect(res.success).toBe(false);
+    });
+  });
+
+  describe('contactMessageSchema & guestbookSchema', () => {
+    it('accepts valid contact submission and normalizes empty email to null', () => {
+      const res = contactMessageSchema.safeParse({
+        name: 'Recruiter Name',
+        email: '',
+        topic: 'Engineering Role',
+        message: 'Would love to connect about an AI engineering internship.',
+        company_website: '',
+      });
+      expect(res.success).toBe(true);
+      if (res.success) {
+        expect(res.data.email).toBeNull();
+      }
+      expect(guestbookSchema).toBe(contactMessageSchema);
+    });
+
+    it('rejects tripped honeypot field and oversized messages', () => {
+      expect(
+        contactMessageSchema.safeParse({
+          name: 'Bot',
+          email: 'bot@spam.example',
+          message: 'Buy cheap links now!',
+          company_website: 'https://spam.example',
+        }).success
+      ).toBe(false);
+
+      expect(
+        contactMessageSchema.safeParse({
+          name: 'Visitor',
+          message: 'a'.repeat(1001),
+        }).success
+      ).toBe(false);
+    });
+  });
+});
+
+describe('Security Sanitization Helpers', () => {
+  it('parsePositiveIntId accepts valid INT4 positive integers and rejects invalid formats', () => {
+    expect(parsePositiveIntId('1')).toBe(1);
+    expect(parsePositiveIntId('2147483647')).toBe(2147483647);
+    expect(parsePositiveIntId('0')).toBeNull();
+    expect(parsePositiveIntId('-5')).toBeNull();
+    expect(parsePositiveIntId('12abc')).toBeNull();
+    expect(parsePositiveIntId('1.5')).toBeNull();
+    expect(parsePositiveIntId(' 5')).toBeNull();
+    expect(parsePositiveIntId('2147483648')).toBeNull();
+  });
+
+  it('sanitizeExternalUrl allows http(s) and single-slash relative paths while rejecting dangerous protocols', () => {
+    expect(sanitizeExternalUrl('  https://technosaran.me/projects  ')).toBe('https://technosaran.me/projects');
+    expect(sanitizeExternalUrl('http://localhost:3000')).toBe('http://localhost:3000');
+    expect(sanitizeExternalUrl('/privacy')).toBe('/privacy');
+    expect(sanitizeExternalUrl('//evil.example')).toBeNull();
+    expect(sanitizeExternalUrl('javascript:alert(1)')).toBeNull();
+    expect(sanitizeExternalUrl('JAVASCRIPT:alert(1)')).toBeNull();
+    expect(sanitizeExternalUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
+    expect(sanitizeExternalUrl('vbscript:msgbox(1)')).toBeNull();
+    expect(sanitizeExternalUrl('   ')).toBeNull();
+    expect(sanitizeExternalUrl(null)).toBeNull();
+  });
+
+  it('escapeXml escapes all 5 XML characters', () => {
+    expect(escapeXml(`<script attr="a" single='b'>&</script>`)).toBe(
+      '&lt;script attr=&quot;a&quot; single=&#39;b&#39;&gt;&amp;&lt;/script&gt;'
+    );
+  });
+
+  it('sanitizePlainText strips control chars and HTML tags while preserving newlines/tabs and capping length', () => {
+    const cleaned = sanitizePlainText("  Hello\0\x07 <b>world</b>\nNext\tline <script>alert(1)</script>  ", 100);
+    expect(cleaned).toBe('Hello world\nNext\tline alert(1)');
+    expect(sanitizePlainText('a'.repeat(50), 10)).toBe('a'.repeat(10));
+  });
+
+  it('getClientIp prefers x-vercel-forwarded-for, then x-real-ip, then last x-forwarded-for entry', () => {
+    const req1 = new NextRequest('https://technosaran.me', {
+      headers: {
+        'x-vercel-forwarded-for': '198.51.100.10',
+        'x-real-ip': '203.0.113.1',
+        'x-forwarded-for': '1.2.3.4, 5.6.7.8',
+      },
+    });
+    expect(getClientIp(req1)).toBe('198.51.100.10');
+
+    const req2 = new NextRequest('https://technosaran.me', {
+      headers: {
+        'x-forwarded-for': 'spoofed.ip, 203.0.113.42',
+      },
+    });
+    expect(getClientIp(req2)).toBe('203.0.113.42');
+
+    const req3 = new NextRequest('https://technosaran.me');
+    expect(getClientIp(req3)).toBe('unknown');
   });
 });

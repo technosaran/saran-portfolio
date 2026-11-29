@@ -1,7 +1,9 @@
-import crypto from 'crypto';
 import { db, adminSessions } from '@/lib/db';
 import { eq, and, gt } from 'drizzle-orm';
-import { AUTH_CONFIG, getJwtSecret } from '@/lib/security/auth-config';
+import { AUTH_CONFIG } from '@/lib/security/auth-config';
+import { signSessionToken, verifySessionSignature } from '@/lib/auth/token';
+
+export { signSessionToken, verifySessionSignature };
 
 /**
  * Creates a new database-backed session token.
@@ -12,11 +14,7 @@ export async function createSession(
   userAgent?: string | null,
   ipAddress?: string | null
 ): Promise<string> {
-  const rawToken = crypto.randomBytes(32).toString('hex');
-  const secret = getJwtSecret();
-  const signature = crypto.createHmac('sha256', secret).update(rawToken).digest('hex');
-  const token = `${rawToken}.${signature}`;
-
+  const token = signSessionToken();
   const expiresAt = new Date(Date.now() + AUTH_CONFIG.SESSION_DURATION_MS);
 
   try {
@@ -33,33 +31,6 @@ export async function createSession(
   }
 
   return token;
-}
-
-/**
- * Verifies the cryptographic `rawToken.signature` format and HMAC signature in constant time.
- */
-export function verifySessionSignature(token: string): boolean {
-  if (!token || typeof token !== 'string') {
-    return false;
-  }
-
-  const parts = token.split('.');
-  if (parts.length !== 2) {
-    return false;
-  }
-
-  const [rawToken, signature] = parts;
-  if (!/^[a-f0-9]{64}$/i.test(rawToken) || !/^[a-f0-9]{64}$/i.test(signature)) {
-    return false;
-  }
-
-  const secret = getJwtSecret();
-  const expectedSig = crypto.createHmac('sha256', secret).update(rawToken).digest('hex');
-
-  const sigBuf = Buffer.from(signature, 'hex');
-  const expectedBuf = Buffer.from(expectedSig, 'hex');
-
-  return sigBuf.length === expectedBuf.length && crypto.timingSafeEqual(sigBuf, expectedBuf);
 }
 
 /**

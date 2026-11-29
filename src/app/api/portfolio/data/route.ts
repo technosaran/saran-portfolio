@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { profileService } from '@/services/profile.service';
 import { projectsService } from '@/services/projects.service';
 import { skillsService } from '@/services/skills.service';
 import { experienceService } from '@/services/experience.service';
 import { certificatesService } from '@/services/certificates.service';
+import { checkRateLimit } from '@/lib/security/rate-limit';
+import { getClientIp } from '@/lib/security/sanitize';
 import {
   FALLBACK_PROFILE,
   FALLBACK_PROJECTS,
@@ -12,16 +14,31 @@ import {
   FALLBACK_CERTIFICATES,
 } from '@/lib/fallback-data';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 30;
 
-const NO_CACHE_HEADERS = {
-  'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
-  Pragma: 'no-cache',
-  Expires: '0',
+const DB_CACHE_HEADERS = {
+  'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
 };
 
-export async function GET() {
+const FALLBACK_CACHE_HEADERS = {
+  'Cache-Control': 'public, s-maxage=10, stale-while-revalidate=30',
+};
+
+export async function GET(req?: NextRequest) {
+  const ip = req ? getClientIp(req) : 'unknown';
+  const rateLimit = checkRateLimit({
+    key: `portfolio-data:${ip}`,
+    max: 60,
+    windowMs: 60_000,
+  });
+
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { success: false, error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(rateLimit.resetInSeconds) } }
+    );
+  }
+
   if (!process.env.DATABASE_URL) {
     return NextResponse.json(
       {
@@ -35,7 +52,7 @@ export async function GET() {
           certificates: FALLBACK_CERTIFICATES,
         },
       },
-      { status: 200, headers: NO_CACHE_HEADERS }
+      { status: 200, headers: FALLBACK_CACHE_HEADERS }
     );
   }
 
@@ -60,7 +77,7 @@ export async function GET() {
           certificates,
         },
       },
-      { status: 200, headers: NO_CACHE_HEADERS }
+      { status: 200, headers: DB_CACHE_HEADERS }
     );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Database query error';
@@ -77,7 +94,7 @@ export async function GET() {
           certificates: FALLBACK_CERTIFICATES,
         },
       },
-      { status: 200, headers: NO_CACHE_HEADERS }
+      { status: 200, headers: FALLBACK_CACHE_HEADERS }
     );
   }
 }

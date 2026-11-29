@@ -1,30 +1,38 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminAuth } from '@/lib/security/guards';
+import { NextRequest } from 'next/server';
 import { profileService } from '@/services/profile.service';
 import { profileUpdateSchema } from '@/lib/validation/schemas';
+import {
+  noStoreJson,
+  parseAdminJsonBody,
+  requireVerifiedAdminMutation,
+} from '@/lib/security/admin-http';
 
 export const dynamic = 'force-dynamic';
 
 export async function PUT(req: NextRequest) {
-  const auth = await requireAdminAuth(req);
+  const auth = await requireVerifiedAdminMutation(req, { requireJson: true });
   if (!auth.authorized) {
     return auth.response;
   }
 
   try {
-    const json = await req.json().catch(() => null);
-    const validation = profileUpdateSchema.safeParse(json);
+    const parsedBody = await parseAdminJsonBody(req);
+    if (!parsedBody.ok) {
+      return parsedBody.response;
+    }
+
+    const validation = profileUpdateSchema.safeParse(parsedBody.data);
     if (!validation.success) {
-      return NextResponse.json(
+      return noStoreJson(
         { success: false, error: validation.error.issues[0]?.message || 'Invalid profile payload' },
-        { status: 400 }
+        400
       );
     }
 
     const updated = await profileService.updateProfile(validation.data);
-    return NextResponse.json({ success: true, profile: updated });
+    return noStoreJson({ success: true, profile: updated });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Database error updating profile';
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    console.error('[PROFILE PUT API ERROR]', err);
+    return noStoreJson({ success: false, error: 'Database error updating profile' }, 500);
   }
 }

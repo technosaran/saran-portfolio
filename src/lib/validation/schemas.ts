@@ -1,15 +1,42 @@
 import { z } from 'zod';
 
-// Helper: Transforms comma- or newline-delimited strings or arrays into a clean string array
-export const stringArraySchema = z.union([
-  z.array(z.string().trim().min(1)),
-  z.string().transform((val) =>
-    val
-      .split(/[\n,]+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-  ),
-]).default([]);
+// Helper: Validates that a URL is strictly http: or https: and within a reasonable length
+export const safeHttpUrlSchema = z
+  .string()
+  .trim()
+  .max(500, 'URL cannot exceed 500 characters')
+  .url('Invalid URL format')
+  .refine((val) => {
+    try {
+      const u = new URL(val);
+      return u.protocol === 'http:' || u.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'URL must use http or https protocol');
+
+// Helper: Transforms comma- or newline-delimited strings or arrays into a clean bounded string array
+export const stringArraySchema = z
+  .union([
+    z
+      .array(z.string().trim().min(1).max(500, 'List item cannot exceed 500 characters'))
+      .max(50, 'Cannot exceed 50 items'),
+    z
+      .string()
+      .max(10000, 'Input list cannot exceed 10000 characters')
+      .transform((val) =>
+        val
+          .split(/[\n,]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+      )
+      .pipe(
+        z
+          .array(z.string().trim().min(1).max(500, 'List item cannot exceed 500 characters'))
+          .max(50, 'Cannot exceed 50 items')
+      ),
+  ])
+  .default([]);
 
 // Helper: Safely handles optional URL strings (converting empty/whitespace strings to null)
 export const optionalUrlSchema = z.preprocess(
@@ -19,41 +46,64 @@ export const optionalUrlSchema = z.preprocess(
     }
     return typeof val === 'string' ? val.trim() : val;
   },
-  z.string().url('Invalid URL format').nullable().optional()
+  safeHttpUrlSchema.nullable().optional()
 );
 
 // 1. Admin Authentication Schemas
 export const adminLoginSchema = z.object({
-  email: z.string().trim().email('Invalid email address format'),
-  password: z.string().min(1, 'Password is required'),
+  email: z
+    .string()
+    .trim()
+    .email('Invalid email address format')
+    .max(254, 'Email cannot exceed 254 characters'),
+  password: z
+    .string()
+    .min(1, 'Password is required')
+    .max(128, 'Password cannot exceed 128 characters'),
 });
 
 export const changePasswordSchema = z.object({
-  newPassword: z.string().min(8, 'New password must be at least 8 characters long'),
+  currentPassword: z
+    .string()
+    .min(1, 'Current password is required')
+    .max(128, 'Password cannot exceed 128 characters'),
+  newPassword: z
+    .string()
+    .min(8, 'New password must be at least 8 characters long')
+    .max(128, 'Password cannot exceed 128 characters'),
 });
 
 // 2. Profile Schemas
 export const profileUpdateSchema = z.object({
-  full_name: z.string().trim().min(2, 'Full name is required').optional(),
-  title: z.string().trim().min(2, 'Title is required').optional(),
-  headline: z.string().trim().min(2, 'Headline is required').optional(),
-  bio: z.string().trim().min(10, 'Bio must be at least 10 characters').optional(),
-  email: z.string().trim().email('Invalid email address').optional(),
-  phone: z.string().trim().min(5, 'Invalid phone number').optional(),
-  location: z.string().trim().min(2, 'Location is required').optional(),
-  college: z.string().trim().min(2, 'College is required').optional(),
-  degree: z.string().trim().min(2, 'Degree is required').optional(),
-  graduation_year: z.string().trim().min(4, 'Graduation year is required').optional(),
-  github_url: z.string().trim().url('Invalid GitHub URL').optional(),
-  linkedin_url: z.string().trim().url('Invalid LinkedIn URL').optional(),
-  website_url: z.string().trim().url('Invalid website URL').optional(),
+  full_name: z.string().trim().min(2, 'Full name is required').max(120, 'Full name cannot exceed 120 characters').optional(),
+  title: z.string().trim().min(2, 'Title is required').max(160, 'Title cannot exceed 160 characters').optional(),
+  headline: z.string().trim().min(2, 'Headline is required').max(300, 'Headline cannot exceed 300 characters').optional(),
+  bio: z.string().trim().min(10, 'Bio must be at least 10 characters').max(4000, 'Bio cannot exceed 4000 characters').optional(),
+  email: z.string().trim().email('Invalid email address').max(254, 'Email cannot exceed 254 characters').optional(),
+  phone: z.string().trim().min(5, 'Invalid phone number').max(100, 'Phone number cannot exceed 100 characters').optional(),
+  location: z.string().trim().min(2, 'Location is required').max(160, 'Location cannot exceed 160 characters').optional(),
+  college: z.string().trim().min(2, 'College is required').max(200, 'College cannot exceed 200 characters').optional(),
+  degree: z.string().trim().min(2, 'Degree is required').max(200, 'Degree cannot exceed 200 characters').optional(),
+  graduation_year: z
+    .string()
+    .trim()
+    .min(4, 'Graduation year is required')
+    .max(100, 'Graduation year cannot exceed 100 characters')
+    .optional(),
+  github_url: safeHttpUrlSchema.optional(),
+  linkedin_url: safeHttpUrlSchema.optional(),
+  website_url: safeHttpUrlSchema.optional(),
   leetcode_url: optionalUrlSchema,
 });
 
 // 3. Project Schemas
 export const projectCreateSchema = z.object({
-  title: z.string().trim().min(2, 'Project title is required'),
-  description: z.string().trim().min(5, 'Project description is required'),
+  title: z.string().trim().min(2, 'Project title is required').max(160, 'Project title cannot exceed 160 characters'),
+  description: z
+    .string()
+    .trim()
+    .min(5, 'Project description is required')
+    .max(4000, 'Project description cannot exceed 4000 characters'),
   tech_stack: stringArraySchema,
   github_url: optionalUrlSchema,
   live_url: optionalUrlSchema,
@@ -64,20 +114,20 @@ export const projectUpdateSchema = projectCreateSchema.partial();
 
 // 4. Skill Schemas
 export const skillCreateSchema = z.object({
-  name: z.string().trim().min(1, 'Skill name is required'),
-  category: z.string().trim().min(2, 'Category is required'),
-  level: z.string().trim().default('Proficient'),
+  name: z.string().trim().min(1, 'Skill name is required').max(100, 'Skill name cannot exceed 100 characters'),
+  category: z.string().trim().min(2, 'Category is required').max(100, 'Category cannot exceed 100 characters'),
+  level: z.string().trim().max(100, 'Level cannot exceed 100 characters').default('Proficient'),
 });
 
 export const skillUpdateSchema = skillCreateSchema.partial();
 
 // 5. Experience Schemas
 export const experienceCreateSchema = z.object({
-  intern_id: z.string().trim().min(2, 'Internship ID is required'),
-  role: z.string().trim().min(2, 'Role title is required'),
-  company: z.string().trim().min(2, 'Company name is required'),
-  period: z.string().trim().min(2, 'Period is required'),
-  location: z.string().trim().nullable().optional(),
+  intern_id: z.string().trim().min(2, 'Internship ID is required').max(100, 'Internship ID cannot exceed 100 characters'),
+  role: z.string().trim().min(2, 'Role title is required').max(160, 'Role title cannot exceed 160 characters'),
+  company: z.string().trim().min(2, 'Company name is required').max(160, 'Company name cannot exceed 160 characters'),
+  period: z.string().trim().min(2, 'Period is required').max(100, 'Period cannot exceed 100 characters'),
+  location: z.string().trim().max(160, 'Location cannot exceed 160 characters').nullable().optional(),
   description: stringArraySchema,
 });
 
@@ -85,18 +135,47 @@ export const experienceUpdateSchema = experienceCreateSchema.partial();
 
 // 6. Certificate Schemas
 export const certificateCreateSchema = z.object({
-  credential_id: z.string().trim().nullable().optional().or(z.literal('')),
-  title: z.string().trim().min(2, 'Certificate title is required'),
-  provider: z.string().trim().min(2, 'Provider name is required'),
-  issue_date: z.string().trim().nullable().optional().or(z.literal('')),
+  credential_id: z
+    .string()
+    .trim()
+    .max(150, 'Credential ID cannot exceed 150 characters')
+    .nullable()
+    .optional()
+    .or(z.literal('')),
+  title: z.string().trim().min(2, 'Certificate title is required').max(240, 'Certificate title cannot exceed 240 characters'),
+  provider: z.string().trim().min(2, 'Provider name is required').max(160, 'Provider name cannot exceed 160 characters'),
+  issue_date: z
+    .string()
+    .trim()
+    .max(100, 'Issue date cannot exceed 100 characters')
+    .nullable()
+    .optional()
+    .or(z.literal('')),
   url: optionalUrlSchema,
 });
 
 export const certificateUpdateSchema = certificateCreateSchema.partial();
 
-// 7. Guestbook Schema
-export const guestbookSchema = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters'),
-  email: z.string().trim().email('Invalid email address').nullable().optional(),
-  message: z.string().trim().min(5, 'Message must be at least 5 characters').max(1000, 'Message cannot exceed 1000 characters'),
+// 7. Contact / Guestbook Message Schema
+export const contactMessageSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name cannot exceed 100 characters'),
+  email: z.preprocess(
+    (v) => (v === '' || v === undefined ? null : v),
+    z
+      .string()
+      .trim()
+      .email('Invalid email address')
+      .max(254, 'Email cannot exceed 254 characters')
+      .nullable()
+      .optional()
+  ),
+  topic: z.string().trim().max(120, 'Topic cannot exceed 120 characters').optional(),
+  message: z
+    .string()
+    .trim()
+    .min(5, 'Message must be at least 5 characters')
+    .max(1000, 'Message cannot exceed 1000 characters'),
+  company_website: z.string().max(0, 'Invalid submission').optional(),
 });
+
+export const guestbookSchema = contactMessageSchema;

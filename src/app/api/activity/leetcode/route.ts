@@ -1,9 +1,25 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { fetchLeetCodeData } from '@/services/leetcode.service';
+import { checkRateLimit } from '@/lib/security/rate-limit';
+import { getClientIp } from '@/lib/security/sanitize';
 
 export const revalidate = 3600;
 
-export async function GET() {
+export async function GET(req?: NextRequest) {
+  const ip = req ? getClientIp(req) : 'unknown';
+  const rateLimit = checkRateLimit({
+    key: `activity-leetcode:${ip}`,
+    max: 60,
+    windowMs: 60_000,
+  });
+
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(rateLimit.resetInSeconds) } }
+    );
+  }
+
   try {
     const data = await fetchLeetCodeData('Saran-R');
     return NextResponse.json(data, {
@@ -13,9 +29,7 @@ export async function GET() {
       },
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to fetch LeetCode data' },
-      { status: 500 }
-    );
+    console.error('[LEETCODE ACTIVITY API ERROR]', err);
+    return NextResponse.json({ error: 'Failed to fetch LeetCode data' }, { status: 500 });
   }
 }

@@ -1,31 +1,43 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminAuth } from '@/lib/security/guards';
+import { NextRequest } from 'next/server';
 import { experienceService } from '@/services/experience.service';
 import { experienceCreateSchema } from '@/lib/validation/schemas';
+import {
+  handleAdminRouteError,
+  noStoreJson,
+  parseAdminJsonBody,
+  requireVerifiedAdminMutation,
+} from '@/lib/security/admin-http';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminAuth(req);
+  const auth = await requireVerifiedAdminMutation(req, { requireJson: true });
   if (!auth.authorized) {
     return auth.response;
   }
 
   try {
-    const json = await req.json().catch(() => null);
-    const validation = experienceCreateSchema.safeParse(json);
+    const parsedBody = await parseAdminJsonBody(req);
+    if (!parsedBody.ok) {
+      return parsedBody.response;
+    }
+
+    const validation = experienceCreateSchema.safeParse(parsedBody.data);
     if (!validation.success) {
-      return NextResponse.json(
+      return noStoreJson(
         { success: false, error: validation.error.issues[0]?.message || 'Invalid experience payload' },
-        { status: 400 }
+        400
       );
     }
 
     const created = await experienceService.createExperience(validation.data);
-    return NextResponse.json({ success: true, experience: created });
+    return noStoreJson({ success: true, experience: created });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Database error creating experience';
-    const status = message.includes('already exists') ? 409 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleAdminRouteError(
+      err,
+      '[EXPERIENCE POST API ERROR]',
+      'Experience',
+      'Database error creating experience'
+    );
   }
 }

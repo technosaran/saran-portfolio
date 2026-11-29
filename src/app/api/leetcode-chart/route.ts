@@ -1,5 +1,7 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import dns from 'node:dns';
+import { checkRateLimit } from '@/lib/security/rate-limit';
+import { escapeXml, getClientIp } from '@/lib/security/sanitize';
 
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -9,35 +11,47 @@ try {
 
 export const revalidate = 3600;
 
+const LOCKED_LEETCODE_USERNAME = 'Saran-R';
+
+const SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+
 const FALLBACK_SUBMISSIONS: Record<string, number> = {
-  "1788048000": 29,
-  "1788134400": 2,
-  "1788220800": 12,
-  "1788307200": 11,
-  "1788393600": 2,
-  "1788480000": 4,
-  "1788566400": 7,
-  "1788652800": 8,
-  "1788739200": 2,
-  "1788912000": 3,
-  "1792627200": 13,
-  "1793664000": 17,
-  "1794268800": 25,
-  "1794787200": 1,
+  '1788048000': 29,
+  '1788134400': 2,
+  '1788220800': 12,
+  '1788307200': 11,
+  '1788393600': 2,
+  '1788480000': 4,
+  '1788566400': 7,
+  '1788652800': 8,
+  '1788739200': 2,
+  '1788912000': 3,
+  '1792627200': 13,
+  '1793664000': 17,
+  '1794268800': 25,
+  '1794787200': 1,
 };
 
 function generateCalendarSvg(submissionMap: Record<string, number>): string {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  // Map submissions by YYYY-MM-DD
+  // Map submissions by YYYY-MM-DD with strict validation
   const dateSubmissions = new Map<string, number>();
   let totalSubmissions = 0;
   for (const [ts, count] of Object.entries(submissionMap)) {
-    const d = new Date(parseInt(ts, 10) * 1000);
+    if (!/^\d+$/.test(ts)) continue;
+    const tsSec = Number.parseInt(ts, 10);
+    if (!Number.isFinite(tsSec) || tsSec <= 0) continue;
+
+    const d = new Date(tsSec * 1000);
+    if (Number.isNaN(d.getTime())) continue;
+
     const key = d.toISOString().slice(0, 10);
-    const c = Number(count) || 0;
-    dateSubmissions.set(key, (dateSubmissions.get(key) || 0) + c);
-    totalSubmissions += c;
+    const numericCount = Number(count);
+    const safeCount = Number.isFinite(numericCount) && numericCount > 0 ? Math.floor(numericCount) : 0;
+
+    dateSubmissions.set(key, (dateSubmissions.get(key) || 0) + safeCount);
+    totalSubmissions += safeCount;
   }
 
   // 53 weeks ending on the current week's Saturday
@@ -68,7 +82,7 @@ function generateCalendarSvg(submissionMap: Record<string, number>): string {
       const m = current.getMonth();
       if (m !== lastMonth && w - lastLabelWeek >= 3 && w < 50) {
         monthLabels.push(
-          `<text style="fill:#71717a;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:10px;" x="${x}" y="10">${months[m]}</text>`
+          `<text style="fill:#71717a;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:10px;" x="${x}" y="10">${escapeXml(months[m])}</text>`
         );
         lastMonth = m;
         lastLabelWeek = w;
@@ -82,8 +96,11 @@ function generateCalendarSvg(submissionMap: Record<string, number>): string {
         else fill = '#78350f';
       }
 
+      const safeCount = escapeXml(count);
+      const safeDate = escapeXml(dateStr);
+
       rects.push(
-        `<rect style="fill:${fill};" data-score="${count}" data-date="${dateStr}" x="${x}" y="${y}" width="10" height="10" rx="2"><title>${count} submissions on ${dateStr}</title></rect>`
+        `<rect style="fill:${fill};" data-score="${safeCount}" data-date="${safeDate}" x="${x}" y="${y}" width="10" height="10" rx="2"><title>${safeCount} submissions on ${safeDate}</title></rect>`
       );
 
       current.setDate(current.getDate() + 1);
@@ -104,13 +121,13 @@ function generateCalendarSvg(submissionMap: Record<string, number>): string {
 
   const summarySvg = `
     <text x="27" y="${legendY + 7}" fill="#a1a1aa" font-family="monospace" font-size="9" font-weight="bold">
-      ${totalSubmissions} submissions in the last year
+      ${escapeXml(totalSubmissions)} submissions in the last year
     </text>
   `;
 
   return `<?xml version="1.0" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" viewBox="0 0 ${svgWidth} ${svgHeight}">
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LeetCode submission chart for ${escapeXml(LOCKED_LEETCODE_USERNAME)}" width="100%" height="100%" viewBox="0 0 ${svgWidth} ${svgHeight}">
   <style>
     rect { transition: transform 0.15s ease, opacity 0.15s ease; }
     rect:hover { opacity: 0.8; stroke: #fcd34d; stroke-width: 1px; }
@@ -126,9 +143,22 @@ function generateCalendarSvg(submissionMap: Record<string, number>): string {
 </svg>`;
 }
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const username = searchParams.get('username') || 'Saran-R';
+export async function GET(req?: NextRequest) {
+  const ip = req ? getClientIp(req) : 'unknown';
+  const rateLimit = checkRateLimit({
+    key: `leetcode-chart:${ip}`,
+    max: 60,
+    windowMs: 60_000,
+  });
+
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(rateLimit.resetInSeconds) } }
+    );
+  }
+
+  const username = LOCKED_LEETCODE_USERNAME;
 
   try {
     const res = await fetch('https://leetcode.com/graphql', {
@@ -164,9 +194,12 @@ export async function GET(request: Request) {
     const calendarStr = json?.data?.matchedUser?.userCalendar?.submissionCalendar;
     let submissionMap: Record<string, number> = FALLBACK_SUBMISSIONS;
 
-    if (calendarStr) {
+    if (typeof calendarStr === 'string' && calendarStr.length > 0) {
       try {
-        submissionMap = JSON.parse(calendarStr);
+        const parsed = JSON.parse(calendarStr);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          submissionMap = parsed as Record<string, number>;
+        }
       } catch {
         submissionMap = FALLBACK_SUBMISSIONS;
       }
@@ -179,6 +212,7 @@ export async function GET(request: Request) {
       headers: {
         'Content-Type': 'image/svg+xml',
         'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
+        'Content-Security-Policy': SVG_CSP,
         'X-Content-Type-Options': 'nosniff',
       },
     });
@@ -190,6 +224,7 @@ export async function GET(request: Request) {
       headers: {
         'Content-Type': 'image/svg+xml',
         'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
+        'Content-Security-Policy': SVG_CSP,
         'X-Content-Type-Options': 'nosniff',
       },
     });

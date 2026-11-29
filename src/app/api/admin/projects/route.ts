@@ -1,31 +1,38 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminAuth } from '@/lib/security/guards';
+import { NextRequest } from 'next/server';
 import { projectsService } from '@/services/projects.service';
 import { projectCreateSchema } from '@/lib/validation/schemas';
+import {
+  handleAdminRouteError,
+  noStoreJson,
+  parseAdminJsonBody,
+  requireVerifiedAdminMutation,
+} from '@/lib/security/admin-http';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminAuth(req);
+  const auth = await requireVerifiedAdminMutation(req, { requireJson: true });
   if (!auth.authorized) {
     return auth.response;
   }
 
   try {
-    const json = await req.json().catch(() => null);
-    const validation = projectCreateSchema.safeParse(json);
+    const parsedBody = await parseAdminJsonBody(req);
+    if (!parsedBody.ok) {
+      return parsedBody.response;
+    }
+
+    const validation = projectCreateSchema.safeParse(parsedBody.data);
     if (!validation.success) {
-      return NextResponse.json(
+      return noStoreJson(
         { success: false, error: validation.error.issues[0]?.message || 'Invalid project payload' },
-        { status: 400 }
+        400
       );
     }
 
     const created = await projectsService.createProject(validation.data);
-    return NextResponse.json({ success: true, project: created });
+    return noStoreJson({ success: true, project: created });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Database error creating project';
-    const status = message.includes('already exists') ? 409 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleAdminRouteError(err, '[PROJECTS POST API ERROR]', 'Project', 'Database error creating project');
   }
 }

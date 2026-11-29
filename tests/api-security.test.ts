@@ -1,0 +1,497 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { NextRequest } from 'next/server';
+
+const mockServices = vi.hoisted(() => ({
+  requireAdminAuth: vi.fn(),
+  authenticate: vi.fn(),
+  verifyCurrentPassword: vi.fn(),
+  changePassword: vi.fn(),
+  logout: vi.fn(),
+  createProject: vi.fn(),
+  updateProject: vi.fn(),
+  deleteProject: vi.fn(),
+  fetchGitHubData: vi.fn(),
+  fetchLeetCodeData: vi.fn(),
+  getProfile: vi.fn(),
+  getAllProjects: vi.fn(),
+  getAllSkills: vi.fn(),
+  getAllExperience: vi.fn(),
+  getAllCertificates: vi.fn(),
+}));
+
+vi.mock('@/lib/security/guards', () => ({
+  requireAdminAuth: mockServices.requireAdminAuth,
+}));
+
+vi.mock('@/services/auth.service', () => ({
+  authService: {
+    authenticate: mockServices.authenticate,
+    verifyCurrentPassword: mockServices.verifyCurrentPassword,
+    changePassword: mockServices.changePassword,
+    logout: mockServices.logout,
+  },
+}));
+
+vi.mock('@/services/projects.service', () => ({
+  projectsService: {
+    getAllProjects: mockServices.getAllProjects,
+    createProject: mockServices.createProject,
+    updateProject: mockServices.updateProject,
+    deleteProject: mockServices.deleteProject,
+  },
+}));
+
+vi.mock('@/services/profile.service', () => ({
+  profileService: {
+    getProfile: mockServices.getProfile,
+  },
+}));
+
+vi.mock('@/services/skills.service', () => ({
+  skillsService: {
+    getAllSkills: mockServices.getAllSkills,
+  },
+}));
+
+vi.mock('@/services/experience.service', () => ({
+  experienceService: {
+    getAllExperience: mockServices.getAllExperience,
+  },
+}));
+
+vi.mock('@/services/certificates.service', () => ({
+  certificatesService: {
+    getAllCertificates: mockServices.getAllCertificates,
+  },
+}));
+
+vi.mock('@/services/github.service', () => ({
+  fetchGitHubData: mockServices.fetchGitHubData,
+}));
+
+vi.mock('@/services/leetcode.service', () => ({
+  fetchLeetCodeData: mockServices.fetchLeetCodeData,
+}));
+
+import { AUTH_CONFIG } from '../src/lib/security/auth-config';
+import { signSessionToken } from '../src/lib/auth/token';
+import { clearRateLimitsForTest } from '../src/lib/security/rate-limit';
+import { generateContributionSvg } from '../src/lib/github-svg';
+import { portfolioEvents } from '../src/lib/realtime/events';
+import { proxy } from '../src/proxy';
+import { GET as getGithubChart } from '../src/app/api/github-chart/route';
+import { GET as getLeetcodeChart } from '../src/app/api/leetcode-chart/route';
+import { GET as getGithubActivity } from '../src/app/api/activity/github/route';
+import { GET as getPortfolioData } from '../src/app/api/portfolio/data/route';
+import { GET as getPortfolioStream } from '../src/app/api/portfolio/stream/route';
+import { POST as postAdminLogin } from '../src/app/api/admin/login/route';
+import { POST as postAdminLogout } from '../src/app/api/admin/logout/route';
+import { POST as postChangePassword } from '../src/app/api/admin/change-password/route';
+import { POST as postAdminProject } from '../src/app/api/admin/projects/route';
+import { PUT as putAdminProject, DELETE as deleteAdminProject } from '../src/app/api/admin/projects/[id]/route';
+
+const VALID_TEST_SECRET = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
+
+describe('API, Proxy & SVG Security Hardening', () => {
+  const originalFetch = global.fetch;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    clearRateLimitsForTest();
+    vi.stubEnv('ADMIN_JWT_SECRET', VALID_TEST_SECRET);
+    mockServices.requireAdminAuth.mockResolvedValue({
+      authorized: true,
+      email: AUTH_CONFIG.ADMIN_EMAIL,
+    });
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    vi.unstubAllEnvs();
+    portfolioEvents.removeAllListeners('portfolio_update');
+  });
+
+  describe('SVG Endpoints & XSS / Proxy Hardening', () => {
+    it('escapes XML special characters in generateContributionSvg', () => {
+      const svg = generateContributionSvg('<script>alert(1)</script>', 3, [
+        { date: '2026-11-11"><script>alert(1)</script>', count: 3, level: 2 },
+      ]);
+      expect(svg).not.toContain('<script>');
+      expect(svg).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    });
+
+    it('returns strict SVG CSP header and sanitized output from /api/github-chart without calling ghchart.rshah.org', async () => {
+      const fetchMock = vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            total: { lastYear: 12 },
+            contributions: [{ date: '2026-11-11"><script>alert(1)</script>', count: 5, level: 3 }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      const req = new NextRequest('https://technosaran.me/api/github-chart', {
+        headers: { 'x-real-ip': '203.0.113.10' },
+      });
+      const res = await getGithubChart(req);
+      const body = await res.text();
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Content-Type')).toBe('image/svg+xml');
+      expect(res.headers.get('Content-Security-Policy')).toBe(
+        "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+      );
+      expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(body).not.toContain('<script>');
+      expect(body).toContain('&lt;script&gt;');
+
+      // When primary fails, must NOT fall back to ghchart.rshah.org
+      fetchMock.mockRejectedValueOnce(new Error('Upstream timeout'));
+      const fallbackRes = await getGithubChart(
+        new NextRequest('https://technosaran.me/api/github-chart', {
+          headers: { 'x-real-ip': '203.0.113.11' },
+        })
+      );
+      expect(fallbackRes.status).toBe(200);
+      expect(fallbackRes.headers.get('Content-Security-Policy')).toBe(
+        "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      for (const call of fetchMock.mock.calls) {
+        expect(String(call[0])).not.toContain('ghchart.rshah.org');
+      }
+    });
+
+    it('locks /api/leetcode-chart username to Saran-R and applies strict SVG CSP', async () => {
+      const fetchMock = vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              matchedUser: {
+                userCalendar: {
+                  submissionCalendar: JSON.stringify({ '1794268800': 5 }),
+                },
+              },
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      const req = new NextRequest('https://technosaran.me/api/leetcode-chart?username=arbitrary_target', {
+        headers: { 'x-real-ip': '203.0.113.12' },
+      });
+      const res = await getLeetcodeChart(req);
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Content-Security-Policy')).toBe(
+        "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+      );
+      expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+
+      const fetchCallBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+      expect(fetchCallBody.variables).toEqual({ username: 'Saran-R' });
+    });
+  });
+
+  describe('src/proxy.ts Protection & Headers', () => {
+    it('redirects unauthenticated /admin requests to /admin/login with noindex header', () => {
+      const req = new NextRequest('https://technosaran.me/admin');
+      const res = proxy(req);
+      expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toBe('https://technosaran.me/admin/login');
+      expect(res.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    });
+
+    it('allows /admin/login without cookie and allows /admin with valid HMAC token', () => {
+      const loginRes = proxy(new NextRequest('https://technosaran.me/admin/login'));
+      expect(loginRes.status).toBe(200);
+      expect(loginRes.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+
+      const token = signSessionToken();
+      const authedRes = proxy(
+        new NextRequest('https://technosaran.me/admin', {
+          headers: { cookie: `${AUTH_CONFIG.COOKIE_NAME}=${token}` },
+        })
+      );
+      expect(authedRes.status).toBe(200);
+      expect(authedRes.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    });
+
+    it('rejects unauthenticated or tampered /api/admin/* requests with 401 while allowing /api/admin/login', async () => {
+      const unauthApi = proxy(new NextRequest('https://technosaran.me/api/admin/data'));
+      expect(unauthApi.status).toBe(401);
+      expect(unauthApi.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+      expect(await unauthApi.json()).toEqual({ success: false, error: 'Unauthorized' });
+
+      const tamperedApi = proxy(
+        new NextRequest('https://technosaran.me/api/admin/projects', {
+          method: 'POST',
+          headers: { cookie: `${AUTH_CONFIG.COOKIE_NAME}=${'a'.repeat(64)}.${'0'.repeat(64)}` },
+        })
+      );
+      expect(tamperedApi.status).toBe(401);
+
+      const loginApi = proxy(
+        new NextRequest('https://technosaran.me/api/admin/login', { method: 'POST' })
+      );
+      expect(loginApi.status).toBe(200);
+      expect(loginApi.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    });
+
+    it('sets X-Robots-Tag and omits wildcard CORS on public /api/* routes', () => {
+      const res = proxy(new NextRequest('https://technosaran.me/api/portfolio/data'));
+      expect(res.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+      expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull();
+    });
+  });
+
+  describe('Admin Route Handlers Hardening', () => {
+    it('enforces SameSite=Strict cookie, Origin check, and sanitized 500s on login and logout', async () => {
+      const missingOriginReq = new NextRequest('https://technosaran.me/api/admin/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: AUTH_CONFIG.ADMIN_EMAIL, password: 'SecretPassword1!' }),
+      });
+      expect((await postAdminLogin(missingOriginReq)).status).toBe(403);
+
+      mockServices.authenticate.mockResolvedValueOnce({
+        success: true,
+        token: 'a'.repeat(64) + '.' + 'b'.repeat(64),
+        status: 200,
+      });
+      const validLoginReq = new NextRequest('https://technosaran.me/api/admin/login', {
+        method: 'POST',
+        headers: {
+          origin: 'https://technosaran.me',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ email: AUTH_CONFIG.ADMIN_EMAIL, password: 'SecretPassword1!' }),
+      });
+      const loginRes = await postAdminLogin(validLoginReq);
+      expect(loginRes.status).toBe(200);
+      expect(loginRes.headers.get('Cache-Control')).toBe('no-store');
+      expect(loginRes.headers.get('set-cookie')?.toLowerCase()).toContain('samesite=strict');
+      expect(loginRes.headers.get('set-cookie')?.toLowerCase()).toContain('httponly');
+
+      mockServices.authenticate.mockRejectedValueOnce(new Error('pg password=topsecret leaked'));
+      const errLoginRes = await postAdminLogin(
+        new NextRequest('https://technosaran.me/api/admin/login', {
+          method: 'POST',
+          headers: {
+            origin: 'https://technosaran.me',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ email: AUTH_CONFIG.ADMIN_EMAIL, password: 'SecretPassword1!' }),
+        })
+      );
+      expect(errLoginRes.status).toBe(500);
+      const errLoginBody = await errLoginRes.json();
+      expect(errLoginBody.error).not.toContain('topsecret');
+
+      expect(
+        (await postAdminLogout(new NextRequest('https://technosaran.me/api/admin/logout', { method: 'POST' }))).status
+      ).toBe(403);
+
+      mockServices.logout.mockResolvedValueOnce(true);
+      const logoutRes = await postAdminLogout(
+        new NextRequest('https://technosaran.me/api/admin/logout', {
+          method: 'POST',
+          headers: { origin: 'https://technosaran.me' },
+        })
+      );
+      expect(logoutRes.status).toBe(200);
+      expect(logoutRes.headers.get('set-cookie')?.toLowerCase()).toContain('samesite=strict');
+    });
+
+    it('verifies currentPassword on /api/admin/change-password and clears session cookie on success', async () => {
+      mockServices.verifyCurrentPassword.mockResolvedValueOnce(false);
+      const wrongCurReq = new NextRequest('https://technosaran.me/api/admin/change-password', {
+        method: 'POST',
+        headers: {
+          origin: 'https://technosaran.me',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          currentPassword: 'WrongCurrentPassword',
+          newPassword: 'NewStrongPassword#1',
+        }),
+      });
+      const wrongRes = await postChangePassword(wrongCurReq);
+      expect(wrongRes.status).toBe(401);
+      expect(await wrongRes.json()).toEqual({
+        success: false,
+        error: 'Current password is incorrect.',
+      });
+      expect(mockServices.changePassword).not.toHaveBeenCalled();
+
+      mockServices.verifyCurrentPassword.mockResolvedValueOnce(true);
+      mockServices.changePassword.mockResolvedValueOnce(true);
+      const validReq = new NextRequest('https://technosaran.me/api/admin/change-password', {
+        method: 'POST',
+        headers: {
+          origin: 'https://technosaran.me',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          currentPassword: 'CorrectCurrentPassword',
+          newPassword: 'NewStrongPassword#1',
+        }),
+      });
+      const okRes = await postChangePassword(validReq);
+      expect(okRes.status).toBe(200);
+      expect(okRes.headers.get('Cache-Control')).toBe('no-store');
+      expect(okRes.headers.get('set-cookie')).toContain('Max-Age=0');
+      expect(okRes.headers.get('set-cookie')?.toLowerCase()).toContain('samesite=strict');
+    });
+
+    it('rejects strict non-INT4 IDs, CSRF mismatches, and raw error leaks on CRUD endpoints', async () => {
+      const badIdRes = await putAdminProject(
+        new NextRequest('https://technosaran.me/api/admin/projects/12abc', {
+          method: 'PUT',
+          headers: {
+            origin: 'https://technosaran.me',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ title: 'Updated Title' }),
+        }),
+        { params: Promise.resolve({ id: '12abc' }) }
+      );
+      expect(badIdRes.status).toBe(400);
+
+      const overflowIdRes = await deleteAdminProject(
+        new NextRequest('https://technosaran.me/api/admin/projects/2147483648', {
+          method: 'DELETE',
+          headers: { origin: 'https://technosaran.me' },
+        }),
+        { params: Promise.resolve({ id: '2147483648' }) }
+      );
+      expect(overflowIdRes.status).toBe(400);
+
+      mockServices.createProject.mockRejectedValueOnce(new Error('DB connection string: postgres://secret@host'));
+      const errRes = await postAdminProject(
+        new NextRequest('https://technosaran.me/api/admin/projects', {
+          method: 'POST',
+          headers: {
+            origin: 'https://technosaran.me',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            title: 'Test Project',
+            description: 'Valid project description',
+          }),
+        })
+      );
+      expect(errRes.status).toBe(500);
+      expect(errRes.headers.get('Cache-Control')).toBe('no-store');
+      const errBody = await errRes.json();
+      expect(errBody.error).toBe('Database error creating project');
+      expect(errBody.error).not.toContain('postgres://');
+
+      mockServices.createProject.mockRejectedValueOnce(
+        new Error('Project with this title or repository URL already exists')
+      );
+      const conflictRes = await postAdminProject(
+        new NextRequest('https://technosaran.me/api/admin/projects', {
+          method: 'POST',
+          headers: {
+            origin: 'https://technosaran.me',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            title: 'Duplicate Project',
+            description: 'Valid project description',
+          }),
+        })
+      );
+      expect(conflictRes.status).toBe(409);
+
+      mockServices.updateProject.mockRejectedValueOnce(new Error('Project with ID 99 not found'));
+      const notFoundRes = await putAdminProject(
+        new NextRequest('https://technosaran.me/api/admin/projects/99', {
+          method: 'PUT',
+          headers: {
+            origin: 'https://technosaran.me',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ title: 'Updated Title' }),
+        }),
+        { params: Promise.resolve({ id: '99' }) }
+      );
+      expect(notFoundRes.status).toBe(404);
+
+      const nonJsonRes = await postAdminProject(
+        new NextRequest('https://technosaran.me/api/admin/projects', {
+          method: 'POST',
+          headers: {
+            origin: 'https://technosaran.me',
+            'content-type': 'text/plain',
+          },
+          body: '{}',
+        })
+      );
+      expect(nonJsonRes.status).toBe(415);
+    });
+  });
+
+  describe('Public API Caching, Sanitized 500s & SSE Stream Cleanup', () => {
+    it('sanitizes 500 errors on /api/activity/github', async () => {
+      mockServices.fetchGitHubData.mockRejectedValueOnce(new Error('GitHub token=ghp_secret123 failed'));
+      const res = await getGithubActivity(
+        new NextRequest('https://technosaran.me/api/activity/github', {
+          headers: { 'x-real-ip': '203.0.113.20' },
+        })
+      );
+      expect(res.status).toBe(500);
+      const body = await res.json();
+      expect(body).toEqual({ error: 'Failed to fetch GitHub data' });
+    });
+
+    it('returns CDN cache headers on /api/portfolio/data when backed by DB', async () => {
+      vi.stubEnv('DATABASE_URL', 'postgres://user:pass@localhost:5432/db');
+      mockServices.getProfile.mockResolvedValueOnce({ full_name: 'Saran R' });
+      mockServices.getAllProjects.mockResolvedValueOnce([]);
+      mockServices.getAllSkills.mockResolvedValueOnce([]);
+      mockServices.getAllExperience.mockResolvedValueOnce([]);
+      mockServices.getAllCertificates.mockResolvedValueOnce([]);
+
+      const res = await getPortfolioData(
+        new NextRequest('https://technosaran.me/api/portfolio/data', {
+          headers: { 'x-real-ip': '203.0.113.21' },
+        })
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('public, s-maxage=30, stale-while-revalidate=60');
+    });
+
+    it('cleans up SSE listener on stream cancel() and caps concurrent listeners at 50', async () => {
+      const res = await getPortfolioStream(
+        new NextRequest('https://technosaran.me/api/portfolio/stream', {
+          headers: { 'x-real-ip': '203.0.113.30' },
+        })
+      );
+      expect(res.status).toBe(200);
+      expect(portfolioEvents.listenerCount('portfolio_update')).toBe(1);
+
+      const reader = res.body?.getReader();
+      expect(reader).toBeDefined();
+      await reader?.read();
+      await reader?.cancel();
+
+      expect(portfolioEvents.listenerCount('portfolio_update')).toBe(0);
+
+      for (let i = 0; i < 50; i++) {
+        portfolioEvents.on('portfolio_update', () => {});
+      }
+      const overCapRes = await getPortfolioStream(
+        new NextRequest('https://technosaran.me/api/portfolio/stream', {
+          headers: { 'x-real-ip': '203.0.113.31' },
+        })
+      );
+      expect(overCapRes.status).toBe(503);
+    });
+  });
+});

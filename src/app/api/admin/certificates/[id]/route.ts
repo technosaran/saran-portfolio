@@ -1,62 +1,77 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminAuth } from '@/lib/security/guards';
+import { NextRequest } from 'next/server';
 import { certificatesService } from '@/services/certificates.service';
 import { certificateUpdateSchema } from '@/lib/validation/schemas';
+import {
+  handleAdminRouteError,
+  noStoreJson,
+  parseAdminJsonBody,
+  parseRouteIdParam,
+  requireVerifiedAdminMutation,
+} from '@/lib/security/admin-http';
 
 export const dynamic = 'force-dynamic';
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdminAuth(req);
+  const auth = await requireVerifiedAdminMutation(req, { requireJson: true });
   if (!auth.authorized) {
     return auth.response;
   }
 
   try {
-    const { id } = await params;
-    const numericId = parseInt(id, 10);
-    if (isNaN(numericId) || numericId <= 0) {
-      return NextResponse.json({ success: false, error: 'Invalid ID parameter' }, { status: 400 });
+    const parsedId = await parseRouteIdParam(params);
+    if (!parsedId.ok) {
+      return parsedId.response;
     }
 
-    const json = await req.json().catch(() => null);
-    const validation = certificateUpdateSchema.safeParse(json);
+    const parsedBody = await parseAdminJsonBody(req);
+    if (!parsedBody.ok) {
+      return parsedBody.response;
+    }
+
+    const validation = certificateUpdateSchema.safeParse(parsedBody.data);
     if (!validation.success) {
-      return NextResponse.json(
+      return noStoreJson(
         { success: false, error: validation.error.issues[0]?.message || 'Invalid certificate update payload' },
-        { status: 400 }
+        400
       );
     }
 
-    const updated = await certificatesService.updateCertificate(numericId, validation.data);
-    return NextResponse.json({ success: true, certificate: updated });
+    const updated = await certificatesService.updateCertificate(parsedId.id, validation.data);
+    return noStoreJson({ success: true, certificate: updated });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Database error';
-    const status = message.includes('not found') ? 404 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleAdminRouteError(
+      err,
+      '[CERTIFICATES PUT API ERROR]',
+      'Certificate',
+      'Database error updating certificate'
+    );
   }
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdminAuth(req);
+  const auth = await requireVerifiedAdminMutation(req, { requireJson: false });
   if (!auth.authorized) {
     return auth.response;
   }
 
   try {
-    const { id } = await params;
-    const numericId = parseInt(id, 10);
-    if (isNaN(numericId) || numericId <= 0) {
-      return NextResponse.json({ success: false, error: 'Invalid ID parameter' }, { status: 400 });
+    const parsedId = await parseRouteIdParam(params);
+    if (!parsedId.ok) {
+      return parsedId.response;
     }
 
-    const deleted = await certificatesService.deleteCertificate(numericId);
+    const deleted = await certificatesService.deleteCertificate(parsedId.id);
     if (!deleted) {
-      return NextResponse.json({ success: false, error: 'Certificate not found' }, { status: 404 });
+      return noStoreJson({ success: false, error: 'Certificate not found' }, 404);
     }
 
-    return NextResponse.json({ success: true, message: 'Certificate deleted' });
+    return noStoreJson({ success: true, message: 'Certificate deleted' });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Database error';
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return handleAdminRouteError(
+      err,
+      '[CERTIFICATES DELETE API ERROR]',
+      'Certificate',
+      'Database error deleting certificate'
+    );
   }
 }

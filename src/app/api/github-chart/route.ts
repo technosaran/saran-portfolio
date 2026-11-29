@@ -1,6 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import dns from 'node:dns';
 import { generateContributionSvg, ContributionDay } from '@/lib/github-svg';
+import { checkRateLimit } from '@/lib/security/rate-limit';
+import { getClientIp } from '@/lib/security/sanitize';
 
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -9,6 +11,13 @@ try {
 }
 
 export const revalidate = 3600;
+
+const SVG_HEADERS = {
+  'Content-Type': 'image/svg+xml',
+  'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+  'X-Content-Type-Options': 'nosniff',
+};
 
 // Verified real contributions snapshot for technosaran (67 contributions in last year)
 const FALLBACK_CONTRIBUTIONS: ContributionDay[] = [
@@ -25,17 +34,23 @@ const FALLBACK_CONTRIBUTIONS: ContributionDay[] = [
   { date: '2026-11-18', count: 3, level: 3 },
 ];
 
-function sanitizeSvg(svg: string): string {
-  return svg
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/on\w+\s*=\s*["'][^"']*["']/gi, '')
-    .replace(/href\s*=\s*["']\s*javascript:[^"']*["']/gi, '');
-}
+export async function GET(req?: NextRequest) {
+  const ip = req ? getClientIp(req) : 'unknown';
+  const rateLimit = checkRateLimit({
+    key: `github-chart:${ip}`,
+    max: 60,
+    windowMs: 60_000,
+  });
 
-export async function GET() {
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(rateLimit.resetInSeconds) } }
+    );
+  }
+
   const username = 'technosaran';
 
-  // Strategy 1: Fetch real contributions data & generate authentic obsidian SVG
   try {
     const res = await fetch(`https://github-contributions-api.jogruber.de/v4/${username}?y=last`, {
       next: { revalidate: 3600 },
@@ -45,59 +60,36 @@ export async function GET() {
     if (res.ok) {
       const data = await res.json();
       if (data && Array.isArray(data.contributions)) {
-        const total = data.total?.lastYear ?? 67;
-        const svg = generateContributionSvg(username, total, data.contributions);
+        const contributions: ContributionDay[] = data.contributions.slice(0, 400).map((item: unknown) => {
+          const entry = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+          return {
+            date: typeof entry.date === 'string' ? entry.date : '',
+            count: Number(entry.count) || 0,
+            level: Number(entry.level) || 0,
+          };
+        });
+        const total =
+          typeof data.total?.lastYear === 'number' && Number.isFinite(data.total.lastYear)
+            ? data.total.lastYear
+            : 67;
+        const svg = generateContributionSvg(username, total, contributions);
 
         return new NextResponse(svg, {
           status: 200,
-          headers: {
-            'Content-Type': 'image/svg+xml',
-            'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
-            'X-Content-Type-Options': 'nosniff',
-          },
+          headers: SVG_HEADERS,
         });
       }
     }
   } catch (err) {
-    console.warn('[GITHUB CHART] Primary jogruber API failed, attempting secondary:', err instanceof Error ? err.message : String(err));
+    console.warn(
+      '[GITHUB CHART] Primary jogruber API failed, using verified SVG grid:',
+      err instanceof Error ? err.message : String(err)
+    );
   }
 
-  // Strategy 2: Fallback to ghchart proxy
-  try {
-    const res = await fetch(`https://ghchart.rshah.org/3b82f6/${username}`, {
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(4000),
-    });
-
-    if (res.ok) {
-      const rawSvgText = await res.text();
-      const sanitizedSvg = sanitizeSvg(rawSvgText);
-      const darkSvg = sanitizedSvg
-        .replace(/fill:#EEEEEE/gi, 'fill:#161b22')
-        .replace(/fill:#eee/gi, 'fill:#161b22')
-        .replace(/fill:#767676/gi, 'fill:#71717a');
-
-      return new NextResponse(darkSvg, {
-        status: 200,
-        headers: {
-          'Content-Type': 'image/svg+xml',
-          'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
-          'X-Content-Type-Options': 'nosniff',
-        },
-      });
-    }
-  } catch (err) {
-    console.warn('[GITHUB CHART] Secondary ghchart failed, using verified SVG grid:', err instanceof Error ? err.message : String(err));
-  }
-
-  // Strategy 3: Rock-solid verified real-data SVG grid
   const fallbackSvg = generateContributionSvg(username, 67, FALLBACK_CONTRIBUTIONS);
   return new NextResponse(fallbackSvg, {
     status: 200,
-    headers: {
-      'Content-Type': 'image/svg+xml',
-      'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
-      'X-Content-Type-Options': 'nosniff',
-    },
+    headers: SVG_HEADERS,
   });
 }

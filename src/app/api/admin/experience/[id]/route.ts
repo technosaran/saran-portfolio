@@ -1,62 +1,77 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminAuth } from '@/lib/security/guards';
+import { NextRequest } from 'next/server';
 import { experienceService } from '@/services/experience.service';
 import { experienceUpdateSchema } from '@/lib/validation/schemas';
+import {
+  handleAdminRouteError,
+  noStoreJson,
+  parseAdminJsonBody,
+  parseRouteIdParam,
+  requireVerifiedAdminMutation,
+} from '@/lib/security/admin-http';
 
 export const dynamic = 'force-dynamic';
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdminAuth(req);
+  const auth = await requireVerifiedAdminMutation(req, { requireJson: true });
   if (!auth.authorized) {
     return auth.response;
   }
 
   try {
-    const { id } = await params;
-    const numericId = parseInt(id, 10);
-    if (isNaN(numericId) || numericId <= 0) {
-      return NextResponse.json({ success: false, error: 'Invalid ID parameter' }, { status: 400 });
+    const parsedId = await parseRouteIdParam(params);
+    if (!parsedId.ok) {
+      return parsedId.response;
     }
 
-    const json = await req.json().catch(() => null);
-    const validation = experienceUpdateSchema.safeParse(json);
+    const parsedBody = await parseAdminJsonBody(req);
+    if (!parsedBody.ok) {
+      return parsedBody.response;
+    }
+
+    const validation = experienceUpdateSchema.safeParse(parsedBody.data);
     if (!validation.success) {
-      return NextResponse.json(
+      return noStoreJson(
         { success: false, error: validation.error.issues[0]?.message || 'Invalid experience update payload' },
-        { status: 400 }
+        400
       );
     }
 
-    const updated = await experienceService.updateExperience(numericId, validation.data);
-    return NextResponse.json({ success: true, experience: updated });
+    const updated = await experienceService.updateExperience(parsedId.id, validation.data);
+    return noStoreJson({ success: true, experience: updated });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Database error';
-    const status = message.includes('not found') ? 404 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleAdminRouteError(
+      err,
+      '[EXPERIENCE PUT API ERROR]',
+      'Experience',
+      'Database error updating experience'
+    );
   }
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdminAuth(req);
+  const auth = await requireVerifiedAdminMutation(req, { requireJson: false });
   if (!auth.authorized) {
     return auth.response;
   }
 
   try {
-    const { id } = await params;
-    const numericId = parseInt(id, 10);
-    if (isNaN(numericId) || numericId <= 0) {
-      return NextResponse.json({ success: false, error: 'Invalid ID parameter' }, { status: 400 });
+    const parsedId = await parseRouteIdParam(params);
+    if (!parsedId.ok) {
+      return parsedId.response;
     }
 
-    const deleted = await experienceService.deleteExperience(numericId);
+    const deleted = await experienceService.deleteExperience(parsedId.id);
     if (!deleted) {
-      return NextResponse.json({ success: false, error: 'Experience record not found' }, { status: 404 });
+      return noStoreJson({ success: false, error: 'Experience record not found' }, 404);
     }
 
-    return NextResponse.json({ success: true, message: 'Experience record deleted' });
+    return noStoreJson({ success: true, message: 'Experience record deleted' });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Database error';
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return handleAdminRouteError(
+      err,
+      '[EXPERIENCE DELETE API ERROR]',
+      'Experience',
+      'Database error deleting experience'
+    );
   }
 }
