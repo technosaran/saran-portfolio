@@ -39,14 +39,14 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090a0f] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 text-zinc-100 selection:bg-emerald-500/20 selection:text-emerald-200">
+    <div className="min-h-screen bg-[#0b0c10] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 text-zinc-100 selection:bg-emerald-500/20 selection:text-emerald-200">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shadow-lg shadow-emerald-500/10">
-            <Shield className="h-7 w-7" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#111319] text-emerald-400 border border-[#1e222d]">
+            <Shield className="h-6 w-6" />
           </div>
         </div>
-        <h1 className="mt-6 text-center text-3xl font-extrabold tracking-tight text-white">
+        <h1 className="mt-5 text-center text-2xl font-semibold tracking-tight text-white">
           Saran R · Admin Portal
         </h1>
         <p className="mt-2 text-center text-xs text-zinc-400">
@@ -55,7 +55,7 @@ export default function AdminLoginPage() {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-[#0f1118] py-8 px-6 shadow-2xl border border-[#1f2432] card-bevel rounded-3xl sm:px-10 backdrop-blur-xl">
+        <div className="bg-[#0f1117] py-8 px-6 border border-[#1e222d] rounded-xl sm:px-8">
           <form className="space-y-5" onSubmit={handleLogin}>
             {error && (
               <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300 flex items-center gap-2">

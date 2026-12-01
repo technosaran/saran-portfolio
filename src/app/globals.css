@@ -9,18 +9,12 @@
   :root {
     --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    
-    /* Human Craft Palette: Obsidian & Slate with Pure Emerald Accent */
-    --bg-base: #090a0f;
-    --bg-surface: #0f1117;
-    --bg-surface-elevated: #151821;
-    --border-subtle: #1a1e28;
-    --border-default: #262b3a;
-    --border-hover: #3b4359;
-    
+
+    --bg-base: #0b0c10;
+    --bg-surface: #111319;
+    --border-subtle: #1e222d;
+    --border-default: #2a303f;
     --accent-emerald: #10b981;
-    --accent-sky: #0284c7;
-    --accent-amber: #f59e0b;
   }
 
   html {
@@ -29,10 +23,10 @@
   }
 
   body {
-    background-color: #090a0f;
-    color: #e2e8f0;
+    background-color: #0b0c10;
+    color: #e4e6eb;
     font-family: var(--font-sans);
-    letter-spacing: -0.012em;
+    letter-spacing: -0.011em;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -40,27 +34,23 @@
     min-height: 100dvh;
   }
 
-  /* Lock body scroll when mobile menu is open without resetting scroll position */
   body.menu-open {
     overflow: hidden;
     overscroll-behavior: none;
   }
 
-  /* Prevent any element from causing horizontal overflow */
   html, body {
     max-width: 100vw;
     overflow-x: hidden;
   }
 
-  /* Eliminate mobile tap delay & optimize touch gestures */
   a, button, input, select, textarea {
     touch-action: manipulation;
   }
 
-  /* Balanced responsive text wrap */
   h1, h2, h3, h4, h5, h6 {
     text-wrap: balance;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.02em;
   }
 
   p {
@@ -79,157 +69,42 @@
   }
 
   ::selection {
-    background-color: rgba(16, 185, 129, 0.22);
-    color: #a7f3d0;
+    background-color: rgba(16, 185, 129, 0.2);
+    color: #d1fae5;
   }
 
   :focus-visible {
-    outline: 2px solid #10b981;
+    outline: 2px solid #34d399;
     outline-offset: 2px;
   }
 }
 
-/* Minimalist Dark Scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
+
 ::-webkit-scrollbar-track {
-  background: #090a0f;
+  background: #0b0c10;
 }
+
 ::-webkit-scrollbar-thumb {
-  background: #1f2432;
-  border-radius: 9999px;
-  transition: background 0.2s ease;
+  background: #222633;
+  border-radius: 3px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-  background: #31384c;
+  background: #33394c;
 }
 
-/* Subtle Technical Grid Background with Radial Vignette */
-.bg-subtle-grid {
-  background-size: 36px 36px;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
-}
-
-.bg-subtle-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-/* Subtle Architectural Film Grain Overlay */
-.bg-noise-subtle {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.03) 0.5px, transparent 0.5px);
-  background-size: 16px 16px;
-}
-
-/* Crisp Editorial Display Gradient */
-.text-gradient-silver {
-  background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 60%, #a1a1aa 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.text-gradient-emerald {
-  background: linear-gradient(135deg, #6ee7b7 0%, #10b981 48%, #38bdf8 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* Subtle Top-Edge Bevel for Hardware-Grade Cards */
-.card-bevel {
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
-    0 1px 2px 0 rgba(0, 0, 0, 0.35);
-}
-
-/* Human-Craft Card */
-.card-craft {
-  position: relative;
-  background-color: #0f1118;
-  border: 1px solid #1f2432;
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-  transition: border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-              background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.card-craft:hover {
-  border-color: #2e3547;
-  background-color: #131620;
-}
-
-/* Section Scroll Offset */
 section[id] {
-  scroll-margin-top: 5rem;
+  scroll-margin-top: 4.5rem;
 }
 
-@media (min-width: 768px) {
-  section[id] {
-    scroll-margin-top: 5.5rem;
-  }
-}
-
-/* Safe area insets for mobile */
 .safe-bottom {
   padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
 }
 
 .safe-top {
   padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
-}
-
-/* Skeleton loader */
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-.skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    rgba(255,255,255,0.02) 25%,
-    rgba(255,255,255,0.05) 50%,
-    rgba(255,255,255,0.02) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.8s ease-in-out infinite;
-  border-radius: 0.5rem;
-}
-
-/* Hide scrollbar utility */
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-/* Central Nucleus Subtle Glow */
-@keyframes nucleus-pulse {
-  0%, 100% {
-    transform: scale(1);
-    box-shadow: 0 0 28px rgba(16, 185, 129, 0.25), 0 0 56px rgba(14, 165, 233, 0.18), inset 0 0 18px rgba(16, 185, 129, 0.22);
-  }
-  50% {
-    transform: scale(1.02);
-    box-shadow: 0 0 40px rgba(16, 185, 129, 0.38), 0 0 76px rgba(14, 165, 233, 0.28), inset 0 0 24px rgba(16, 185, 129, 0.32);
-  }
-}
-
-.animate-nucleus-pulse {
-  animation: nucleus-pulse 4.2s ease-in-out infinite;
-}
-
-/* Reduced motion accessibility */
-@media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
 }

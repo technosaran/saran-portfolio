@@ -28,35 +28,35 @@ export const FALLBACK_PROJECTS: Project[] = [
     github_url: 'https://github.com/technosaran/arthaX',
     live_url: 'https://arthax.vercel.app',
     highlights: [
-      'Architected a full-stack wealth terminal for real-time tracking of investments and net worth.',
-      'Engineered secure PostgreSQL database schemas with Row Level Security (RLS) and automated parsing pipelines.',
-      'Designed a dark-mode UI with Next.js App Router.',
+      'Built a Next.js App Router and TypeScript interface organized around a personal financial ledger.',
+      'Designed PostgreSQL tables in Supabase with Row Level Security (RLS) policies and parsing workflows.',
+      'Implemented holdings, transaction, and net-worth tracking workflows.',
     ],
   },
   {
     id: 2,
     title: 'Real-Time Object Detection System',
     description:
-      'Live video stream object detection application using deep learning visual inference algorithms.',
+      'Live video stream object detection application using Python, OpenCV, and PyTorch.',
     tech_stack: ['Python', 'OpenCV', 'PyTorch', 'Deep Learning'],
     github_url: null,
     live_url: null,
     highlights: [
-      'Developed a real-time object detection application using Python and OpenCV for live video stream analysis.',
-      'Implemented deep learning visual inference algorithms to perform high-accuracy bounding-box detection.',
+      'Built an object detection capture loop using Python and OpenCV for live video frame processing.',
+      'Integrated PyTorch detection models to render bounding boxes and class labels.',
     ],
   },
   {
     id: 3,
     title: 'Named Entity Recognition (NER) System using NLP',
     description:
-      'NLP text analytics pipeline extracting entities (Names, Locations, Dates) from unstructured datasets with high precision.',
+      'NLP text analytics pipeline extracting named entities (People, Locations, Dates) from unstructured text.',
     tech_stack: ['Python', 'NLP', 'SpaCy', 'Scikit-Learn'],
     github_url: null,
     live_url: null,
     highlights: [
-      'Engineered an NLP text analytics pipeline to extract critical entities (Names, Locations, Dates) from unstructured text.',
-      'Applied advanced tokenization and sequence tagging algorithms to achieve high-precision entity identification.',
+      'Built an NLP text pipeline in Python using SpaCy to extract names, locations, and dates from unstructured text.',
+      'Configured tokenization and sequence tagging to inspect and classify entity spans.',
     ],
   },
 ];
@@ -70,8 +70,8 @@ export const FALLBACK_EXPERIENCE: Experience[] = [
     period: 'June 2025 - July 2025',
     location: 'Remote',
     description: [
-      'Engineered machine learning models using Python and Scikit-Learn during an intensive 6-week program via IBM SkillsBuild.',
-      'Architected an end-to-end AIML capstone project, applying supervised learning to analyze datasets and improve prediction accuracy.',
+      'Built classification and regression workflows in Python using Scikit-Learn during a 6-week IBM SkillsBuild program.',
+      'Completed an applied ML capstone covering dataset cleaning, feature preparation, and model evaluation.',
     ],
   },
   {
@@ -82,8 +82,8 @@ export const FALLBACK_EXPERIENCE: Experience[] = [
     period: 'May 2025 - June 2025',
     location: 'Remote',
     description: [
-      'Deployed and managed scalable cloud infrastructure utilizing AWS services and Docker containerization.',
-      'Optimized application deployment workflows using cloud-native DevOps principles, enhancing system security and scalability.',
+      'Containerized sample web applications with Docker and practiced deploying workloads on AWS.',
+      'Worked through deployment configuration, basic access controls, and environment setup workflows.',
     ],
   },
 ];

@@ -4,18 +4,14 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Mail,
-  Phone,
-  MapPin,
   Send,
   Copy,
   Check,
   ArrowUpRight,
-  MessageSquare,
   AlertCircle,
   CheckCircle2,
   Loader2,
 } from 'lucide-react';
-import { GithubIcon, LinkedinIcon } from './SocialIcons';
 import { Profile } from '@/lib/neon/db';
 import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 import { useToast } from './Toast';
@@ -25,9 +21,9 @@ interface ContactSectionProps {
 }
 
 const TOPICS = [
-  'Full-Time Engineering (2026/2027)',
-  'AI/ML Internship',
-  'Technical Collaboration',
+  'Entry-Level SWE / AI-ML Role',
+  'Software / ML Internship',
+  'Project Collaboration',
   'General Inquiry',
 ];
 
@@ -42,7 +38,6 @@ export default function ContactSection({ profile }: ContactSectionProps) {
   const [copiedType, setCopiedType] = useState<string | null>(null);
   const [copiedMsg, setCopiedMsg] = useState(false);
 
-  // Form State
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
   const [topic, setTopic] = useState(TOPICS[0]);
@@ -115,7 +110,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
 
       const data = await res.json().catch(() => null);
       if (res.ok && data?.success) {
-        const successText = data.message || 'Message received! Saran will get back to you soon.';
+        const successText = data.message || 'Message received. Saran will get back to you soon.';
         setSubmitStatus({ type: 'success', text: successText });
         toast(successText, 'success');
         setSenderName('');
@@ -123,12 +118,12 @@ export default function ContactSection({ profile }: ContactSectionProps) {
         setMessage('');
       } else {
         const errText =
-          data?.error || 'Could not send message right now. Please try email or WhatsApp.';
+          data?.error || 'Could not send message right now. Please try direct email.';
         setSubmitStatus({ type: 'error', text: errText });
         toast(errText, 'error');
       }
     } catch {
-      const errText = 'Network error sending message. Please use direct email or WhatsApp.';
+      const errText = 'Network error sending message. Please use direct email.';
       setSubmitStatus({ type: 'error', text: errText });
       toast(errText, 'error');
     } finally {
@@ -178,140 +173,115 @@ export default function ContactSection({ profile }: ContactSectionProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      {/* Left Column: Direct Channels & Info (5 cols) */}
-      <div className="lg:col-span-5 space-y-5">
-        <div>
-          <h3 className="text-base font-semibold tracking-tight text-zinc-100">Direct Channels</h3>
-          <p className="mt-1.5 text-sm text-zinc-400 leading-relaxed">
-            Seeking AI/ML engineering, cloud infrastructure, and full-stack roles for 2026/2027. Reach out directly or send a message using the form.
-          </p>
-        </div>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start border-t border-[#1e222d] pt-7">
+      {/* Direct Details */}
+      <div className="lg:col-span-5 space-y-6">
+        <p className="text-sm text-zinc-300 leading-relaxed">
+          If you are hiring for internships or 2027 entry-level software engineering or AI/ML roles, feel free to reach out directly or send a note here.
+        </p>
 
-        {/* Contact Details List */}
-        <div className="space-y-3 text-xs font-mono">
-          <div className="rounded-xl border border-[#1f2432] bg-[#0f1118] card-bevel p-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <Mail className="h-4 w-4 text-emerald-400 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-[10px] text-zinc-400 uppercase">Email Address</div>
-                <a
-                  href={`mailto:${profile.email}`}
-                  className="text-zinc-200 hover:text-emerald-300 transition-colors mt-0.5 block truncate"
-                >
-                  {profile.email}
-                </a>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => copyDetail(profile.email, 'Email')}
-              aria-label="Copy email address"
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800/50 transition-colors cursor-pointer shrink-0"
-              title="Copy email"
-            >
-              {copiedType === 'Email' ? (
-                <Check className="h-4 w-4 text-emerald-400" />
-              ) : (
-                <Copy className="h-4 w-4" />
-              )}
-            </button>
+        <dl className="space-y-4 text-sm">
+          <div>
+            <dt className="text-xs text-zinc-500">Email</dt>
+            <dd className="mt-0.5 flex items-center justify-between gap-2">
+              <a
+                href={`mailto:${profile.email}`}
+                className="text-zinc-200 hover:text-emerald-400 transition-colors truncate"
+              >
+                {profile.email}
+              </a>
+              <button
+                type="button"
+                onClick={() => copyDetail(profile.email, 'Email')}
+                aria-label="Copy email address"
+                className="p-1.5 text-zinc-500 hover:text-zinc-200 cursor-pointer shrink-0"
+                title="Copy email"
+              >
+                {copiedType === 'Email' ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </dd>
           </div>
 
-          <div className="rounded-xl border border-[#1f2432] bg-[#0f1118] card-bevel p-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <Phone className="h-4 w-4 text-zinc-400 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-[10px] text-zinc-400 uppercase">Phone</div>
-                <a
-                  href={`tel:${profile.phone.replace(/\s+/g, '')}`}
-                  className="text-zinc-200 hover:text-white transition-colors mt-0.5 block truncate"
-                >
-                  {profile.phone}
-                </a>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => copyDetail(profile.phone, 'Phone')}
-              aria-label="Copy phone number"
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800/50 transition-colors cursor-pointer shrink-0"
-              title="Copy phone"
-            >
-              {copiedType === 'Phone' ? (
-                <Check className="h-4 w-4 text-emerald-400" />
-              ) : (
-                <Copy className="h-4 w-4" />
-              )}
-            </button>
+          <div>
+            <dt className="text-xs text-zinc-500">Phone</dt>
+            <dd className="mt-0.5 flex items-center justify-between gap-2">
+              <a
+                href={`tel:${profile.phone.replace(/\s+/g, '')}`}
+                className="text-zinc-200 hover:text-white transition-colors truncate"
+              >
+                {profile.phone}
+              </a>
+              <button
+                type="button"
+                onClick={() => copyDetail(profile.phone, 'Phone')}
+                aria-label="Copy phone number"
+                className="p-1.5 text-zinc-500 hover:text-zinc-200 cursor-pointer shrink-0"
+                title="Copy phone"
+              >
+                {copiedType === 'Phone' ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </dd>
           </div>
 
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.07] hover:bg-emerald-500/[0.13] hover:border-emerald-400/50 p-4 flex items-center justify-between gap-3 transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <MessageSquare className="h-4 w-4 text-emerald-400 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-[10px] text-emerald-300/90 uppercase">WhatsApp</div>
-                <div className="text-zinc-100 mt-0.5 truncate">Message on WhatsApp</div>
-              </div>
-            </div>
-            <ArrowUpRight className="h-4 w-4 text-emerald-400 shrink-0" />
-          </a>
-
-          <div className="rounded-xl border border-[#1f2432] bg-[#0f1118] card-bevel p-4 flex items-center gap-3">
-            <MapPin className="h-4 w-4 text-zinc-400 shrink-0" />
-            <div>
-              <div className="text-[10px] text-zinc-400 uppercase">Location</div>
-              <div className="text-zinc-200 mt-0.5">{profile.location} · IST (UTC+5:30)</div>
-            </div>
+          <div>
+            <dt className="text-xs text-zinc-500">Location</dt>
+            <dd className="mt-0.5 text-zinc-200">{profile.location} (IST · UTC+5:30)</dd>
           </div>
-        </div>
 
-        {/* Profiles */}
-        <div className="pt-1 flex items-center gap-3">
-          <a
-            href={githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-1 min-h-[44px] p-3 rounded-xl border border-[#1f2432] bg-[#0f1118] card-bevel hover:border-[#2e364d] flex items-center justify-between text-xs text-zinc-300 hover:text-white transition-colors"
-          >
-            <span className="flex items-center gap-2">
-              <GithubIcon className="h-4 w-4 text-zinc-400" />
-              <span>GitHub</span>
-            </span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-zinc-400" />
-          </a>
-
-          <a
-            href={linkedinUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-1 min-h-[44px] p-3 rounded-xl border border-[#1f2432] bg-[#0f1118] card-bevel hover:border-[#2e364d] flex items-center justify-between text-xs text-zinc-300 hover:text-white transition-colors"
-          >
-            <span className="flex items-center gap-2">
-              <LinkedinIcon className="h-4 w-4 text-zinc-400" />
-              <span>LinkedIn</span>
-            </span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-zinc-400" />
-          </a>
-        </div>
+          <div>
+            <dt className="text-xs text-zinc-500">Links</dt>
+            <dd className="mt-1 flex flex-wrap items-center gap-4 text-sm">
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-zinc-300 hover:text-white underline decoration-zinc-700 underline-offset-4"
+              >
+                <span>GitHub</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href={linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-zinc-300 hover:text-white underline decoration-zinc-700 underline-offset-4"
+              >
+                <span>LinkedIn</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-zinc-300 hover:text-emerald-400 underline decoration-zinc-700 underline-offset-4"
+              >
+                <span>WhatsApp</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            </dd>
+          </div>
+        </dl>
       </div>
 
-      {/* Right Column: Direct Contact Form (7 cols) */}
+      {/* Contact Form */}
       <div className="lg:col-span-7">
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="rounded-xl border border-[#1f2432] bg-[#0f1118] card-bevel p-5 sm:p-6 space-y-4"
+          className="rounded-lg border border-[#1e222d] bg-[#0f1117] p-5 sm:p-6 space-y-4"
         >
           {submitStatus && (
             <div
               role={submitStatus.type === 'error' ? 'alert' : 'status'}
-              className={`rounded-xl border px-3.5 py-3 text-xs flex items-start gap-2.5 ${
+              className={`rounded-md border px-3.5 py-2.5 text-xs flex items-start gap-2.5 ${
                 submitStatus.type === 'success'
                   ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
                   : 'border-rose-500/35 bg-rose-500/10 text-rose-200'
@@ -326,7 +296,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
             </div>
           )}
 
-          {/* Honeypot anti-spam field */}
+          {/* Honeypot */}
           <div className="sr-only" aria-hidden="true">
             <label htmlFor="contact-company-website">Company Website</label>
             <input
@@ -342,7 +312,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="contact-name" className="text-[11px] font-mono text-zinc-300 block">
+              <label htmlFor="contact-name" className="text-xs text-zinc-300 block">
                 Your Name <span className="text-emerald-400">*</span>
               </label>
               <input
@@ -354,12 +324,12 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 value={senderName}
                 onChange={(e) => setSenderName(e.target.value)}
                 placeholder="Your full name"
-                className="w-full min-h-[40px] rounded-lg border border-[#1b1f2b] bg-[#12151e] px-3 py-2 text-xs text-zinc-200 placeholder:text-zinc-500 focus:border-emerald-500/70"
+                className="w-full min-h-[40px] rounded-md border border-[#242936] bg-[#0b0c10] px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/70"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="contact-email" className="text-[11px] font-mono text-zinc-300 block">
+              <label htmlFor="contact-email" className="text-xs text-zinc-300 block">
                 Your Email
               </label>
               <input
@@ -369,20 +339,20 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 value={senderEmail}
                 onChange={(e) => setSenderEmail(e.target.value)}
                 placeholder="you@domain.com"
-                className="w-full min-h-[40px] rounded-lg border border-[#1b1f2b] bg-[#12151e] px-3 py-2 text-xs text-zinc-200 placeholder:text-zinc-500 focus:border-emerald-500/70"
+                className="w-full min-h-[40px] rounded-md border border-[#242936] bg-[#0b0c10] px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/70"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-topic" className="text-[11px] font-mono text-zinc-300 block">
-              Subject / Topic
+            <label htmlFor="contact-topic" className="text-xs text-zinc-300 block">
+              Topic
             </label>
             <select
               id="contact-topic"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              className="w-full min-h-[40px] rounded-lg border border-[#1b1f2b] bg-[#12151e] px-3 py-2 text-xs text-zinc-200 focus:border-emerald-500/70 cursor-pointer"
+              className="w-full min-h-[40px] rounded-md border border-[#242936] bg-[#0b0c10] px-3 py-2 text-sm text-zinc-200 focus:border-emerald-500/70 cursor-pointer"
             >
               {TOPICS.map((t) => (
                 <option key={t} value={t} className="bg-zinc-900 text-zinc-200">
@@ -393,7 +363,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-message" className="text-[11px] font-mono text-zinc-300 block">
+            <label htmlFor="contact-message" className="text-xs text-zinc-300 block">
               Message <span className="text-emerald-400">*</span>
             </label>
             <textarea
@@ -405,15 +375,15 @@ export default function ContactSection({ profile }: ContactSectionProps) {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Share role details, project scope, or timeline..."
-              className="w-full rounded-lg border border-[#1b1f2b] bg-[#12151e] px-3 py-2 text-xs text-zinc-200 placeholder:text-zinc-500 focus:border-emerald-500/70 resize-none"
+              className="w-full rounded-md border border-[#242936] bg-[#0b0c10] px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/70 resize-none"
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
             <button
               type="submit"
               disabled={submitting}
-              className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 px-5 py-2.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 rounded-md bg-zinc-100 hover:bg-white text-zinc-950 px-4 py-2 text-xs font-medium transition-colors cursor-pointer disabled:opacity-60"
             >
               {submitting ? (
                 <>
@@ -428,20 +398,20 @@ export default function ContactSection({ profile }: ContactSectionProps) {
               )}
             </button>
 
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={handleOpenEmailClient}
-                className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#222838] bg-[#12151e] hover:bg-[#181c28] px-3.5 py-2.5 text-xs font-mono text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                className="flex-1 sm:flex-initial min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-md border border-[#242936] bg-[#0b0c10] hover:border-zinc-500 px-3 py-2 text-xs text-zinc-300 hover:text-white transition-colors cursor-pointer"
               >
-                <Mail className="h-3.5 w-3.5 text-emerald-400" />
+                <Mail className="h-3.5 w-3.5" />
                 <span>Email App</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyMessage}
-                className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#222838] bg-[#12151e] hover:bg-[#181c28] px-3.5 py-2.5 text-xs font-mono text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                className="flex-1 sm:flex-initial min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-md border border-[#242936] bg-[#0b0c10] hover:border-zinc-500 px-3 py-2 text-xs text-zinc-300 hover:text-white transition-colors cursor-pointer"
               >
                 {copiedMsg ? (
                   <>
@@ -458,11 +428,11 @@ export default function ContactSection({ profile }: ContactSectionProps) {
             </div>
           </div>
 
-          <p className="text-[11px] text-zinc-400 pt-1">
-            Messages are saved securely so Saran can follow up directly. See the{' '}
+          <p className="text-xs text-zinc-500 pt-1">
+            Messages are saved directly so Saran can follow up.{' '}
             <Link
               href="/privacy"
-              className="text-emerald-400 underline decoration-emerald-500/40 underline-offset-4 hover:text-emerald-300"
+              className="text-zinc-400 underline decoration-zinc-700 underline-offset-4 hover:text-emerald-400"
             >
               Privacy Policy
             </Link>

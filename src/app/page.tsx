@@ -172,7 +172,7 @@ export default async function Home() {
         '@type': 'WebSite',
         '@id': `${SITE_URL}/#website`,
         url: SITE_URL,
-        name: `${displayName} | AI & ML Engineer Portfolio`,
+        name: `${displayName} | Developer Portfolio`,
         publisher: {
           '@id': `${SITE_URL}/#person`,
         },
@@ -182,7 +182,7 @@ export default async function Home() {
         '@type': 'ProfilePage',
         '@id': `${SITE_URL}/#webpage`,
         url: SITE_URL,
-        name: `${displayName} | Engineering Showcase`,
+        name: `${displayName} | Developer Portfolio`,
         isPartOf: {
           '@id': `${SITE_URL}/#website`,
         },
@@ -200,8 +200,8 @@ export default async function Home() {
       {
         '@type': 'ItemList',
         '@id': `${SITE_URL}/#projects-list`,
-        name: 'Featured Engineering Systems',
-        description: `Production software systems, computer vision models, and full-stack platforms architected by ${displayName}.`,
+        name: 'Projects',
+        description: `Web applications, computer vision pipelines, and NLP tools built by ${displayName}.`,
         itemListElement: projects.map((p, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, Database, ShieldCheck, BarChart3, Code2, Mail, Scale } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'Privacy Policy for Saran R engineering portfolio (technosaran.me). Details on contact form storage in Neon PostgreSQL, HttpOnly admin session cookies, optional Google Analytics, and public developer metrics.',
+    'Privacy Policy for Saran R developer portfolio (technosaran.me). Details on contact form storage in Neon PostgreSQL, HttpOnly admin session cookies, optional Google Analytics, and public developer metrics.',
   alternates: {
     canonical: '/privacy',
   },
@@ -13,37 +13,33 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-[#090a0f] text-zinc-100 selection:bg-emerald-500/20 selection:text-emerald-200">
-      <header className="border-b border-[#1b1f2b] bg-[#090a0f]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+    <div className="min-h-screen bg-[#0b0c10] text-zinc-100 selection:bg-emerald-500/20 selection:text-emerald-100">
+      <header className="border-b border-[#1e222d] bg-[#0b0c10]">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-5 sm:px-8 h-14">
           <Link
             href="/"
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#1f2432] bg-[#0f1118] px-3.5 py-2 text-xs font-medium text-zinc-200 transition-colors hover:border-emerald-500/40 hover:text-emerald-300"
+            className="inline-flex items-center gap-1.5 text-sm text-zinc-300 hover:text-white transition-colors"
           >
-            <ArrowLeft className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Back to Portfolio</span>
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Saran R</span>
           </Link>
 
           <Link
             href="/terms"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#1f2432] bg-[#0f1118] px-3.5 py-2 text-xs font-mono text-zinc-300 transition-colors hover:border-emerald-500/40 hover:text-emerald-300"
+            className="text-xs text-zinc-400 hover:text-zinc-100 transition-colors"
           >
-            <Scale className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Terms and Conditions</span>
+            Terms and Conditions
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="space-y-4 border-b border-[#1b1f2b] pb-8">
-          <div className="inline-flex items-center gap-2 rounded-lg border border-[#10b981]/30 bg-[#10b981]/10 px-3 py-1 text-[11px] font-mono font-medium text-emerald-300">
-            <span>PRIVACY DISCLOSURE // TECHNOSARAN.ME</span>
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+      <main className="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
+        <div className="space-y-3 border-b border-[#1e222d] pb-8">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-50 sm:text-3xl">
             Privacy Policy
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-zinc-400">
-            This policy explains how this personal engineering portfolio owned by Saran R collects,
+            This policy explains how this personal developer portfolio owned by Saran R collects,
             processes, and protects information when you browse the site or submit an inquiry.
           </p>
           <p className="text-xs font-mono text-zinc-500">
@@ -51,118 +47,83 @@ export default function PrivacyPage() {
           </p>
         </div>
 
-        <div className="mt-8 space-y-5">
-          <section className="rounded-xl border border-[#1f2432] bg-[#0f1118] p-6">
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#10b981]/30 bg-[#10b981]/10 text-emerald-400">
-                <Database className="h-4 w-4" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-base font-semibold text-white">
-                  1. Contact Form Submissions
-                </h2>
-                <p className="text-sm leading-relaxed text-zinc-300">
-                  When you submit the portfolio contact form, the details you provide (your name,
-                  optional email address, optional topic, and message) are sanitized as plain text
-                  and saved in the <code className="rounded bg-[#161925] px-1.5 py-0.5 font-mono text-xs text-emerald-300">guestbook_messages</code> table in Neon PostgreSQL.
-                </p>
-                <p className="text-sm leading-relaxed text-zinc-400">
-                  These records are used solely to review and reply to engineering, internship, or
-                  collaboration inquiries. Automated anti-spam checks (same-origin validation,
-                  honeypot filtering, and transient in-memory IP rate limiting) protect the endpoint
-                  without permanently storing visitor IP addresses in the messages table.
-                </p>
-              </div>
-            </div>
+        <div className="divide-y divide-[#1a1e28]">
+          <section className="py-6 space-y-2 max-w-2xl">
+            <h2 className="text-base font-semibold text-zinc-100">
+              1. Contact Form Submissions
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-300">
+              When you submit the portfolio contact form, the details you provide (your name,
+              optional email address, optional topic, and message) are sanitized as plain text
+              and saved in the <code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">guestbook_messages</code> table in Neon PostgreSQL.
+            </p>
+            <p className="text-sm leading-relaxed text-zinc-400">
+              These records are used solely to review and reply to engineering, internship, or
+              collaboration inquiries. Automated anti-spam checks (same-origin validation,
+              honeypot filtering, and rate limiting) protect the endpoint
+              without permanently storing visitor IP addresses in the messages table.
+            </p>
           </section>
 
-          <section className="rounded-xl border border-[#1f2432] bg-[#0f1118] p-6">
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#10b981]/30 bg-[#10b981]/10 text-emerald-400">
-                <ShieldCheck className="h-4 w-4" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-base font-semibold text-white">
-                  2. Cookies and Administrator Sessions
-                </h2>
-                <p className="text-sm leading-relaxed text-zinc-300">
-                  Public portfolio pages do not set advertising or cross-site tracking cookies.
-                  Strictly necessary <code className="rounded bg-[#161925] px-1.5 py-0.5 font-mono text-xs text-emerald-300">HttpOnly</code> session cookies (<code className="rounded bg-[#161925] px-1.5 py-0.5 font-mono text-xs text-emerald-300">SameSite=Strict</code>) are issued exclusively for the private administrator portal (<code className="rounded bg-[#161925] px-1.5 py-0.5 font-mono text-xs text-zinc-200">/admin</code>) to verify authenticated site maintenance sessions.
-                </p>
-              </div>
-            </div>
+          <section className="py-6 space-y-2 max-w-2xl">
+            <h2 className="text-base font-semibold text-zinc-100">
+              2. Cookies and Administrator Sessions
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-300">
+              Public portfolio pages do not set advertising or cross-site tracking cookies.
+              Strictly necessary <code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">HttpOnly</code> session cookies (<code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">SameSite=Strict</code>) are issued exclusively for the private administrator portal (<code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">/admin</code>) to verify authenticated site maintenance sessions.
+            </p>
           </section>
 
-          <section className="rounded-xl border border-[#1f2432] bg-[#0f1118] p-6">
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#10b981]/30 bg-[#10b981]/10 text-emerald-400">
-                <BarChart3 className="h-4 w-4" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-base font-semibold text-white">
-                  3. Optional Google Analytics
-                </h2>
-                <p className="text-sm leading-relaxed text-zinc-300">
-                  When enabled by the site owner via <code className="rounded bg-[#161925] px-1.5 py-0.5 font-mono text-xs text-emerald-300">NEXT_PUBLIC_GA_MEASUREMENT_ID</code>, Google Analytics (<code className="rounded bg-[#161925] px-1.5 py-0.5 font-mono text-xs text-zinc-200">gtag.js</code>) may collect aggregate traffic counts, referral sources, and page load metrics. When no measurement ID is configured, Google Analytics scripts are not loaded.
-                </p>
-              </div>
-            </div>
+          <section className="py-6 space-y-2 max-w-2xl">
+            <h2 className="text-base font-semibold text-zinc-100">
+              3. Optional Google Analytics
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-300">
+              When enabled by the site owner via <code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">NEXT_PUBLIC_GA_MEASUREMENT_ID</code>, Google Analytics (<code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">gtag.js</code>) may collect aggregate traffic counts, referral sources, and page load metrics. When no measurement ID is configured, Google Analytics scripts are not loaded.
+            </p>
           </section>
 
-          <section className="rounded-xl border border-[#1f2432] bg-[#0f1118] p-6">
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#10b981]/30 bg-[#10b981]/10 text-emerald-400">
-                <Code2 className="h-4 w-4" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-base font-semibold text-white">
-                  4. Public GitHub and LeetCode Metrics
-                </h2>
-                <p className="text-sm leading-relaxed text-zinc-300">
-                  The portfolio activity section fetches publicly available profile statistics,
-                  repositories, and problem-solving counts for Saran R from GitHub (<code className="rounded bg-[#161925] px-1.5 py-0.5 font-mono text-xs text-zinc-200">technosaran</code>) and LeetCode (<code className="rounded bg-[#161925] px-1.5 py-0.5 font-mono text-xs text-zinc-200">Saran-R</code>). These read-only requests do not access visitor accounts or private credentials.
-                </p>
-              </div>
-            </div>
+          <section className="py-6 space-y-2 max-w-2xl">
+            <h2 className="text-base font-semibold text-zinc-100">
+              4. Public GitHub and LeetCode Metrics
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-300">
+              The portfolio activity section fetches publicly available profile statistics,
+              repositories, and problem-solving counts for Saran R from GitHub (<code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">technosaran</code>) and LeetCode (<code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">Saran-R</code>). These read-only requests do not access visitor accounts or private credentials.
+            </p>
           </section>
 
-          <section className="rounded-xl border border-[#1f2432] bg-[#0f1118] p-6">
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#10b981]/30 bg-[#10b981]/10 text-emerald-400">
-                <Mail className="h-4 w-4" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-base font-semibold text-white">
-                  5. Data Deletion and Contact
-                </h2>
-                <p className="text-sm leading-relaxed text-zinc-300">
-                  You may request access to or deletion of any contact submission you previously
-                  sent by emailing{' '}
-                  <a
-                    href="mailto:iamsaran.ai@gmail.com"
-                    className="font-medium text-emerald-400 underline decoration-emerald-500/40 underline-offset-4 transition-colors hover:text-emerald-300"
-                  >
-                    iamsaran.ai@gmail.com
-                  </a>
-                  .
-                </p>
-              </div>
-            </div>
+          <section className="py-6 space-y-2 max-w-2xl">
+            <h2 className="text-base font-semibold text-zinc-100">
+              5. Data Deletion and Contact
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-300">
+              You may request access to or deletion of any contact submission you previously
+              sent by emailing{' '}
+              <a
+                href="mailto:iamsaran.ai@gmail.com"
+                className="text-emerald-400 underline decoration-emerald-500/40 underline-offset-4 hover:text-emerald-300"
+              >
+                iamsaran.ai@gmail.com
+              </a>
+              .
+            </p>
           </section>
         </div>
 
-        <footer className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#1b1f2b] pt-6 text-xs text-zinc-400 sm:flex-row sm:items-center">
+        <footer className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-[#1e222d] pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center">
           <div className="flex flex-wrap items-center gap-4">
-            <Link href="/" className="text-zinc-300 transition-colors hover:text-emerald-400">
+            <Link href="/" className="hover:text-zinc-200 transition-colors">
               Back to Portfolio
             </Link>
-            <Link href="/terms" className="text-zinc-300 transition-colors hover:text-emerald-400">
+            <Link href="/terms" className="hover:text-zinc-200 transition-colors">
               Terms and Conditions
             </Link>
           </div>
           <a
             href="mailto:iamsaran.ai@gmail.com"
-            className="font-mono text-emerald-400 transition-colors hover:text-emerald-300"
+            className="font-mono hover:text-zinc-200 transition-colors"
           >
             iamsaran.ai@gmail.com
           </a>
