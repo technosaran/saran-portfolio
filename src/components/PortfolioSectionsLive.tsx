@@ -13,7 +13,7 @@ import { useRealtimeData } from '@/components/RealtimePortfolioProvider';
 import { GitHubActivityData } from '@/services/github.service';
 import { LeetCodeActivityData } from '@/services/leetcode.service';
 import { sanitizeExternalUrl } from '@/lib/security/sanitize';
-import { ArrowUp, Mail, Lock, Phone, User, MapPin, GraduationCap, Briefcase } from 'lucide-react';
+import { ArrowUp, Mail, Lock, Phone, MapPin, GraduationCap, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 
 interface PortfolioSectionsLiveProps {
@@ -25,7 +25,7 @@ export default function PortfolioSectionsLive({
   initialGithubData,
   initialLeetcodeData,
 }: PortfolioSectionsLiveProps) {
-  const { profile, projects, skills, experience, certificates, isRealtimeConnected, dataSource } =
+  const { profile, projects, skills, experience, certificates, dataSource } =
     useRealtimeData();
 
   const cleanedSkills = useMemo(() => cleanAndDeduplicateSkills(skills), [skills]);
@@ -73,20 +73,31 @@ export default function PortfolioSectionsLive({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            {/* Photo Placeholder (4 cols) */}
+            {/* Monogram Identity Card (4 cols) */}
             <div className="lg:col-span-4">
-              {/* TODO: Replace this placeholder with <Image src="/profile.jpg" alt="Saran R" fill className="object-cover" /> once your photo is added to public/ */}
-              <div className="h-full min-h-[260px] rounded-2xl border border-dashed border-[#2b3348] bg-[#0c0e15] card-bevel p-6 flex flex-col items-center justify-center text-center gap-3">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#242b3e] bg-[#121622] text-emerald-400">
-                  <User className="h-7 w-7" />
+              <div
+                aria-label="Saran R identity card"
+                className="h-full min-h-[260px] rounded-2xl border border-[#1f2432] bg-[#0f1118] card-bevel p-6 flex flex-col items-center justify-center text-center gap-4"
+              >
+                <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/15 to-sky-500/10 shadow-[0_0_24px_rgba(16,185,129,0.12)]">
+                  <span className="font-mono text-2xl font-bold tracking-tight text-emerald-400">
+                    SR
+                  </span>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs font-mono font-semibold text-zinc-200">
-                    Photo Placeholder
+                  <p className="text-base font-semibold tracking-tight text-zinc-100">
+                    {profile.full_name === 'SARAN R' ? 'Saran R' : profile.full_name || 'Saran R'}
                   </p>
-                  <p className="text-[11px] font-mono text-zinc-400 max-w-[210px] leading-relaxed">
-                    TODO: Add portrait image to <code className="text-emerald-400">/public/profile.jpg</code>
+                  <p className="text-xs font-mono text-emerald-400">
+                    B.Tech AI &amp; ML · Class of 2027
                   </p>
+                  <p className="text-[11px] font-mono text-zinc-400">
+                    {profile.college || 'Panimalar Engineering College'}
+                  </p>
+                </div>
+                <div className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-mono text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span>Open to 2026/2027 Opportunities</span>
                 </div>
               </div>
             </div>
@@ -259,19 +270,11 @@ export default function PortfolioSectionsLive({
             <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-400">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  isRealtimeConnected
-                    ? 'bg-emerald-400'
-                    : dataSource === 'database'
-                    ? 'bg-sky-400'
-                    : 'bg-zinc-400'
+                  dataSource === 'database' ? 'bg-emerald-400' : 'bg-zinc-400'
                 }`}
               />
               <span>
-                {isRealtimeConnected
-                  ? 'Neon Live Sync'
-                  : dataSource === 'database'
-                  ? 'Neon Postgres'
-                  : 'Verified Snapshot'}
+                {dataSource === 'database' ? 'Neon Postgres' : 'Fallback Snapshot'}
               </span>
             </span>
             <span className="text-zinc-600" aria-hidden="true">

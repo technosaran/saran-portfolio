@@ -68,11 +68,15 @@ export interface LeetCodeActivityData {
   topics: LeetCodeTopicStat[];
   recentSubmissions: LeetCodeRecentSubmission[];
   solutions: LeetCodeSolutionItem[];
+  source?: 'live' | 'fallback';
+  fetchedAt?: string;
 }
 
 export const FALLBACK_LEETCODE_DATA: LeetCodeActivityData = {
   username: 'Saran-R',
   ranking: 1871936,
+  source: 'fallback',
+  fetchedAt: '2026-11-18T00:00:00.000Z',
   totalSolved: 90,
   totalQuestions: 4114,
   easySolved: 81,
@@ -458,7 +462,7 @@ export async function fetchLeetCodeData(username = 'Saran-R'): Promise<LeetCodeA
 
         return {
           username,
-          ranking: matchedUser.profile?.ranking || FALLBACK_LEETCODE_DATA.ranking,
+          ranking: matchedUser.profile?.ranking ?? 0,
           totalSolved,
           totalQuestions: 4114,
           easySolved,
@@ -470,12 +474,14 @@ export async function fetchLeetCodeData(username = 'Saran-R'): Promise<LeetCodeA
           totalSubmissions,
           acceptedSubmissions,
           acceptanceRate,
-          streak: matchedUser.userCalendar?.streak || 9,
-          totalActiveDays: matchedUser.userCalendar?.totalActiveDays || 13,
+          streak: matchedUser.userCalendar?.streak ?? 0,
+          totalActiveDays: matchedUser.userCalendar?.totalActiveDays ?? 0,
           languages: languages.length > 0 ? languages : FALLBACK_LEETCODE_DATA.languages,
           topics: topics.length > 0 ? topics : FALLBACK_LEETCODE_DATA.topics,
           recentSubmissions: recentSubs,
-          solutions: FALLBACK_LEETCODE_DATA.solutions
+          solutions: FALLBACK_LEETCODE_DATA.solutions,
+          source: 'live',
+          fetchedAt: new Date().toISOString()
         };
       }
     }
@@ -490,12 +496,14 @@ export async function fetchLeetCodeData(username = 'Saran-R'): Promise<LeetCodeA
       const data = await mirrorRes.json();
       return {
         ...FALLBACK_LEETCODE_DATA,
-        ranking: data.ranking || FALLBACK_LEETCODE_DATA.ranking,
-        totalSolved: data.totalSolved || FALLBACK_LEETCODE_DATA.totalSolved,
-        easySolved: data.easySolved || FALLBACK_LEETCODE_DATA.easySolved,
-        mediumSolved: data.mediumSolved || FALLBACK_LEETCODE_DATA.mediumSolved,
-        hardSolved: data.hardSolved || FALLBACK_LEETCODE_DATA.hardSolved,
-        recentSubmissions: Array.isArray(data.recentSubmissions) ? data.recentSubmissions.slice(0, 8) : FALLBACK_LEETCODE_DATA.recentSubmissions
+        ranking: data.ranking ?? 0,
+        totalSolved: data.totalSolved ?? 0,
+        easySolved: data.easySolved ?? 0,
+        mediumSolved: data.mediumSolved ?? 0,
+        hardSolved: data.hardSolved ?? 0,
+        recentSubmissions: Array.isArray(data.recentSubmissions) ? data.recentSubmissions.slice(0, 8) : [],
+        source: 'live',
+        fetchedAt: new Date().toISOString()
       };
     }
   } catch (err) {

@@ -493,5 +493,17 @@ describe('API, Proxy & SVG Security Hardening', () => {
       );
       expect(overCapRes.status).toBe(503);
     });
+
+    it('emits per-request nonce-based CSP without unsafe-inline in script-src on page requests', () => {
+      const res = proxy(new NextRequest('https://technosaran.me/'));
+      const csp = res.headers.get('Content-Security-Policy') || '';
+      expect(csp).toContain("'nonce-");
+      expect(csp).toContain("'strict-dynamic'");
+      const scriptSrc = csp.split(';').find((part) => part.trim().startsWith('script-src')) || '';
+      expect(scriptSrc).not.toContain("'unsafe-inline'");
+
+      const svgRouteRes = proxy(new NextRequest('https://technosaran.me/api/github-chart'));
+      expect(svgRouteRes.headers.get('Content-Security-Policy')).toBeNull();
+    });
   });
 });

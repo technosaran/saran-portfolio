@@ -55,6 +55,8 @@ const DEFAULT_REAL_GITHUB: GitHubActivityData = {
     },
   ],
   commits: [],
+  source: 'fallback',
+  fetchedAt: '2026-11-18T00:00:00.000Z',
   repos: [
     {
       name: 'arthaX',
@@ -165,6 +167,8 @@ const DEFAULT_REAL_LEETCODE: LeetCodeActivityData = {
   ],
   recentSubmissions: [],
   solutions: [],
+  source: 'fallback',
+  fetchedAt: '2026-11-18T00:00:00.000Z',
 };
 
 export default function ActivityShowcase({
@@ -323,7 +327,11 @@ export default function ActivityShowcase({
                   Swipe horizontally to inspect full heatmap
                 </p>
                 <div className="flex items-center justify-between pt-2 text-[10px] font-mono text-zinc-400 border-t border-[#1b1f2b] mt-1.5">
-                  <span>Verified live from GitHub</span>
+                  <span>
+                    {githubData.source === 'live'
+                      ? 'Verified live via GitHub API'
+                      : 'Cached GitHub snapshot (2026-11-18)'}
+                  </span>
                   <span className="text-sky-400">@{githubData.username}</span>
                 </div>
               </div>
@@ -489,7 +497,11 @@ export default function ActivityShowcase({
                   Swipe horizontally to inspect full heatmap
                 </p>
                 <div className="flex items-center justify-between pt-2 text-[10px] font-mono text-zinc-400 border-t border-[#1b1f2b] mt-1.5">
-                  <span>Verified live from LeetCode GraphQL</span>
+                  <span>
+                    {leetcodeData.source === 'live'
+                      ? 'Verified live via LeetCode GraphQL'
+                      : 'Cached LeetCode snapshot (2026-11-18)'}
+                  </span>
                   <span className="text-amber-500">u/{leetcodeData.username}</span>
                 </div>
               </div>

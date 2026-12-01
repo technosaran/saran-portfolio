@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { portfolioEvents } from '@/lib/realtime/events';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { checkDistributedRateLimit } from '@/lib/security/rate-limit';
 import { getClientIp } from '@/lib/security/sanitize';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,7 @@ const HEARTBEAT_INTERVAL_MS = 15_000;
 
 export async function GET(req: NextRequest | Request) {
   const ip = getClientIp(req);
-  const rateLimit = checkRateLimit({
+  const rateLimit = await checkDistributedRateLimit({
     key: `portfolio-stream:${ip}`,
     max: 20,
     windowMs: 60_000,

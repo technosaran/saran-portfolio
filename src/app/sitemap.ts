@@ -1,25 +1,25 @@
 import type { MetadataRoute } from 'next';
-
-const BASE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://technosaran.me').replace(/\/+$/, '');
+import { getSiteUrl } from '@/lib/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const baseUrl = getSiteUrl();
   const currentDate = new Date();
 
   return [
     {
-      url: BASE_URL,
+      url: baseUrl,
       lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 1.0,
     },
     {
-      url: `${BASE_URL}/privacy`,
+      url: `${baseUrl}/privacy`,
       lastModified: currentDate,
       changeFrequency: 'monthly',
       priority: 0.4,
     },
     {
-      url: `${BASE_URL}/terms`,
+      url: `${baseUrl}/terms`,
       lastModified: currentDate,
       changeFrequency: 'monthly',
       priority: 0.4,

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dns from 'node:dns';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { checkDistributedRateLimit } from '@/lib/security/rate-limit';
 import { escapeXml, getClientIp } from '@/lib/security/sanitize';
 
 try {
@@ -145,7 +145,7 @@ function generateCalendarSvg(submissionMap: Record<string, number>): string {
 
 export async function GET(req?: NextRequest) {
   const ip = req ? getClientIp(req) : 'unknown';
-  const rateLimit = checkRateLimit({
+  const rateLimit = await checkDistributedRateLimit({
     key: `leetcode-chart:${ip}`,
     max: 60,
     windowMs: 60_000,

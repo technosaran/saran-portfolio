@@ -94,7 +94,10 @@ export default function InteractiveHero({
   const leetcodeUrl =
     sanitizeExternalUrl(profile.leetcode_url) || 'https://leetcode.com/u/Saran-R/';
 
-  const leetcodeSolved = leetcodeData?.totalSolved ?? 90;
+  const leetcodeSolved =
+    leetcodeData?.source === 'live' && leetcodeData.totalSolved > 0
+      ? leetcodeData.totalSolved
+      : null;
 
   return (
     <section
@@ -136,16 +139,16 @@ export default function InteractiveHero({
             {/* Direct Engineering Heading & Value Proposition */}
             <div className="space-y-3">
               <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-emerald-400">
-                {profile.title || 'Artificial Intelligence & Machine Learning Engineer'}
+                {profile.title || 'AI & ML Engineering Student'}
               </p>
 
               <h1 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-[-0.03em] leading-[1.12] text-zinc-50">
-                <span className="text-gradient-emerald">{heroDisplayName}</span> — AI/ML Engineer building intelligent systems that ship.
+                <span className="text-gradient-emerald">{heroDisplayName}</span> — AI &amp; ML Student building full-stack &amp; applied ML systems.
               </h1>
 
               <p className="text-base sm:text-lg text-zinc-200 font-normal leading-relaxed">
                 {profile.headline ||
-                  'AI/ML Engineering Student | Cloud Infrastructure & Full-Stack Architect'}
+                  'AI & ML Engineering Student | Java Developer | Full-Stack Developer'}
               </p>
             </div>
 
@@ -245,10 +248,10 @@ export default function InteractiveHero({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:text-amber-300 hover:bg-zinc-800/40 transition-colors"
-                title={`LeetCode (${leetcodeSolved}+ Solved)`}
+                title={leetcodeSolved !== null ? `LeetCode (${leetcodeSolved} Solved)` : 'LeetCode Profile (Saran-R)'}
               >
                 <LeetCodeIcon className="h-4 w-4 text-amber-400" />
-                <span>LeetCode ({leetcodeSolved}+)</span>
+                <span>{leetcodeSolved !== null ? `LeetCode (${leetcodeSolved})` : 'LeetCode'}</span>
               </a>
             </div>
         </div>

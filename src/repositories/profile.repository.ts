@@ -13,8 +13,8 @@ export class ProfileRepository {
     if (!current) {
       const inserted = await db.insert(profile).values({
         full_name: data.full_name || 'SARAN R',
-        title: data.title || 'Artificial Intelligence & Machine Learning Engineer',
-        headline: data.headline || 'AI/ML Engineering Student | Cloud Infrastructure & Full-Stack Systems',
+        title: data.title || 'AI & ML Engineering Student | Java & Full-Stack Developer',
+        headline: data.headline || 'B.Tech AI & ML (2023–2027) | Java, TypeScript, Next.js & Cloud Systems',
         bio: data.bio || 'AI/ML engineering student working with AWS cloud infrastructure and full-stack TypeScript systems.',
         email: data.email || 'iamsaran.ai@gmail.com',
         phone: data.phone || '+91 6384957740',

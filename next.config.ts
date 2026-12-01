@@ -1,23 +1,5 @@
 import type { NextConfig } from "next";
 
-const isDev = process.env.NODE_ENV !== "production";
-const isVercelRuntime = Boolean(process.env.VERCEL);
-const hasGa = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
-
-const cspDirectives = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${hasGa ? ' https://www.googletagmanager.com' : ''} https://va.vercel-scripts.com`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https: blob:",
-  "font-src 'self' data:",
-  `connect-src 'self'${hasGa ? ' https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com' : ''} https://vitals.vercel-insights.com`,
-  "object-src 'none'",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  ...(isVercelRuntime ? ['upgrade-insecure-requests'] : []),
-];
-
 const securityHeaders = [
   {
     key: 'X-DNS-Prefetch-Control',
@@ -47,10 +29,6 @@ const securityHeaders = [
     key: 'Cross-Origin-Opener-Policy',
     value: 'same-origin',
   },
-  {
-    key: 'Content-Security-Policy',
-    value: cspDirectives.join('; '),
-  },
 ];
 
 const nextConfig: NextConfig = {
@@ -66,6 +44,22 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.technosaran.me' }],
+        destination: 'https://technosaran.me/:path*',
+        permanent: true,
+      },
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'technosaran.vercel.app' }],
+        destination: 'https://technosaran.me/:path*',
+        permanent: true,
+      },
+    ];
   },
   async headers() {
     return [

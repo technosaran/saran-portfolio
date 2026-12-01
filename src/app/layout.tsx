@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import Script from "next/script";
+import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,7 +17,7 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://technosaran.me";
+const SITE_URL = getSiteUrl();
 const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 const GA_MEASUREMENT_ID_REGEX = /^(G|GT)-[A-Z0-9]{4,20}$/i;
 const rawGaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || "";
@@ -36,30 +38,29 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Saran R - AI & ML Engineer | Full-Stack Cloud Architect",
-    template: "%s | Saran R - AI & ML Engineer",
+    default: "Saran R - AI & ML Engineering Student | Java & Full-Stack Developer",
+    template: "%s | Saran R",
   },
   description:
-    "Official engineering portfolio of Saran R - Artificial Intelligence & Machine Learning engineering student at Panimalar Engineering College (2023-2027). Architecting high-performance web systems with Next.js 16, PostgreSQL, AWS cloud workloads, and deep learning vision pipelines.",
+    "Developer portfolio of Saran R - B.Tech Artificial Intelligence & Machine Learning student at Panimalar Engineering College (2023-2027). Building full-stack web applications with Next.js 16, PostgreSQL, Java, and applied ML pipelines.",
   applicationName: "Saran R Portfolio",
   authors: [{ name: "Saran R", url: SITE_URL }],
   keywords: [
     "Saran R",
     "Saran R Portfolio",
-    "Artificial Intelligence Engineer",
-    "Machine Learning Engineer",
+    "AI & ML Engineering Student",
+    "Java Developer",
     "Full Stack Developer Chennai",
     "Panimalar Engineering College AI",
     "Next.js 16 Developer",
     "TypeScript Full Stack",
-    "AWS Cloud Architect",
     "PostgreSQL Neon Drizzle",
     "PyTorch Deep Learning",
     "Computer Vision Developer",
     "NLP Pipelines SpaCy",
     "technosaran",
     "Saran-R LeetCode",
-    "Software Engineering 2027",
+    "B.Tech AI ML 2027",
     "arthaX Financial Terminal",
     "Chennai Software Developer",
   ],
@@ -84,27 +85,27 @@ export const metadata: Metadata = {
     lastName: "R",
     username: "technosaran",
     gender: "male",
-    title: "Saran R - AI & ML Engineer | Full-Stack Cloud Architect",
+    title: "Saran R - AI & ML Engineering Student | Java & Full-Stack Developer",
     description:
-      "Engineering portfolio of Saran R. AI/ML Engineering student at Panimalar Engineering College building scalable full-stack web platforms, deep learning models, and AWS cloud architectures.",
+      "Developer portfolio of Saran R. B.Tech AI & ML student at Panimalar Engineering College building full-stack Next.js platforms, Java services, and applied ML projects.",
     url: SITE_URL,
-    siteName: "Saran R | Engineering Showcase",
+    siteName: "Saran R | Developer Portfolio",
     locale: "en_US",
     images: [
       {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "Saran R | AI & ML Engineer Portfolio",
+        alt: "Saran R | AI & ML Engineering Student Portfolio",
         type: "image/png",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Saran R - AI & ML Engineer | Full-Stack Cloud Architect",
+    title: "Saran R - AI & ML Engineering Student | Java & Full-Stack Developer",
     description:
-      "AI/ML engineering student at Panimalar Engineering College. Full-stack developer & AWS Cloud architect building real-time vision pipelines & financial terminals.",
+      "B.Tech AI & ML engineering student at Panimalar Engineering College building full-stack Next.js platforms, Java applications, and applied ML systems.",
     creator: "@technosaran",
     site: "@technosaran",
     images: ["/twitter-image"],
@@ -132,11 +133,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get("x-nonce") || undefined;
+
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} dark antialiased`}>
       <head>
@@ -152,8 +156,9 @@ export default function RootLayout({
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
               strategy="afterInteractive"
+              nonce={nonce}
             />
-            <Script id="google-analytics" strategy="afterInteractive">
+            <Script id="google-analytics" strategy="afterInteractive" nonce={nonce}>
               {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());

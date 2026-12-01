@@ -1,14 +1,13 @@
 import { ImageResponse } from 'next/og';
+import { getSiteUrl } from '@/lib/site';
 
 export const runtime = 'nodejs';
-export const alt = 'Saran R | AI & ML Engineer and Full-Stack Architect';
+export const alt = 'Saran R | AI & ML Engineering Student and Full-Stack Developer';
 export const size = {
   width: 1200,
   height: 630,
 };
 export const contentType = 'image/png';
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://technosaran.me';
 
 function getSiteHost(siteUrl: string): string {
   try {
@@ -19,7 +18,7 @@ function getSiteHost(siteUrl: string): string {
 }
 
 export default async function Image() {
-  const siteHost = getSiteHost(SITE_URL);
+  const siteHost = getSiteHost(getSiteUrl());
 
   return new ImageResponse(
     (
@@ -106,7 +105,7 @@ export default async function Image() {
               letterSpacing: '-0.5px',
             }}
           >
-            Artificial Intelligence &amp; Machine Learning Engineer
+            AI &amp; ML Engineering Student | Java &amp; Full-Stack Developer
           </div>
           <div
             style={{

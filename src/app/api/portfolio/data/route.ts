@@ -4,7 +4,7 @@ import { projectsService } from '@/services/projects.service';
 import { skillsService } from '@/services/skills.service';
 import { experienceService } from '@/services/experience.service';
 import { certificatesService } from '@/services/certificates.service';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { checkDistributedRateLimit } from '@/lib/security/rate-limit';
 import { getClientIp } from '@/lib/security/sanitize';
 import {
   FALLBACK_PROFILE,
@@ -26,7 +26,7 @@ const FALLBACK_CACHE_HEADERS = {
 
 export async function GET(req?: NextRequest) {
   const ip = req ? getClientIp(req) : 'unknown';
-  const rateLimit = checkRateLimit({
+  const rateLimit = await checkDistributedRateLimit({
     key: `portfolio-data:${ip}`,
     max: 60,
     windowMs: 60_000,

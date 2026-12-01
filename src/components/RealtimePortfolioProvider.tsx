@@ -42,7 +42,6 @@ export default function RealtimePortfolioProvider({
   const [dataSource, setDataSource] = useState<'database' | 'fallback'>(
     initialData.dataSource || 'fallback'
   );
-  const [sseConnected, setSseConnected] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<number>(0);
 
   // Pull latest data from un-cached API
@@ -74,39 +73,11 @@ export default function RealtimePortfolioProvider({
   }, [initialData.profile]);
 
   useEffect(() => {
-    let eventSource: EventSource | null = null;
     let broadcastChannel: BroadcastChannel | null = null;
     let pollInterval: NodeJS.Timeout | null = null;
 
-    // Only establish SSE & background sync when backed by a live database, or perform a single initial check
     if (dataSource === 'database') {
-      try {
-        eventSource = new EventSource('/api/portfolio/stream');
-
-        eventSource.onopen = () => {
-          setSseConnected(true);
-        };
-
-        eventSource.onmessage = (event) => {
-          try {
-            const payload = JSON.parse(event.data);
-            if (payload.type === 'connected') {
-              setSseConnected(true);
-            } else if (payload.type === 'update') {
-              refreshNow();
-            }
-          } catch {
-            // ignore parse errors
-          }
-        };
-
-        eventSource.onerror = () => {
-          setSseConnected(false);
-        };
-      } catch {
-        // EventSource failed to instantiate
-      }
-
+      // Same-browser instant updates from /admin tabs via BroadcastChannel
       if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
         try {
           broadcastChannel = new BroadcastChannel('portfolio_realtime_channel');
@@ -120,12 +91,12 @@ export default function RealtimePortfolioProvider({
         }
       }
 
-      // Gentle backup poll only when page is visible (SSE handles real-time updates)
+      // Serverless-safe periodic refresh only while tab is visible
       pollInterval = setInterval(() => {
         if (typeof document === 'undefined' || document.visibilityState === 'visible') {
           refreshNow();
         }
-      }, 15000);
+      }, 30000);
 
       const handleVisibility = () => {
         if (document.visibilityState === 'visible') {
@@ -136,7 +107,6 @@ export default function RealtimePortfolioProvider({
       window.addEventListener('focus', refreshNow);
 
       return () => {
-        if (eventSource) eventSource.close();
         if (broadcastChannel) broadcastChannel.close();
         if (pollInterval) clearInterval(pollInterval);
         window.removeEventListener('visibilitychange', handleVisibility);
@@ -147,7 +117,7 @@ export default function RealtimePortfolioProvider({
     return undefined;
   }, [dataSource, refreshNow]);
 
-  const isRealtimeConnected = dataSource === 'database' && sseConnected;
+  const isRealtimeConnected = dataSource === 'database';
 
   return (
     <RealtimeContext.Provider

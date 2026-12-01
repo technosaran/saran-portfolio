@@ -101,10 +101,10 @@ const CELESTIAL_ORBITS = {
 const DEFAULT_SKILLS_CATALOG: Omit<SkillItem, 'initialAngle'>[] = [
   // Orbit 1: Core Languages
   { id: 'python', name: 'Python', category: 'languages', categoryLabel: 'Programming Languages', context: 'PyTorch Deep Learning, OpenCV Computer Vision, SpaCy NLP pipelines', projects: ['Real-Time Object Detection', 'NER NLP Pipeline', 'IBM SkillsBuild'], orbit: 1, proficiency: 'Proficient' },
-  { id: 'java', name: 'Java', category: 'languages', categoryLabel: 'Programming Languages', context: 'Algorithmic problem solving, Object-Oriented Architecture & Java Runtimes', projects: ['LeetCode 90+ Problems', 'Infosys Java Certification'], orbit: 1, proficiency: 'Proficient' },
+  { id: 'java', name: 'Java', category: 'languages', categoryLabel: 'Programming Languages', context: 'Algorithmic problem solving, Object-Oriented Architecture & Java Runtimes', projects: ['LeetCode Practice (Java)', 'Infosys Java Certification'], orbit: 1, proficiency: 'Proficient' },
   { id: 'typescript', name: 'TypeScript', category: 'languages', categoryLabel: 'Programming Languages', context: 'Type-safe full-stack engineering with Next.js 16, React 19 & Drizzle ORM', projects: ['arthaX Wealth Terminal', 'Portfolio Core'], orbit: 1, proficiency: 'Advanced' },
   { id: 'javascript', name: 'JavaScript', category: 'languages', categoryLabel: 'Programming Languages', context: 'Modern ESNext, asynchronous APIs, event loops & client DOM hydration', projects: ['arthaX Terminal', 'Web Microservices'], orbit: 1, proficiency: 'Advanced' },
-  { id: 'sql', name: 'SQL', category: 'languages', categoryLabel: 'Programming Languages', context: 'Complex analytic queries, indexes, ACID transactions & schema normalization', projects: ['arthaX PostgreSQL Schema', 'LeetCode 43+ SQL Solved'], orbit: 1, proficiency: 'Advanced' },
+  { id: 'sql', name: 'SQL', category: 'languages', categoryLabel: 'Programming Languages', context: 'Complex analytic queries, indexes, ACID transactions & schema normalization', projects: ['arthaX PostgreSQL Schema', 'LeetCode SQL Practice'], orbit: 1, proficiency: 'Advanced' },
 
   // Orbit 2: Frameworks & Web
   { id: 'react', name: 'React', category: 'frameworks', categoryLabel: 'Frameworks & Web', context: 'React 19 Server Components, custom hooks, concurrent rendering & state management', projects: ['arthaX Terminal', 'Developer Portfolio'], orbit: 2, proficiency: 'Proficient' },
@@ -120,7 +120,7 @@ const DEFAULT_SKILLS_CATALOG: Omit<SkillItem, 'initialAngle'>[] = [
   { id: 'opencv', name: 'OpenCV', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'Real-time video stream processing, edge detection & visual bounding boxes', projects: ['Real-Time Object Detection System'], orbit: 3, proficiency: 'Advanced' },
   { id: 'scikitlearn', name: 'Scikit-Learn', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'Supervised classifiers, regression algorithms, hyperparameter tuning & evaluation', projects: ['IBM SkillsBuild Capstone', 'NER NLP Pipeline'], orbit: 3, proficiency: 'Advanced' },
   { id: 'spacy', name: 'SpaCy', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'Named entity recognition, tokenization, sequence tagging & NLP pipeline parsing', projects: ['Named Entity Recognition System'], orbit: 3, proficiency: 'Advanced' },
-  { id: 'pandas', name: 'Pandas', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'Data cleaning, tabular transformations, dataframe analysis & feature engineering', projects: ['LeetCode 49+ Pandas Solved', 'ML Analytics'], orbit: 3, proficiency: 'Proficient' },
+  { id: 'pandas', name: 'Pandas', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'Data cleaning, tabular transformations, dataframe analysis & feature engineering', projects: ['LeetCode Pandas Practice', 'ML Analytics'], orbit: 3, proficiency: 'Proficient' },
   { id: 'numpy', name: 'NumPy', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'High-performance n-dimensional arrays, vector math, linear algebra & matrix operations', projects: ['Scientific Computing & PyTorch'], orbit: 3, proficiency: 'Advanced' },
 
   // Orbit 4: Cloud, DevOps & Databases
@@ -136,7 +136,7 @@ const DEFAULT_SKILLS_CATALOG: Omit<SkillItem, 'initialAngle'>[] = [
   { id: 'neon', name: 'Neon', category: 'database', categoryLabel: 'Databases & Storage', context: 'Serverless Postgres with autoscaling, database branching & instant point-in-time restore', projects: ['Portfolio Live Database', 'arthaX Backend'], orbit: 4, proficiency: 'Advanced' },
 
   // Matrix-dedicated Core CS Fundamentals (keeps Orbital uncluttered)
-  { id: 'dsa', name: 'Data Structures & Algorithms', category: 'fundamentals', categoryLabel: 'Core CS Fundamentals', context: 'Arrays, hash tables, two pointers, trees, graphs & complexity analysis', projects: ['LeetCode 90+ Solved', 'orion-algo'], orbit: 0, proficiency: 'Advanced' },
+  { id: 'dsa', name: 'Data Structures & Algorithms', category: 'fundamentals', categoryLabel: 'Core CS Fundamentals', context: 'Arrays, hash tables, two pointers, trees, graphs & complexity analysis', projects: ['LeetCode Practice', 'orion-algo'], orbit: 0, proficiency: 'Advanced' },
   { id: 'oop', name: 'OOP', category: 'fundamentals', categoryLabel: 'Core CS Fundamentals', context: 'Object-oriented modeling, SOLID design patterns, encapsulation & polymorphism in Java', projects: ['Java Software Systems'], orbit: 0, proficiency: 'Proficient' },
   { id: 'dbms', name: 'DBMS', category: 'fundamentals', categoryLabel: 'Core CS Fundamentals', context: 'Relational algebra, normalization (1NF–BCNF), indexing & ACID concurrency control', projects: ['arthaX Schema Design'], orbit: 0, proficiency: 'Advanced' },
   { id: 'os', name: 'Operating Systems', category: 'fundamentals', categoryLabel: 'Core CS Fundamentals', context: 'Process scheduling, memory management, deadlocks, threads & Linux environments', projects: ['Panimalar Engineering Core'], orbit: 0, proficiency: 'Proficient' },

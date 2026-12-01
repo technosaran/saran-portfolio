@@ -269,6 +269,21 @@ describe('Task 3: Contact API, Admin Inbox, Caching, LeetCode & Logos', () => {
         body: 'name=Visitor',
       });
       expect((await postContact(nonJsonReq)).status).toBe(415);
+
+      const oversizedReq = new NextRequest('https://technosaran.me/api/contact', {
+        method: 'POST',
+        headers: {
+          origin: 'https://technosaran.me',
+          'content-type': 'application/json',
+          'x-real-ip': '198.51.100.99',
+        },
+        body: JSON.stringify({
+          name: 'Visitor',
+          message: 'A'.repeat(20_000),
+        }),
+      });
+      expect((await postContact(oversizedReq)).status).toBe(413);
+      expect(mockState.createMessage).not.toHaveBeenCalled();
     });
 
     it('returns 503 when DATABASE_URL is unset and sanitized 500 on DB failure', async () => {

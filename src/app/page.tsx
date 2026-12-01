@@ -8,8 +8,9 @@ import {
   getCachedPortfolioData,
   getCachedExternalActivity,
 } from '@/lib/data/portfolio-cache';
+import { getSiteUrl } from '@/lib/site';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://technosaran.me';
+const SITE_URL = getSiteUrl();
 
 function normalizeDisplayName(name?: string | null): string {
   const trimmed = name?.trim();
@@ -40,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const profile = await getCachedProfile();
   const fullName = normalizeDisplayName(profile.full_name);
   const roleTitle = normalizeDashes(
-    profile.title || 'AI & ML Engineer | Full-Stack Cloud Architect'
+    profile.title || 'AI & ML Engineering Student | Java & Full-Stack Developer'
   );
   const title = `${fullName} | ${roleTitle}`;
   const description = truncateAtWordBoundary(
@@ -90,7 +91,9 @@ export default async function Home() {
 
   const { profile, projects, skills, experience, certificates, dataSource } = portfolioData;
   const displayName = normalizeDisplayName(profile.full_name);
-  const jobTitle = normalizeDashes(profile.title || 'AI & ML Engineer');
+  const jobTitle = normalizeDashes(
+    profile.title || 'AI & ML Engineering Student | Java & Full-Stack Developer'
+  );
   const personDescription = normalizeDashes(profile.bio || '');
   const sameAs = Array.from(
     new Set(

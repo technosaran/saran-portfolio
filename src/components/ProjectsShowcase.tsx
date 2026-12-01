@@ -233,17 +233,8 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {secondaryProjects.map((project) => {
                 const domainTag = getProjectDomainTag(project);
-                // TODO: Replace fallback placeholder URLs once GitHub & Live Demo URLs are finalized
-                const githubHref =
-                  sanitizeExternalUrl(project.github_url) ||
-                  (project.title.toLowerCase().includes('object detection')
-                    ? 'https://github.com/technosaran/TODO-object-detection'
-                    : 'https://github.com/technosaran/TODO-ner-nlp');
-                const liveHref =
-                  sanitizeExternalUrl(project.live_url) ||
-                  (project.title.toLowerCase().includes('object detection')
-                    ? 'https://TODO-object-detection-demo.vercel.app'
-                    : 'https://TODO-ner-nlp-demo.vercel.app');
+                const githubHref = sanitizeExternalUrl(project.github_url);
+                const liveHref = sanitizeExternalUrl(project.live_url);
 
                 return (
                   <div
@@ -260,16 +251,18 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                           {domainTag}
                         </span>
 
-                        <a
-                          href={githubHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-1.5 text-zinc-400 hover:text-white transition-colors"
-                          aria-label={`View ${project.title} on GitHub`}
-                          title="View GitHub Repository"
-                        >
-                          <GithubIcon className="h-4 w-4" />
-                        </a>
+                        {githubHref && (
+                          <a
+                            href={githubHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 text-zinc-400 hover:text-white transition-colors"
+                            aria-label={`View ${project.title} on GitHub`}
+                            title="View GitHub Repository"
+                          >
+                            <GithubIcon className="h-4 w-4" />
+                          </a>
+                        )}
                       </div>
 
                       <div>
@@ -306,28 +299,38 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                         ))}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2.5 text-xs pt-1">
-                        <a
-                          href={githubHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#262b3a] bg-[#12151e] hover:bg-[#181c28] hover:border-zinc-500 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors"
-                        >
-                          <GithubIcon className="h-3.5 w-3.5 text-zinc-300" />
-                          <span>GitHub</span>
-                          <ArrowUpRight className="h-3 w-3 text-zinc-400" />
-                        </a>
+                      {(githubHref || liveHref) ? (
+                        <div className="flex flex-wrap items-center gap-2.5 text-xs pt-1">
+                          {githubHref && (
+                            <a
+                              href={githubHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#262b3a] bg-[#12151e] hover:bg-[#181c28] hover:border-zinc-500 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors"
+                            >
+                              <GithubIcon className="h-3.5 w-3.5 text-zinc-300" />
+                              <span>GitHub</span>
+                              <ArrowUpRight className="h-3 w-3 text-zinc-400" />
+                            </a>
+                          )}
 
-                        <a
-                          href={liveHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 hover:bg-emerald-500/20 hover:border-emerald-400/45 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors"
-                        >
-                          <span>Live Demo</span>
-                          <ArrowUpRight className="h-3 w-3 text-emerald-400" />
-                        </a>
-                      </div>
+                          {liveHref && (
+                            <a
+                              href={liveHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 hover:bg-emerald-500/20 hover:border-emerald-400/45 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors"
+                            >
+                              <span>Live Demo</span>
+                              <ArrowUpRight className="h-3 w-3 text-emerald-400" />
+                            </a>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="pt-1 text-[11px] font-mono text-zinc-400">
+                          Academic &amp; Local ML Implementation
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

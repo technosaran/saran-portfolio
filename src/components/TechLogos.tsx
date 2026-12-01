@@ -768,24 +768,6 @@ export function GenericTechLogo({ name, className = 'w-6 h-6' }: { name: string;
   );
 }
 
-// Checks whether a skill has a handcrafted, dark-theme optimized vector SVG
-export function hasCustomLogo(name: string): boolean {
-  if (!name) return false;
-  const n = name.toLowerCase().trim();
-  const known = [
-    'python', 'java', 'typescript', 'ts', 'javascript', 'js', 'next', 'react',
-    'node', 'express', 'pytorch', 'torch', 'opencv', 'postgres', 'postgresql',
-    'docker', 'aws', 'amazon', 'cloud', 'supabase', 'mongo', 'mongodb', 'git',
-    'tailwind', 'scikit', 'sklearn', 'pandas', 'numpy', 'vercel', 'neon', 'render',
-    'oracle', 'ibm', 'infosys', 'coursera', 'google', 'leetcode', 'spacy',
-    'nasscom', 'futureskills', 'guvi', 'edunet', 'codtech',
-    'sql', 'mysql', 'database', 'dbms', 'dsa', 'data structure', 'algorithm',
-    'api', 'rest', 'microservice', 'devops', 'ci/cd', 'sdlc', 'software',
-    'operating system', 'os', 'linux', 'network', 'oop', 'object-oriented'
-  ];
-  return known.some((k) => n === k || n.includes(k));
-}
-
 // Unified Resolver: Returns the authentic high-resolution SVG logo component
 export function getSkillLogo(name: string): React.ComponentType<{ className?: string }> {
   const n = name.toLowerCase().trim();

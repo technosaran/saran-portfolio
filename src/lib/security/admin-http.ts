@@ -51,20 +51,85 @@ export async function requireVerifiedAdminMutation(
   return auth;
 }
 
+export const DEFAULT_ADMIN_MAX_BODY_BYTES = 65_536;
+
 /**
- * Safely parses a JSON object payload from an admin request.
+ * Reads and parses a JSON object body while enforcing a strict byte-size limit before JSON.parse.
+ */
+export async function parseJsonBodyWithLimit(
+  req: NextRequest,
+  maxBytes: number
+): Promise<{ ok: true; data: unknown } | { ok: false; status: 400 | 413; error: string }> {
+  const contentLengthHeader = req.headers.get('content-length');
+  if (contentLengthHeader) {
+    const declaredLength = Number.parseInt(contentLengthHeader, 10);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      return { ok: false, status: 413, error: 'Payload too large' };
+    }
+  }
+
+  let rawText: string | null = null;
+  if (req.body) {
+    try {
+      const reader = req.body.getReader();
+      const chunks: Buffer[] = [];
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          totalBytes += value.byteLength;
+          if (totalBytes > maxBytes) {
+            await reader.cancel().catch(() => undefined);
+            return { ok: false, status: 413, error: 'Payload too large' };
+          }
+          chunks.push(Buffer.from(value.buffer, value.byteOffset, value.byteLength));
+        }
+      }
+      rawText = Buffer.concat(chunks, totalBytes).toString('utf8');
+    } catch {
+      rawText = null;
+    }
+  } else {
+    rawText = await req.text().catch(() => null);
+    if (rawText !== null && Buffer.byteLength(rawText, 'utf8') > maxBytes) {
+      return { ok: false, status: 413, error: 'Payload too large' };
+    }
+  }
+
+  if (rawText === null) {
+    return { ok: false, status: 400, error: 'Malformed JSON payload' };
+  }
+
+  let json: unknown;
+  try {
+    json = JSON.parse(rawText);
+  } catch {
+    return { ok: false, status: 400, error: 'Malformed JSON payload' };
+  }
+
+  if (!json || typeof json !== 'object' || Array.isArray(json)) {
+    return { ok: false, status: 400, error: 'Malformed JSON payload' };
+  }
+
+  return { ok: true, data: json };
+}
+
+/**
+ * Safely parses a JSON object payload from an admin request with a 64 KB cap.
  */
 export async function parseAdminJsonBody(
-  req: NextRequest
+  req: NextRequest,
+  maxBytes = DEFAULT_ADMIN_MAX_BODY_BYTES
 ): Promise<{ ok: true; data: unknown } | { ok: false; response: NextResponse }> {
-  const json = await req.json().catch(() => null);
-  if (!json || typeof json !== 'object' || Array.isArray(json)) {
+  const parsed = await parseJsonBodyWithLimit(req, maxBytes);
+  if (!parsed.ok) {
     return {
       ok: false,
-      response: noStoreJson({ success: false, error: 'Malformed JSON payload' }, 400),
+      response: noStoreJson({ success: false, error: parsed.error }, parsed.status),
     };
   }
-  return { ok: true, data: json };
+  return { ok: true, data: parsed.data };
 }
 
 /**

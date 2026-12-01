@@ -37,7 +37,12 @@ vi.mock('@/repositories/admin.repository', () => ({
 }));
 
 import { AUTH_CONFIG, getJwtSecret } from '../src/lib/security/auth-config';
-import { createSession, validateSession } from '../src/lib/auth/session';
+import {
+  createSession,
+  hashSessionToken,
+  invalidateAllSessions,
+  validateSession,
+} from '../src/lib/auth/session';
 import { hashPassword } from '../src/lib/auth/password';
 import { verifySameOriginRequest } from '../src/lib/security/csrf';
 import { requireAdminAuth } from '../src/lib/security/guards';
@@ -145,6 +150,29 @@ describe('Security & Auth Hardening', () => {
       const tampered = `${raw}.${'0'.repeat(64)}`;
       const tamperedRes = await validateSession(tampered);
       expect(tamperedRes).toEqual({ valid: false });
+    });
+
+    it('stores SHA-256 hash of session token instead of raw token', async () => {
+      mockDb.insertValues.mockResolvedValueOnce(undefined);
+      const token = await createSession(AUTH_CONFIG.ADMIN_EMAIL, 'Vitest', '127.0.0.1');
+
+      expect(mockDb.insertValues).toHaveBeenCalledTimes(1);
+      const inserted = mockDb.insertValues.mock.calls[0]?.[0];
+      expect(inserted.session_token).toBe(hashSessionToken(token));
+      expect(inserted.session_token).not.toBe(token);
+      expect(inserted.session_token).toMatch(/^[a-f0-9]{64}$/);
+    });
+
+    it('fails loudly when invalidateAllSessions DB delete errors during changePassword', async () => {
+      mockDb.deleteWhere.mockRejectedValueOnce(new Error('DB connection dropped'));
+      const revoked = await invalidateAllSessions(AUTH_CONFIG.ADMIN_EMAIL);
+      expect(revoked).toBe(false);
+
+      mockAdminRepo.updatePasswordHash.mockResolvedValueOnce(true);
+      mockDb.deleteWhere.mockRejectedValueOnce(new Error('DB connection dropped'));
+      await expect(
+        authService.changePassword(AUTH_CONFIG.ADMIN_EMAIL, 'NewStrongPass#2026')
+      ).rejects.toThrow(/session revocation failed/i);
     });
   });
 

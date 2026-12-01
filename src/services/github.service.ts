@@ -47,6 +47,8 @@ export interface GitHubActivityData {
   repos: GitHubRepoItem[];
   commits: GitHubCommitItem[];
   totalContributions: number;
+  source?: 'live' | 'fallback';
+  fetchedAt?: string;
 }
 
 const FALLBACK_GITHUB_DATA: GitHubActivityData = {
@@ -57,6 +59,8 @@ const FALLBACK_GITHUB_DATA: GitHubActivityData = {
   followers: 5,
   following: 5,
   totalContributions: 67,
+  source: 'fallback',
+  fetchedAt: '2026-11-18T00:00:00.000Z',
   languages: [
     {
       name: 'TypeScript',
@@ -369,7 +373,7 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
     }
 
     // 5. Total Contributions count
-    let totalContribs = 67;
+    let totalContribs = 0;
     try {
       const contribRes = await fetch(`https://github-contributions-api.jogruber.de/v4/${username}?y=last`, {
         next: { revalidate: 3600 },
@@ -377,25 +381,27 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
       });
       if (contribRes.ok) {
         const cData = await contribRes.json();
-        if (cData?.total?.lastYear) {
+        if (typeof cData?.total?.lastYear === 'number') {
           totalContribs = cData.total.lastYear;
         }
       }
     } catch {
-      // Fallback
+      // Leave at 0 when contribution endpoint is temporarily unreachable
     }
 
     return {
       username,
       name: userData.name || 'SARAN',
       avatarUrl: userData.avatar_url || FALLBACK_GITHUB_DATA.avatarUrl,
-      publicRepos: userData.public_repos || reposList.length,
-      followers: userData.followers || 5,
-      following: userData.following || 5,
+      publicRepos: userData.public_repos ?? reposList.length,
+      followers: userData.followers ?? 0,
+      following: userData.following ?? 0,
       totalContributions: totalContribs,
       languages: calculatedLanguages,
       repos: reposList,
-      commits: commitList
+      commits: commitList,
+      source: 'live',
+      fetchedAt: new Date().toISOString()
     };
   } catch (err) {
     console.warn('[GITHUB SERVICE ERROR] Fallback engaged:', err instanceof Error ? err.message : String(err));

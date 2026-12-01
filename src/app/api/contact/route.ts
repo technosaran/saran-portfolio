@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { messagesService } from '@/services/messages.service';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { checkDistributedRateLimit } from '@/lib/security/rate-limit';
+import { parseJsonBodyWithLimit } from '@/lib/security/admin-http';
 import { getClientIp, sanitizePlainText } from '@/lib/security/sanitize';
 import { contactMessageSchema } from '@/lib/validation/schemas';
 
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = getClientIp(req);
-  const rateLimit = checkRateLimit({
+  const rateLimit = await checkDistributedRateLimit({
     key: `contact:${ip}`,
     max: 5,
     windowMs: 15 * 60 * 1000,
@@ -33,13 +34,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const rawBody = await req.json().catch(() => null);
-  if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+  const parsedBody = await parseJsonBodyWithLimit(req, 16_384);
+  if (!parsedBody.ok) {
     return NextResponse.json(
-      { success: false, error: 'Malformed JSON payload' },
-      { status: 400 }
+      { success: false, error: parsedBody.error },
+      { status: parsedBody.status }
     );
   }
+  const rawBody = parsedBody.data;
 
   // Silent bot trap: accept without persisting if honeypot field is populated
   const honeypotValue = (rawBody as Record<string, unknown>).company_website;

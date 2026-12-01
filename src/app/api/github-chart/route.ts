@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dns from 'node:dns';
 import { generateContributionSvg, ContributionDay } from '@/lib/github-svg';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { checkDistributedRateLimit } from '@/lib/security/rate-limit';
 import { getClientIp } from '@/lib/security/sanitize';
 
 try {
@@ -36,7 +36,7 @@ const FALLBACK_CONTRIBUTIONS: ContributionDay[] = [
 
 export async function GET(req?: NextRequest) {
   const ip = req ? getClientIp(req) : 'unknown';
-  const rateLimit = checkRateLimit({
+  const rateLimit = await checkDistributedRateLimit({
     key: `github-chart:${ip}`,
     max: 60,
     windowMs: 60_000,

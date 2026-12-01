@@ -1,7 +1,7 @@
 import { adminRepository } from '@/repositories/admin.repository';
 import { verifyPassword, hashPassword } from '@/lib/auth/password';
 import { createSession, validateSession, invalidateSession, invalidateAllSessions } from '@/lib/auth/session';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { checkDistributedRateLimit } from '@/lib/security/rate-limit';
 import { AUTH_CONFIG, isAuthorizedAdmin } from '@/lib/security/auth-config';
 
 export class AuthService {
@@ -13,8 +13,8 @@ export class AuthService {
   ): Promise<{ success: boolean; token?: string; error?: string; status: number }> {
     const normalizedEmail = email.trim().toLowerCase();
 
-    // 1. Rate limiting check (per IP+email AND global per-account)
-    const ipRateLimit = checkRateLimit({
+    // 1. Distributed rate limiting check (per IP+email AND global per-account)
+    const ipRateLimit = await checkDistributedRateLimit({
       key: `login:ip:${ipAddress || 'unknown'}:${normalizedEmail}`,
       max: AUTH_CONFIG.LOGIN_RATE_LIMIT_MAX,
       windowMs: AUTH_CONFIG.LOGIN_RATE_LIMIT_WINDOW_MS,
@@ -28,7 +28,7 @@ export class AuthService {
       };
     }
 
-    const accountRateLimit = checkRateLimit({
+    const accountRateLimit = await checkDistributedRateLimit({
       key: `login:account:${normalizedEmail}`,
       max: AUTH_CONFIG.LOGIN_ACCOUNT_RATE_LIMIT_MAX,
       windowMs: AUTH_CONFIG.LOGIN_RATE_LIMIT_WINDOW_MS,
@@ -110,8 +110,11 @@ export class AuthService {
     const updated = await adminRepository.updatePasswordHash(normalizedEmail, newHash);
 
     if (updated) {
-      // Invalidate existing sessions on password change for security
-      await invalidateAllSessions(normalizedEmail);
+      // Invalidate existing sessions on password change and fail loudly if revocation fails
+      const revoked = await invalidateAllSessions(normalizedEmail);
+      if (!revoked) {
+        throw new Error('Password updated but active session revocation failed');
+      }
     }
 
     return updated;

@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import sitemap from '@/app/sitemap';
 import robots from '@/app/robots';
 import manifest from '@/app/manifest';
+import { CANONICAL_SITE_URL, getSiteUrl } from '@/lib/site';
 import OpenGraphImage, {
   alt as opengraphAlt,
   contentType as opengraphContentType,
@@ -15,6 +16,21 @@ const EM_DASH = '\u2014';
 const EN_DASH = '\u2013';
 
 describe('SEO & Metadata specifications', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('getSiteUrl rejects stale vercel.app and www aliases while preserving localhost', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://technosaran.vercel.app');
+    expect(getSiteUrl()).toBe(CANONICAL_SITE_URL);
+
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://www.technosaran.me');
+    expect(getSiteUrl()).toBe(CANONICAL_SITE_URL);
+
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'http://localhost:3000/');
+    expect(getSiteUrl()).toBe('http://localhost:3000');
+  });
+
   it('sitemap generates valid canonical URLs for /, /privacy, and /terms without fragment identifiers (#)', () => {
     const entries = sitemap();
     expect(entries.length).toBeGreaterThanOrEqual(3);

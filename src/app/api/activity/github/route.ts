@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchGitHubData } from '@/services/github.service';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { checkDistributedRateLimit } from '@/lib/security/rate-limit';
 import { getClientIp } from '@/lib/security/sanitize';
 
 export const revalidate = 3600;
 
 export async function GET(req?: NextRequest) {
   const ip = req ? getClientIp(req) : 'unknown';
-  const rateLimit = checkRateLimit({
+  const rateLimit = await checkDistributedRateLimit({
     key: `activity-github:${ip}`,
     max: 60,
     windowMs: 60_000,

@@ -2,12 +2,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Menu, X } from 'lucide-react';
-import { Profile } from '@/lib/neon/db';
-
-interface NavbarProps {
-  profile?: Profile;
-  onOpenCommandMenu?: () => void;
-}
 
 const NAV_LINKS = [
   { label: 'About', href: '#about', id: 'about' },
@@ -19,7 +13,7 @@ const NAV_LINKS = [
   { label: 'Contact', href: '#contact', id: 'contact' },
 ] as const;
 
-export default function Navbar({}: NavbarProps) {
+export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const [scrolled, setScrolled] = useState(false);

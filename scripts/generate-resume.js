@@ -56,7 +56,7 @@ async function loadData() {
   return {
     profile: {
       full_name: 'SARAN R',
-      title: 'Artificial Intelligence and Machine Learning Engineer',
+      title: 'AI & ML Engineering Student | Java & Full-Stack Developer',
       email: 'iamsaran.ai@gmail.com',
       phone: '+91 6384957740',
       location: 'Chennai, Tamil Nadu',
@@ -70,17 +70,17 @@ async function loadData() {
     projects: [
       {
         title: 'arthaX - Personal Wealth & Financial Terminal',
-        description: 'Full-stack financial terminal for tracking multi-asset personal wealth with sub-30ms PostgreSQL queries and Supabase Row Level Security.',
+        description: 'Full-stack financial terminal for tracking multi-asset personal wealth with PostgreSQL queries and Supabase Row Level Security.',
         tech_stack: ['Next.js 16', 'TypeScript', 'PostgreSQL', 'Supabase RLS', 'Tailwind CSS'],
       },
       {
         title: 'Real-Time Object Detection System',
-        description: 'Zero-latency live video stream computer vision application running deep learning visual inference at 60 FPS.',
-        tech_stack: ['Python', 'PyTorch', 'OpenCV', 'CUDA', 'Computer Vision'],
+        description: 'Live video stream computer vision application running PyTorch and OpenCV object detection inference.',
+        tech_stack: ['Python', 'PyTorch', 'OpenCV', 'Computer Vision'],
       },
       {
         title: 'Named Entity Recognition (NER) NLP Pipeline',
-        description: 'Natural Language Processing pipeline extracting structured entities (Names, Organizations, Dates) with 94.8% precision.',
+        description: 'Natural Language Processing pipeline extracting structured entities (Names, Organizations, Dates) using SpaCy and Bi-LSTM models.',
         tech_stack: ['Python', 'NLP', 'SpaCy', 'Bi-LSTM', 'Scikit-Learn'],
       },
     ],
@@ -146,7 +146,7 @@ function buildPdfBuffer(data) {
   ops.push(`(Email: ${escapePdfText(p.email)}  |  Phone: ${escapePdfText(p.phone)}  |  Location: ${escapePdfText(p.location)}) Tj`);
 
   ops.push('0 -12 Td');
-  ops.push(`(GitHub: github.com/technosaran  |  LinkedIn: linkedin.com/in/saran-r-b2b1a5275  |  LeetCode: 90+ Solved (Java)) Tj`);
+  ops.push(`(Website: technosaran.me  |  GitHub: github.com/technosaran  |  LinkedIn: linkedin.com/in/saran-r-b2b1a5275) Tj`);
 
   // Horizontal Rule under Header
   ops.push('ET');
@@ -175,20 +175,20 @@ function buildPdfBuffer(data) {
 
   ops.push('/F1 8.5 Tf');
   ops.push('0 -14 Td');
-  ops.push('(Programming Languages: Java 21 (OOP, Collections, DSA), Python 3, TypeScript, JavaScript, SQL) Tj');
+  ops.push('(Programming Languages: Java (OOP, Collections, DSA), Python 3, TypeScript, JavaScript, SQL) Tj');
   ops.push('0 -12 Td');
   ops.push('(Full-Stack & Cloud: Next.js 16 (App Router), React 19, Node.js, Tailwind CSS 4, AWS Cloud, Docker) Tj');
   ops.push('0 -12 Td');
-  ops.push('(AI & Machine Learning: PyTorch, OpenCV (60 FPS Stream), Scikit-Learn, SpaCy (NER Pipeline), Bi-LSTM) Tj');
+  ops.push('(AI & Machine Learning: PyTorch, OpenCV (Computer Vision), Scikit-Learn, SpaCy (NER Pipeline), Bi-LSTM) Tj');
   ops.push('0 -12 Td');
   ops.push('(Databases & Storage: Neon Serverless PostgreSQL, Supabase RLS, Database Pooling, Drizzle ORM) Tj');
   ops.push('0 -12 Td');
-  ops.push('(Algorithmic Problem Solving: 90 LeetCode Problems Solved (81 Easy, 9 Medium) in Java 21) Tj');
+  ops.push('(Algorithmic Problem Solving: Data Structures & Algorithms, SQL, and Pandas Practice on LeetCode (Saran-R)) Tj');
 
-  // FEATURED PRODUCTION & RESEARCH SYSTEMS
+  // PROJECTS
   ops.push('/F2 11 Tf');
   ops.push('0 -20 Td');
-  ops.push('(FEATURED PRODUCTION & RESEARCH SYSTEMS) Tj');
+  ops.push('(PROJECTS) Tj');
 
   for (const proj of projs.slice(0, 3)) {
     ops.push('/F2 9.5 Tf');
@@ -202,10 +202,10 @@ function buildPdfBuffer(data) {
     ops.push(`(${escapePdfText(desc.slice(0, 110))}) Tj`);
   }
 
-  // PROFESSIONAL EXPERIENCE
+  // INTERNSHIPS & EXPERIENCE
   ops.push('/F2 11 Tf');
   ops.push('0 -20 Td');
-  ops.push('(PROFESSIONAL EXPERIENCE) Tj');
+  ops.push('(INTERNSHIPS & EXPERIENCE) Tj');
 
   for (const exp of exps.slice(0, 2)) {
     ops.push('/F2 9 Tf');

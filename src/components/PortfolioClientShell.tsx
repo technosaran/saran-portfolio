@@ -3,7 +3,7 @@
 import React, { ReactNode } from 'react';
 import Navbar from './Navbar';
 import { ToastProvider } from './Toast';
-import RealtimePortfolioProvider, { useRealtimeData, PortfolioData } from './RealtimePortfolioProvider';
+import RealtimePortfolioProvider, { PortfolioData } from './RealtimePortfolioProvider';
 
 interface PortfolioClientShellProps {
   initialData: PortfolioData;
@@ -11,8 +11,6 @@ interface PortfolioClientShellProps {
 }
 
 function PortfolioClientShellInner({ children }: { children: ReactNode }) {
-  const { profile } = useRealtimeData();
-
   return (
     <ToastProvider>
       <div className="relative min-h-screen bg-[#090a0f] text-zinc-100 selection:bg-emerald-500/20 selection:text-emerald-200">
@@ -23,8 +21,8 @@ function PortfolioClientShellInner({ children }: { children: ReactNode }) {
           Skip to main content
         </a>
 
-        {/* Sticky Modern Navbar with Live Realtime Profile */}
-        <Navbar profile={profile} />
+        {/* Sticky Modern Navbar */}
+        <Navbar />
 
         {/* Page Content */}
         <main id="main-content">

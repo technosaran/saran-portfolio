@@ -3,8 +3,8 @@ import type { Profile, Project, Skill, Experience, Certificate } from '@/lib/neo
 export const FALLBACK_PROFILE: Profile = {
   id: 1,
   full_name: 'SARAN R',
-  title: 'Artificial Intelligence & Machine Learning Engineer',
-  headline: 'AI/ML Engineering Student | Cloud Infrastructure & Full-Stack Systems',
+  title: 'AI & ML Engineering Student | Java & Full-Stack Developer',
+  headline: 'B.Tech AI & ML (2023–2027) | Java, TypeScript, Next.js & Cloud Systems',
   bio: 'Artificial Intelligence and Machine Learning engineering student working with AWS cloud infrastructure and full-stack TypeScript systems. Focuses on relational database schema design, backend APIs, computer vision, and NLP pipelines.',
   email: 'iamsaran.ai@gmail.com',
   phone: '+91 6384957740',
@@ -39,9 +39,8 @@ export const FALLBACK_PROJECTS: Project[] = [
     description:
       'Live video stream object detection application using deep learning visual inference algorithms.',
     tech_stack: ['Python', 'OpenCV', 'PyTorch', 'Deep Learning'],
-    // TODO: Replace with actual GitHub repo and live demo URLs
-    github_url: 'https://github.com/technosaran/TODO-object-detection',
-    live_url: 'https://TODO-object-detection-demo.vercel.app',
+    github_url: null,
+    live_url: null,
     highlights: [
       'Developed a real-time object detection application using Python and OpenCV for live video stream analysis.',
       'Implemented deep learning visual inference algorithms to perform high-accuracy bounding-box detection.',
@@ -53,9 +52,8 @@ export const FALLBACK_PROJECTS: Project[] = [
     description:
       'NLP text analytics pipeline extracting entities (Names, Locations, Dates) from unstructured datasets with high precision.',
     tech_stack: ['Python', 'NLP', 'SpaCy', 'Scikit-Learn'],
-    // TODO: Replace with actual GitHub repo and live demo URLs
-    github_url: 'https://github.com/technosaran/TODO-ner-nlp',
-    live_url: 'https://TODO-ner-nlp-demo.vercel.app',
+    github_url: null,
+    live_url: null,
     highlights: [
       'Engineered an NLP text analytics pipeline to extract critical entities (Names, Locations, Dates) from unstructured text.',
       'Applied advanced tokenization and sequence tagging algorithms to achieve high-precision entity identification.',

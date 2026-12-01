@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, timestamp, integer, index, uniqueIndex } from 'drizzle-orm/pg-core';
 
 // 1. Admin Users Table
 export const adminUsers = pgTable(
@@ -139,6 +139,17 @@ export const guestbookMessages = pgTable(
     message: text('message').notNull(),
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow(),
   }
+);
+
+// 9. Distributed Rate Limits Table (PostgreSQL-backed sliding/fixed window for serverless)
+export const rateLimits = pgTable(
+  'rate_limits',
+  {
+    key: text('key').primaryKey(),
+    count: integer('count').notNull(),
+    reset_at: timestamp('reset_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('rate_limits_reset_at_idx').on(table.reset_at)]
 );
 
 // Infer TypeScript Types directly from Schema
