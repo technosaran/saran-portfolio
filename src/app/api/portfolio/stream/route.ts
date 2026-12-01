@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { portfolioEvents } from '@/lib/realtime/events';
+import {
+  portfolioEvents,
+  ensureDatabaseWatcher,
+  stopDatabaseWatcherIfIdle,
+} from '@/lib/realtime/events';
 import { checkDistributedRateLimit } from '@/lib/security/rate-limit';
 import { getClientIp } from '@/lib/security/sanitize';
 
@@ -82,12 +86,14 @@ export async function GET(req: NextRequest | Request) {
         if (cleanedUp) return;
         cleanedUp = true;
         portfolioEvents.off('portfolio_update', onChange);
+        stopDatabaseWatcherIfIdle();
         clearInterval(heartbeatInterval);
         clearTimeout(maxAgeTimeout);
         req.signal?.removeEventListener('abort', handleAbort);
       };
 
       portfolioEvents.on('portfolio_update', onChange);
+      ensureDatabaseWatcher();
       req.signal?.addEventListener('abort', handleAbort, { once: true });
 
       if (req.signal?.aborted) {

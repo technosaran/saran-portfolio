@@ -14,7 +14,7 @@ import {
   FALLBACK_CERTIFICATES,
 } from '@/lib/fallback-data';
 
-export const revalidate = 30;
+export const dynamic = 'force-dynamic';
 
 const DB_CACHE_HEADERS = {
   'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
@@ -24,7 +24,18 @@ const FALLBACK_CACHE_HEADERS = {
   'Cache-Control': 'public, s-maxage=10, stale-while-revalidate=30',
 };
 
+const LIVE_NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+  Pragma: 'no-cache',
+  'CDN-Cache-Control': 'no-store',
+  'Vercel-CDN-Cache-Control': 'no-store',
+};
+
 export async function GET(req?: NextRequest) {
+  const isLiveRequest =
+    req?.nextUrl?.searchParams?.get('live') === '1' ||
+    req?.headers?.get('x-realtime-sync') === '1';
+
   const ip = req ? getClientIp(req) : 'unknown';
   const rateLimit = await checkDistributedRateLimit({
     key: `portfolio-data:${ip}`,
@@ -52,7 +63,7 @@ export async function GET(req?: NextRequest) {
           certificates: FALLBACK_CERTIFICATES,
         },
       },
-      { status: 200, headers: FALLBACK_CACHE_HEADERS }
+      { status: 200, headers: isLiveRequest ? LIVE_NO_STORE_HEADERS : FALLBACK_CACHE_HEADERS }
     );
   }
 
@@ -77,7 +88,7 @@ export async function GET(req?: NextRequest) {
           certificates,
         },
       },
-      { status: 200, headers: DB_CACHE_HEADERS }
+      { status: 200, headers: isLiveRequest ? LIVE_NO_STORE_HEADERS : DB_CACHE_HEADERS }
     );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Database query error';
@@ -94,7 +105,7 @@ export async function GET(req?: NextRequest) {
           certificates: FALLBACK_CERTIFICATES,
         },
       },
-      { status: 200, headers: FALLBACK_CACHE_HEADERS }
+      { status: 200, headers: isLiveRequest ? LIVE_NO_STORE_HEADERS : FALLBACK_CACHE_HEADERS }
     );
   }
 }

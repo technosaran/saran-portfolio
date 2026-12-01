@@ -77,7 +77,7 @@ import { AUTH_CONFIG } from '../src/lib/security/auth-config';
 import { signSessionToken } from '../src/lib/auth/token';
 import { clearRateLimitsForTest } from '../src/lib/security/rate-limit';
 import { generateContributionSvg } from '../src/lib/github-svg';
-import { portfolioEvents } from '../src/lib/realtime/events';
+import { portfolioEvents, notifyDataChanged } from '../src/lib/realtime/events';
 import { proxy } from '../src/proxy';
 import { GET as getGithubChart } from '../src/app/api/github-chart/route';
 import { GET as getLeetcodeChart } from '../src/app/api/leetcode-chart/route';
@@ -450,13 +450,13 @@ describe('API, Proxy & SVG Security Hardening', () => {
       expect(body).toEqual({ error: 'Failed to fetch GitHub data' });
     });
 
-    it('returns CDN cache headers on /api/portfolio/data when backed by DB', async () => {
+    it('returns CDN cache headers on /api/portfolio/data when backed by DB and no-store when live=1', async () => {
       vi.stubEnv('DATABASE_URL', 'postgres://user:pass@localhost:5432/db');
-      mockServices.getProfile.mockResolvedValueOnce({ full_name: 'Saran R' });
-      mockServices.getAllProjects.mockResolvedValueOnce([]);
-      mockServices.getAllSkills.mockResolvedValueOnce([]);
-      mockServices.getAllExperience.mockResolvedValueOnce([]);
-      mockServices.getAllCertificates.mockResolvedValueOnce([]);
+      mockServices.getProfile.mockResolvedValue({ full_name: 'Saran R' });
+      mockServices.getAllProjects.mockResolvedValue([]);
+      mockServices.getAllSkills.mockResolvedValue([]);
+      mockServices.getAllExperience.mockResolvedValue([]);
+      mockServices.getAllCertificates.mockResolvedValue([]);
 
       const res = await getPortfolioData(
         new NextRequest('https://technosaran.me/api/portfolio/data', {
@@ -465,6 +465,42 @@ describe('API, Proxy & SVG Security Hardening', () => {
       );
       expect(res.status).toBe(200);
       expect(res.headers.get('Cache-Control')).toBe('public, s-maxage=30, stale-while-revalidate=60');
+
+      const liveRes = await getPortfolioData(
+        new NextRequest('https://technosaran.me/api/portfolio/data?live=1&t=123', {
+          headers: { 'x-real-ip': '203.0.113.22' },
+        })
+      );
+      expect(liveRes.status).toBe(200);
+      expect(liveRes.headers.get('Cache-Control')).toBe('no-store, no-cache, must-revalidate, max-age=0');
+      expect(liveRes.headers.get('CDN-Cache-Control')).toBe('no-store');
+      expect(liveRes.headers.get('Vercel-CDN-Cache-Control')).toBe('no-store');
+    });
+
+    it('pushes real-time update events over /api/portfolio/stream when notifyDataChanged is called', async () => {
+      const res = await getPortfolioStream(
+        new NextRequest('https://technosaran.me/api/portfolio/stream', {
+          headers: { 'x-real-ip': '203.0.113.29' },
+        })
+      );
+      expect(res.status).toBe(200);
+
+      const reader = res.body?.getReader();
+      expect(reader).toBeDefined();
+      const decoder = new TextDecoder();
+
+      const firstChunk = await reader?.read();
+      expect(decoder.decode(firstChunk?.value)).toContain('"type":"connected"');
+
+      notifyDataChanged({ table: 'projects', action: 'create' });
+
+      const updateChunk = await reader?.read();
+      const decodedUpdate = decoder.decode(updateChunk?.value);
+      expect(decodedUpdate).toContain('"type":"update"');
+      expect(decodedUpdate).toContain('"table":"projects"');
+
+      await reader?.cancel();
+      expect(portfolioEvents.listenerCount('portfolio_update')).toBe(0);
     });
 
     it('cleans up SSE listener on stream cancel() and caps concurrent listeners at 50', async () => {

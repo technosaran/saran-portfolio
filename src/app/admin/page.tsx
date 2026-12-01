@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -170,18 +170,25 @@ export default function AdminDashboardPage() {
     [broadcastRealtimeUpdate]
   );
 
+  const activeTabRef = useRef<AdminTab>(activeTab);
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+
   const loadData = useCallback(
-    async (silent = false) => {
+    async (silent = false, options?: { preserveProfile?: boolean }) => {
       if (silent) {
         setRefreshing(true);
       } else {
         setLoading(true);
       }
       try {
-        const res = await fetch('/api/admin/data', { cache: 'no-store' });
+        const res = await fetch(`/api/admin/data?t=${Date.now()}`, { cache: 'no-store' });
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.success && json.data) {
-          if (json.data.profile) setProfile(json.data.profile);
+          if (json.data.profile && !options?.preserveProfile) {
+            setProfile(json.data.profile);
+          }
           if (Array.isArray(json.data.projects)) setProjects(json.data.projects);
           if (Array.isArray(json.data.experience)) setExperience(json.data.experience);
           if (Array.isArray(json.data.skills)) setSkills(json.data.skills);
@@ -216,20 +223,87 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !('BroadcastChannel' in window)) return;
+    if (!adminEmail) return;
+
     let bc: BroadcastChannel | null = null;
-    try {
-      bc = new BroadcastChannel('portfolio_realtime_channel');
-      bc.onmessage = (event) => {
-        if (event.data?.type === 'portfolio_updated') {
-          loadData(true);
-        }
-      };
-    } catch {
-      // ignore
+    let eventSource: EventSource | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let disposed = false;
+    let hasConnectedOnce = false;
+
+    const triggerBackgroundRefresh = () => {
+      void loadData(true, { preserveProfile: activeTabRef.current === 'profile' });
+    };
+
+    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+      try {
+        bc = new BroadcastChannel('portfolio_realtime_channel');
+        bc.onmessage = (event) => {
+          if (event.data?.type === 'portfolio_updated') {
+            triggerBackgroundRefresh();
+          }
+        };
+      } catch {
+        // ignore
+      }
     }
-    return () => bc?.close();
-  }, [loadData]);
+
+    const connectSse = () => {
+      if (disposed || typeof EventSource === 'undefined') return;
+      try {
+        eventSource = new EventSource('/api/portfolio/stream');
+        eventSource.onopen = () => {
+          if (hasConnectedOnce) {
+            triggerBackgroundRefresh();
+          }
+          hasConnectedOnce = true;
+        };
+        eventSource.onmessage = (event) => {
+          try {
+            const payload = JSON.parse(event.data);
+            if (payload.type === 'update') {
+              triggerBackgroundRefresh();
+            }
+          } catch {
+            // ignore parse errors
+          }
+        };
+        eventSource.onerror = () => {
+          if (eventSource && eventSource.readyState === EventSource.CLOSED && !disposed) {
+            eventSource.close();
+            eventSource = null;
+            if (!reconnectTimer) {
+              reconnectTimer = setTimeout(() => {
+                reconnectTimer = null;
+                connectSse();
+              }, 3_000);
+            }
+          }
+        };
+      } catch {
+        // ignore SSE initialization errors
+      }
+    };
+
+    connectSse();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        triggerBackgroundRefresh();
+      }
+    };
+    window.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', triggerBackgroundRefresh);
+
+    return () => {
+      disposed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      eventSource?.close();
+      bc?.close();
+      window.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', triggerBackgroundRefresh);
+    };
+  }, [adminEmail, loadData]);
 
   useEffect(() => {
     const verifyAuth = async () => {

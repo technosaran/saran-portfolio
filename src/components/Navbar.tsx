@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
 const NAV_LINKS = [
   { label: 'Home', href: '#home', id: 'home', dotClass: 'bg-cyan-400' },
@@ -90,18 +90,18 @@ export default function Navbar() {
 
   return (
     <header className="fixed top-0 inset-x-0 z-50 w-full border-b border-[#1c2233] bg-[#08090f]/85 backdrop-blur-xl">
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 h-20 flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between gap-4">
         <a
           href="#home"
-          className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 group"
+          className="justify-self-start inline-flex items-center gap-3 whitespace-nowrap shrink-0 group"
         >
           <span
             aria-hidden="true"
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400/20 via-indigo-500/20 to-emerald-400/20 border border-cyan-400/35 text-xs font-mono font-bold text-cyan-200 group-hover:border-cyan-300/70 transition-colors"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400/20 via-indigo-500/20 to-emerald-400/20 border border-cyan-400/35 text-sm font-mono font-bold text-cyan-200 group-hover:border-cyan-300/70 transition-colors"
           >
             SR
           </span>
-          <span className="text-[15px] font-semibold tracking-tight text-zinc-100 group-hover:text-white transition-colors">
+          <span className="text-base sm:text-[17px] font-semibold tracking-tight text-zinc-100 group-hover:text-white transition-colors">
             Saran R
           </span>
         </a>
@@ -109,7 +109,7 @@ export default function Navbar() {
         {/* Centered Desktop Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-1 rounded-full border border-[#1f263a] bg-[#0e111b]/90 px-2 py-1 text-[13px] font-medium text-zinc-400"
+          className="hidden md:flex justify-self-center items-center gap-0.5 lg:gap-1.5 rounded-full border border-[#1f263a] bg-[#0e111b]/90 px-2 lg:px-3 py-1.5 text-[13px] lg:text-[15px] font-medium text-zinc-400 shadow-lg shadow-black/25"
         >
           {NAV_LINKS.map((link) => {
             const isActive = activeSection === link.id;
@@ -118,7 +118,7 @@ export default function Navbar() {
                 key={link.id}
                 href={link.href}
                 aria-current={isActive ? 'true' : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 whitespace-nowrap transition-all ${
+                className={`inline-flex items-center gap-2 rounded-full px-2.5 lg:px-4 py-2 whitespace-nowrap transition-all ${
                   isActive
                     ? 'bg-[#171d2e] text-white shadow-sm ring-1 ring-white/10'
                     : 'hover:text-zinc-100 hover:bg-white/[0.03]'
@@ -127,7 +127,7 @@ export default function Navbar() {
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full ${link.dotClass}`}
+                    className={`h-2 w-2 rounded-full ${link.dotClass}`}
                   />
                 )}
                 <span>{link.label}</span>
@@ -136,16 +136,7 @@ export default function Navbar() {
           })}
         </nav>
 
-        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-          <a
-            href="#contact"
-            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-1.5 text-xs font-medium text-emerald-300 transition-colors"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-            <span>Available</span>
-            <ArrowUpRight className="h-3 w-3" />
-          </a>
-        </div>
+        <div className="hidden md:block" aria-hidden="true" />
 
         {/* Mobile menu toggle */}
         <button
@@ -164,14 +155,14 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <>
           <div
-            className="md:hidden fixed inset-0 top-16 z-40 bg-black/65 backdrop-blur-xs"
+            className="md:hidden fixed inset-0 top-20 z-40 bg-black/65 backdrop-blur-xs"
             onClick={() => toggleMobileMenu(false)}
             aria-hidden="true"
           />
           <nav
             id="mobile-nav-drawer"
             aria-label="Mobile navigation"
-            className="md:hidden relative z-50 border-b border-[#1c2233] px-5 py-3 bg-[#090b12] max-h-[calc(100dvh-4rem)] overflow-y-auto"
+            className="md:hidden relative z-50 border-b border-[#1c2233] px-5 py-3 bg-[#090b12] max-h-[calc(100dvh-5rem)] overflow-y-auto"
           >
             <div className="flex flex-col divide-y divide-[#171c2b]">
               {NAV_LINKS.map((link) => (
