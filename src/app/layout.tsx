@@ -149,7 +149,7 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://github.com" />
         <link rel="dns-prefetch" href="https://github.com" />
       </head>
-      <body className="min-h-screen bg-[#0b0c10] text-zinc-100 font-sans selection:bg-emerald-500/20 selection:text-emerald-100 overflow-x-hidden antialiased max-w-[100vw]">
+      <body className="min-h-screen bg-[#0b0c10] text-zinc-100 font-sans selection:bg-emerald-500/20 selection:text-emerald-100 overflow-x-clip antialiased max-w-[100vw]">
         {children}
         {gaMeasurementId && (
           <>

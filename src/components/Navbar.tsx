@@ -88,7 +88,7 @@ export default function Navbar() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#1e222d] bg-[#0b0c10]/95 backdrop-blur-sm">
+    <header className="fixed top-0 inset-x-0 z-50 w-full border-b border-[#1e222d] bg-[#0b0c10]/95 backdrop-blur-sm">
       <div className="mx-auto max-w-4xl px-5 sm:px-8 h-14 flex items-center justify-between gap-4">
         <a
           href="#home"
@@ -100,7 +100,7 @@ export default function Navbar() {
         {/* Desktop Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-5 text-[13px] text-zinc-400"
+          className="hidden md:flex items-center gap-5 text-[13px] font-medium text-zinc-400"
         >
           {NAV_LINKS.map((link) => {
             const isActive = activeSection === link.id;
@@ -111,7 +111,7 @@ export default function Navbar() {
                 aria-current={isActive ? 'true' : undefined}
                 className={`py-1 whitespace-nowrap transition-colors ${
                   isActive
-                    ? 'text-zinc-100 font-medium underline decoration-emerald-400/70 underline-offset-8'
+                    ? 'text-zinc-100 underline decoration-emerald-400/70 underline-offset-8'
                     : 'hover:text-zinc-100'
                 }`}
               >

@@ -23,7 +23,7 @@ function PortfolioClientShellInner({ children }: { children: ReactNode }) {
 
         <Navbar />
 
-        <main id="main-content">{children}</main>
+        <main id="main-content" className="pt-14">{children}</main>
       </div>
     </ToastProvider>
   );
