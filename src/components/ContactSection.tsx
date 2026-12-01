@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Loader2,
 } from 'lucide-react';
+import { GithubIcon, LinkedinIcon, WhatsappIcon } from './SocialIcons';
 import { Profile } from '@/lib/neon/db';
 import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 import { useToast } from './Toast';
@@ -238,13 +239,14 @@ export default function ContactSection({ profile }: ContactSectionProps) {
 
           <div>
             <dt className="text-xs text-zinc-500">Links</dt>
-            <dd className="mt-1 flex flex-wrap items-center gap-4 text-sm">
+            <dd className="mt-1.5 flex flex-wrap items-center gap-4 text-sm">
               <a
                 href={githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-zinc-300 hover:text-white underline decoration-zinc-700 underline-offset-4"
+                className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white underline decoration-zinc-700 underline-offset-4 transition-colors"
               >
+                <GithubIcon className="h-4 w-4 shrink-0" />
                 <span>GitHub</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
@@ -252,8 +254,9 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 href={linkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-zinc-300 hover:text-white underline decoration-zinc-700 underline-offset-4"
+                className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-sky-400 underline decoration-zinc-700 underline-offset-4 transition-colors"
               >
+                <LinkedinIcon className="h-4 w-4 shrink-0" />
                 <span>LinkedIn</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
@@ -261,8 +264,9 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-zinc-300 hover:text-emerald-400 underline decoration-zinc-700 underline-offset-4"
+                className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-emerald-400 underline decoration-zinc-700 underline-offset-4 transition-colors"
               >
+                <WhatsappIcon className="h-4 w-4 shrink-0" />
                 <span>WhatsApp</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
