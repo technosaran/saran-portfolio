@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Shield,
+  LayoutDashboard,
   User,
-  Briefcase,
   Layers,
+  Briefcase,
   Code2,
   Award,
   Mail,
@@ -14,26 +14,104 @@ import {
   LogOut,
   ExternalLink,
   Plus,
-  Trash2,
   Save,
   Loader2,
   CheckCircle2,
   AlertCircle,
-  Database,
   Pencil,
   X,
+  RefreshCw,
+  Search,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { Profile, Project, Experience, Skill, Certificate, GuestbookMessage } from '@/lib/neon/db';
+import {
+  ADMIN_CARD_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_LABEL_CLASS,
+  ADMIN_PRIMARY_BTN_CLASS,
+  ADMIN_SECONDARY_BTN_CLASS,
+  InlineDeleteButton,
+} from '@/components/admin/AdminUi';
 
-type AdminTab = 'profile' | 'projects' | 'experience' | 'skills' | 'certificates' | 'messages' | 'settings';
+type AdminTab =
+  | 'overview'
+  | 'profile'
+  | 'projects'
+  | 'experience'
+  | 'skills'
+  | 'certificates'
+  | 'messages'
+  | 'settings';
+
+interface ProjectFormState {
+  title: string;
+  description: string;
+  tech_stack: string;
+  github_url: string;
+  live_url: string;
+  highlights: string;
+}
+
+interface ExpFormState {
+  intern_id: string;
+  role: string;
+  company: string;
+  period: string;
+  location: string;
+  description: string;
+}
+
+interface CertFormState {
+  credential_id: string;
+  title: string;
+  provider: string;
+  issue_date: string;
+  url: string;
+}
+
+const EMPTY_PROJECT: ProjectFormState = {
+  title: '',
+  description: '',
+  tech_stack: '',
+  github_url: '',
+  live_url: '',
+  highlights: '',
+};
+
+const EMPTY_EXP: ExpFormState = {
+  intern_id: '',
+  role: '',
+  company: '',
+  period: '',
+  location: '',
+  description: '',
+};
+
+const EMPTY_CERT: CertFormState = {
+  credential_id: '',
+  title: '',
+  provider: '',
+  issue_date: '2025',
+  url: '',
+};
+
+const SKILL_CATEGORIES = [
+  'Programming Languages',
+  'Web & Backend Frameworks',
+  'AI/ML & Cloud',
+  'Databases & Developer Tools',
+  'Core CS Fundamentals',
+];
 
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [adminEmail, setAdminEmail] = useState('');
-  const [activeTab, setActiveTab] = useState<AdminTab>('profile');
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
 
-  // Data State
   const [profile, setProfile] = useState<Partial<Profile>>({});
   const [projects, setProjects] = useState<Project[]>([]);
   const [experience, setExperience] = useState<Experience[]>([]);
@@ -41,75 +119,32 @@ export default function AdminDashboardPage() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [messages, setMessages] = useState<GuestbookMessage[]>([]);
 
-  // Feedback State
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Modal / Form state for new items
-  const [newProject, setNewProject] = useState({
-    title: '',
-    description: '',
-    tech_stack: '',
-    github_url: '',
-    live_url: '',
-    highlights: '',
-  });
+  // Collapsible add/edit drawers & inline filters
+  const [showAddProject, setShowAddProject] = useState(false);
+  const [newProject, setNewProject] = useState<ProjectFormState>(EMPTY_PROJECT);
+  const [editingProject, setEditingProject] = useState<(ProjectFormState & { id: number }) | null>(null);
 
-  const [newExp, setNewExp] = useState({
-    intern_id: '',
-    role: '',
-    company: '',
-    period: '',
-    location: '',
-    description: '',
-  });
+  const [showAddExp, setShowAddExp] = useState(false);
+  const [newExp, setNewExp] = useState<ExpFormState>(EMPTY_EXP);
+  const [editingExp, setEditingExp] = useState<(ExpFormState & { id: number }) | null>(null);
 
   const [newSkill, setNewSkill] = useState({
     name: '',
     category: 'Programming Languages',
     level: 'Proficient',
   });
+  const [skillFilter, setSkillFilter] = useState('');
 
-  const [newCert, setNewCert] = useState({
-    credential_id: '',
-    title: '',
-    provider: '',
-    issue_date: '2025',
-    url: '',
-  });
+  const [showAddCert, setShowAddCert] = useState(false);
+  const [newCert, setNewCert] = useState<CertFormState>(EMPTY_CERT);
+  const [editingCert, setEditingCert] = useState<(CertFormState & { id: number }) | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
-
-  // Editing State
-  const [editingProject, setEditingProject] = useState<{
-    id: number;
-    title: string;
-    description: string;
-    tech_stack: string;
-    github_url: string;
-    live_url: string;
-    highlights: string;
-  } | null>(null);
-
-  const [editingExp, setEditingExp] = useState<{
-    id: number;
-    intern_id: string;
-    role: string;
-    company: string;
-    period: string;
-    location: string;
-    description: string;
-  } | null>(null);
-
-  const [editingCert, setEditingCert] = useState<{
-    id: number;
-    credential_id: string;
-    title: string;
-    provider: string;
-    issue_date: string;
-    url: string;
-  } | null>(null);
+  const [showPasswords, setShowPasswords] = useState(false);
 
   const broadcastRealtimeUpdate = useCallback(() => {
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
@@ -118,7 +153,7 @@ export default function AdminDashboardPage() {
         bc.postMessage({ type: 'portfolio_updated', timestamp: Date.now() });
         bc.close();
       } catch {
-        // BroadcastChannel fallback
+        // ignore BroadcastChannel unavailability
       }
     }
   }, []);
@@ -134,69 +169,67 @@ export default function AdminDashboardPage() {
     [broadcastRealtimeUpdate]
   );
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/admin/data');
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && json.success && json.data) {
-        if (json.data.profile) setProfile(json.data.profile);
-        if (Array.isArray(json.data.projects)) setProjects(json.data.projects);
-        if (Array.isArray(json.data.experience)) setExperience(json.data.experience);
-        if (Array.isArray(json.data.skills)) setSkills(json.data.skills);
-        if (Array.isArray(json.data.certificates)) setCertificates(json.data.certificates);
-        if (Array.isArray(json.data.messages)) setMessages(json.data.messages);
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (silent) {
+        setRefreshing(true);
       } else {
-        notify('error', json.error || 'Failed to load portfolio data from Neon');
+        setLoading(true);
       }
-    } catch {
-      notify('error', 'Failed to load portfolio data from Neon');
-    } finally {
-      setLoading(false);
-    }
-  }, [notify]);
+      try {
+        const res = await fetch('/api/admin/data', { cache: 'no-store' });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.success && json.data) {
+          if (json.data.profile) setProfile(json.data.profile);
+          if (Array.isArray(json.data.projects)) setProjects(json.data.projects);
+          if (Array.isArray(json.data.experience)) setExperience(json.data.experience);
+          if (Array.isArray(json.data.skills)) setSkills(json.data.skills);
+          if (Array.isArray(json.data.certificates)) setCertificates(json.data.certificates);
+          if (Array.isArray(json.data.messages)) setMessages(json.data.messages);
+        } else {
+          notify('error', json.error || 'Failed to load portfolio data');
+        }
+      } catch {
+        notify('error', 'Failed to load portfolio data');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [notify]
+  );
 
-  // Real-time synchronization in Admin Panel
   useEffect(() => {
-    let eventSource: EventSource | null = null;
-    let bc: BroadcastChannel | null = null;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowAddProject(false);
+        setEditingProject(null);
+        setShowAddExp(false);
+        setEditingExp(null);
+        setShowAddCert(false);
+        setEditingCert(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('BroadcastChannel' in window)) return;
+    let bc: BroadcastChannel | null = null;
     try {
-      eventSource = new EventSource('/api/portfolio/stream');
-      eventSource.onmessage = (event) => {
-        try {
-          const payload = JSON.parse(event.data);
-          if (payload.type === 'update') {
-            loadData();
-          }
-        } catch {
-          // ignore parse errors
+      bc = new BroadcastChannel('portfolio_realtime_channel');
+      bc.onmessage = (event) => {
+        if (event.data?.type === 'portfolio_updated') {
+          loadData(true);
         }
       };
     } catch {
       // ignore
     }
-
-    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-      try {
-        bc = new BroadcastChannel('portfolio_realtime_channel');
-        bc.onmessage = (event) => {
-          if (event.data?.type === 'portfolio_updated') {
-            loadData();
-          }
-        };
-      } catch {
-        // ignore
-      }
-    }
-
-    return () => {
-      if (eventSource) eventSource.close();
-      if (bc) bc.close();
-    };
+    return () => bc?.close();
   }, [loadData]);
 
-  // 1. Verify Auth
   useEffect(() => {
     const verifyAuth = async () => {
       try {
@@ -220,7 +253,6 @@ export default function AdminDashboardPage() {
     router.push('/admin/login');
   };
 
-  // Profile Save
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -232,7 +264,7 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        notify('success', 'Profile updated successfully in Neon database!');
+        notify('success', 'Profile saved.');
       } else {
         notify('error', data.error || 'Failed to update profile');
       }
@@ -243,47 +275,32 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Add Project
   const handleAddProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProject.title.trim() || newProject.description.trim().length < 5) {
-      notify('error', 'Project title and description (min 5 characters) are required');
+      notify('error', 'Project title and description (min 5 chars) are required');
       return;
     }
     setSaving(true);
     try {
-      const payload = {
-        title: newProject.title.trim(),
-        description: newProject.description.trim(),
-        tech_stack: newProject.tech_stack
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        github_url: newProject.github_url.trim() || null,
-        live_url: newProject.live_url.trim() || null,
-        highlights: newProject.highlights
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
-      };
-
       const res = await fetch('/api/admin/projects', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          title: newProject.title.trim(),
+          description: newProject.description.trim(),
+          tech_stack: newProject.tech_stack.split(',').map((s) => s.trim()).filter(Boolean),
+          github_url: newProject.github_url.trim() || null,
+          live_url: newProject.live_url.trim() || null,
+          highlights: newProject.highlights.split('\n').map((s) => s.trim()).filter(Boolean),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        notify('success', 'Project added to Neon database!');
-        setNewProject({
-          title: '',
-          description: '',
-          tech_stack: '',
-          github_url: '',
-          live_url: '',
-          highlights: '',
-        });
-        loadData();
+        notify('success', 'Project added.');
+        setNewProject(EMPTY_PROJECT);
+        setShowAddProject(false);
+        loadData(true);
       } else {
         notify('error', data.error || 'Failed to add project');
       }
@@ -294,54 +311,28 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Delete Project
-  const handleDeleteProject = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this project from the database?')) return;
-    try {
-      const res = await fetch(`/api/admin/projects/${id}`, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
-        notify('success', 'Project deleted from Neon database');
-        loadData();
-      } else {
-        notify('error', data.error || 'Failed to delete project');
-      }
-    } catch {
-      notify('error', 'Failed to delete project');
-    }
-  };
-
-  // Update Project
   const handleUpdateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProject || !editingProject.title.trim()) return;
     setSaving(true);
     try {
-      const payload = {
-        title: editingProject.title.trim(),
-        description: editingProject.description.trim(),
-        tech_stack: editingProject.tech_stack
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        github_url: editingProject.github_url.trim() || null,
-        live_url: editingProject.live_url.trim() || null,
-        highlights: editingProject.highlights
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
-      };
-
       const res = await fetch(`/api/admin/projects/${editingProject.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          title: editingProject.title.trim(),
+          description: editingProject.description.trim(),
+          tech_stack: editingProject.tech_stack.split(',').map((s) => s.trim()).filter(Boolean),
+          github_url: editingProject.github_url.trim() || null,
+          live_url: editingProject.live_url.trim() || null,
+          highlights: editingProject.highlights.split('\n').map((s) => s.trim()).filter(Boolean),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        notify('success', 'Project updated successfully in Neon database!');
+        notify('success', 'Project updated.');
         setEditingProject(null);
-        loadData();
+        loadData(true);
       } else {
         notify('error', data.error || 'Failed to update project');
       }
@@ -352,35 +343,46 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Add Experience
+  const handleDeleteProject = async (id: number) => {
+    try {
+      const res = await fetch(`/api/admin/projects/${id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        notify('success', 'Project deleted.');
+        if (editingProject?.id === id) setEditingProject(null);
+        loadData(true);
+      } else {
+        notify('error', data.error || 'Failed to delete project');
+      }
+    } catch {
+      notify('error', 'Failed to delete project');
+    }
+  };
+
   const handleAddExp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newExp.role || !newExp.company) return;
+    if (!newExp.role.trim() || !newExp.company.trim()) return;
     setSaving(true);
     try {
       const fallbackId = `exp-${Math.random().toString(36).slice(2, 8)}`;
-      const payload = {
-        intern_id: newExp.intern_id.trim() || fallbackId,
-        role: newExp.role.trim(),
-        company: newExp.company.trim(),
-        period: newExp.period.trim(),
-        location: newExp.location.trim() || 'Remote',
-        description: newExp.description
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
-      };
-
       const res = await fetch('/api/admin/experience', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          intern_id: newExp.intern_id.trim() || fallbackId,
+          role: newExp.role.trim(),
+          company: newExp.company.trim(),
+          period: newExp.period.trim(),
+          location: newExp.location.trim() || 'Remote',
+          description: newExp.description.split('\n').map((s) => s.trim()).filter(Boolean),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        notify('success', 'Experience added to Neon database!');
-        setNewExp({ intern_id: '', role: '', company: '', period: '', location: '', description: '' });
-        loadData();
+        notify('success', 'Experience added.');
+        setNewExp(EMPTY_EXP);
+        setShowAddExp(false);
+        loadData(true);
       } else {
         notify('error', data.error || 'Failed to add experience');
       }
@@ -391,51 +393,28 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Delete Experience
-  const handleDeleteExp = async (id: number) => {
-    if (!confirm('Delete this experience entry?')) return;
-    try {
-      const res = await fetch(`/api/admin/experience/${id}`, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
-        notify('success', 'Experience deleted');
-        loadData();
-      } else {
-        notify('error', data.error || 'Failed to delete experience');
-      }
-    } catch {
-      notify('error', 'Failed to delete experience');
-    }
-  };
-
-  // Update Experience
   const handleUpdateExp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingExp || !editingExp.role || !editingExp.company) return;
+    if (!editingExp || !editingExp.role.trim() || !editingExp.company.trim()) return;
     setSaving(true);
     try {
-      const payload = {
-        intern_id: editingExp.intern_id.trim() || `exp-${editingExp.id}`,
-        role: editingExp.role.trim(),
-        company: editingExp.company.trim(),
-        period: editingExp.period.trim(),
-        location: editingExp.location.trim() || 'Remote',
-        description: editingExp.description
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
-      };
-
       const res = await fetch(`/api/admin/experience/${editingExp.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          intern_id: editingExp.intern_id.trim() || `exp-${editingExp.id}`,
+          role: editingExp.role.trim(),
+          company: editingExp.company.trim(),
+          period: editingExp.period.trim(),
+          location: editingExp.location.trim() || 'Remote',
+          description: editingExp.description.split('\n').map((s) => s.trim()).filter(Boolean),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        notify('success', 'Experience updated successfully in Neon database!');
+        notify('success', 'Experience updated.');
         setEditingExp(null);
-        loadData();
+        loadData(true);
       } else {
         notify('error', data.error || 'Failed to update experience');
       }
@@ -446,7 +425,22 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Add Skill
+  const handleDeleteExp = async (id: number) => {
+    try {
+      const res = await fetch(`/api/admin/experience/${id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        notify('success', 'Experience deleted.');
+        if (editingExp?.id === id) setEditingExp(null);
+        loadData(true);
+      } else {
+        notify('error', data.error || 'Failed to delete experience');
+      }
+    } catch {
+      notify('error', 'Failed to delete experience');
+    }
+  };
+
   const handleAddSkill = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSkill.name.trim()) return;
@@ -463,9 +457,9 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        notify('success', `Skill "${newSkill.name.trim()}" added to Neon!`);
+        notify('success', `Skill "${newSkill.name.trim()}" added.`);
         setNewSkill({ ...newSkill, name: '' });
-        loadData();
+        loadData(true);
       } else {
         notify('error', data.error || 'Failed to add skill');
       }
@@ -476,15 +470,13 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Delete Skill
   const handleDeleteSkill = async (id: number) => {
-    if (!confirm('Are you sure you want to remove this skill from the database?')) return;
     try {
       const res = await fetch(`/api/admin/skills/${id}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        notify('success', 'Skill removed from database');
-        loadData();
+        notify('success', 'Skill removed.');
+        loadData(true);
       } else {
         notify('error', data.error || 'Failed to delete skill');
       }
@@ -493,29 +485,28 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Add Certificate
   const handleAddCert = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCert.title.trim() || !newCert.provider.trim()) return;
     setSaving(true);
     try {
-      const payload = {
-        credential_id: newCert.credential_id.trim() || null,
-        title: newCert.title.trim(),
-        provider: newCert.provider.trim(),
-        issue_date: newCert.issue_date.trim() || null,
-        url: newCert.url.trim() || null,
-      };
       const res = await fetch('/api/admin/certificates', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          credential_id: newCert.credential_id.trim() || null,
+          title: newCert.title.trim(),
+          provider: newCert.provider.trim(),
+          issue_date: newCert.issue_date.trim() || null,
+          url: newCert.url.trim() || null,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        notify('success', 'Certificate added to Neon!');
-        setNewCert({ credential_id: '', title: '', provider: '', issue_date: '2025', url: '' });
-        loadData();
+        notify('success', 'Certificate added.');
+        setNewCert(EMPTY_CERT);
+        setShowAddCert(false);
+        loadData(true);
       } else {
         notify('error', data.error || 'Failed to add certificate');
       }
@@ -526,47 +517,27 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Delete Certificate
-  const handleDeleteCert = async (id: number) => {
-    if (!confirm('Delete certificate?')) return;
-    try {
-      const res = await fetch(`/api/admin/certificates/${id}`, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
-        notify('success', 'Certificate deleted');
-        loadData();
-      } else {
-        notify('error', data.error || 'Failed to delete certificate');
-      }
-    } catch {
-      notify('error', 'Failed to delete certificate');
-    }
-  };
-
-  // Update Certificate
   const handleUpdateCert = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCert || !editingCert.title.trim() || !editingCert.provider.trim()) return;
     setSaving(true);
     try {
-      const payload = {
-        credential_id: editingCert.credential_id.trim() || null,
-        title: editingCert.title.trim(),
-        provider: editingCert.provider.trim(),
-        issue_date: editingCert.issue_date.trim() || null,
-        url: editingCert.url.trim() || null,
-      };
-
       const res = await fetch(`/api/admin/certificates/${editingCert.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          credential_id: editingCert.credential_id.trim() || null,
+          title: editingCert.title.trim(),
+          provider: editingCert.provider.trim(),
+          issue_date: editingCert.issue_date.trim() || null,
+          url: editingCert.url.trim() || null,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        notify('success', 'Certificate updated successfully in Neon database!');
+        notify('success', 'Certificate updated.');
         setEditingCert(null);
-        loadData();
+        loadData(true);
       } else {
         notify('error', data.error || 'Failed to update certificate');
       }
@@ -577,15 +548,29 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Delete Contact Message
+  const handleDeleteCert = async (id: number) => {
+    try {
+      const res = await fetch(`/api/admin/certificates/${id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        notify('success', 'Certificate deleted.');
+        if (editingCert?.id === id) setEditingCert(null);
+        loadData(true);
+      } else {
+        notify('error', data.error || 'Failed to delete certificate');
+      }
+    } catch {
+      notify('error', 'Failed to delete certificate');
+    }
+  };
+
   const handleDeleteMessage = async (id: number) => {
-    if (!confirm('Delete this contact message from the inbox?')) return;
     try {
       const res = await fetch(`/api/admin/messages/${id}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        notify('success', 'Message deleted from Neon database');
-        loadData();
+        notify('success', 'Message deleted.');
+        loadData(true);
       } else {
         notify('error', data.error || 'Failed to delete message');
       }
@@ -594,7 +579,6 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Change Password
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPassword) {
@@ -616,7 +600,7 @@ export default function AdminDashboardPage() {
       if (res.ok && data.success) {
         setCurrentPassword('');
         setNewPassword('');
-        notify('success', data.message || 'Password updated! Redirecting to sign in...');
+        notify('success', data.message || 'Password updated. Redirecting...');
         router.push('/admin/login');
         router.refresh();
       } else {
@@ -629,586 +613,658 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const filteredSkills = useMemo(() => {
+    const q = skillFilter.trim().toLowerCase();
+    if (!q) return skills;
+    return skills.filter(
+      (s) => s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
+    );
+  }, [skills, skillFilter]);
+
+  const navItems: { id: AdminTab; label: string; count?: number; icon: typeof User }[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'profile', label: 'Profile', icon: User },
+    { id: 'projects', label: 'Projects', count: projects.length, icon: Layers },
+    { id: 'experience', label: 'Experience', count: experience.length, icon: Briefcase },
+    { id: 'skills', label: 'Skills', count: skills.length, icon: Code2 },
+    { id: 'certificates', label: 'Certificates', count: certificates.length, icon: Award },
+    { id: 'messages', label: 'Inbox', count: messages.length, icon: Mail },
+    { id: 'settings', label: 'Security', icon: Lock },
+  ];
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-neutral-950 flex items-center justify-center text-white">
+      <div className="min-h-screen bg-[#0b0c10] flex items-center justify-center text-zinc-200">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
-          <p className="text-xs text-neutral-400">Connecting to Neon Database &amp; Verifying Auth...</p>
+          <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
+          <p className="text-xs text-zinc-400">Loading admin workspace...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 selection:bg-emerald-500 selection:text-black">
-      {/* Top Header */}
-      <header className="border-b border-neutral-800 bg-neutral-900/60 backdrop-blur-xl sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div className="min-h-screen bg-[#0b0c10] text-zinc-100 selection:bg-emerald-500/20 selection:text-emerald-100">
+      {/* Top Bar */}
+      <header className="fixed top-0 inset-x-0 z-40 border-b border-[#1e222d] bg-[#0b0c10]/95 backdrop-blur-sm">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shrink-0">
-              <Shield className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-bold text-white text-sm sm:text-base truncate">
-                  Saran R | Admin Control Panel
-                </h1>
-                <span className="flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400 border border-emerald-500/20 shrink-0">
-                  <Database className="h-2.5 w-2.5" /> Neon Synced
-                </span>
-              </div>
-              <p className="text-[11px] text-neutral-400 truncate">Authenticated as: {adminEmail}</p>
-            </div>
+            <span className="text-sm font-semibold tracking-tight text-zinc-100 truncate">
+              Saran R · Admin
+            </span>
+            {adminEmail && (
+              <span className="hidden sm:inline-block text-xs text-zinc-500 truncate">
+                {adminEmail}
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => loadData(true)}
+              disabled={refreshing}
+              className={ADMIN_SECONDARY_BTN_CLASS}
+              title="Refresh data from Neon"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+
             <a
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-800 hover:bg-neutral-700 px-3 py-1.5 text-xs font-semibold text-neutral-200 transition-colors"
+              className={ADMIN_SECONDARY_BTN_CLASS}
             >
+              <span>Live Site</span>
               <ExternalLink className="h-3.5 w-3.5" />
-              <span>Live Portfolio</span>
             </a>
+
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 px-3 py-1.5 text-xs font-semibold text-red-300 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-2 text-xs font-medium text-rose-300 transition-colors cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>Logout</span>
+              <span>Sign out</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Status notification toast */}
+      {/* Toast */}
       {statusMsg && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-20 inset-x-4 sm:inset-x-auto sm:right-6 z-50 max-w-sm"
+          className="fixed bottom-5 right-5 z-50 max-w-sm"
         >
           <div
-            className={`rounded-xl border px-4 py-3 shadow-2xl flex items-center gap-2 text-xs font-medium backdrop-blur-xl ${
+            className={`rounded-md border px-4 py-2.5 shadow-xl flex items-center gap-2 text-xs font-medium ${
               statusMsg.type === 'success'
-                ? 'border-emerald-500/30 bg-emerald-950/90 text-emerald-300'
-                : 'border-red-500/30 bg-red-950/90 text-red-300'
+                ? 'border-emerald-500/35 bg-[#0d1915] text-emerald-200'
+                : 'border-rose-500/35 bg-[#1b1012] text-rose-200'
             }`}
           >
             {statusMsg.type === 'success' ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
             ) : (
-              <AlertCircle className="h-4 w-4 shrink-0" />
+              <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
             )}
-            <span className="min-w-0 break-words">{statusMsg.text}</span>
+            <span>{statusMsg.text}</span>
           </div>
         </div>
       )}
 
-      {/* Main Content Area */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {/* Navigation Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 sm:pb-4 mb-6 sm:mb-8 border-b border-neutral-800">
-          {[
-            { id: 'profile', name: 'Profile & Bio', icon: User },
-            { id: 'projects', name: `Projects (${projects.length})`, icon: Layers },
-            { id: 'experience', name: `Experience (${experience.length})`, icon: Briefcase },
-            { id: 'skills', name: `Skills (${skills.length})`, icon: Code2 },
-            { id: 'certificates', name: `Certifications (${certificates.length})`, icon: Award },
-            { id: 'messages', name: `Inbox (${messages.length})`, icon: Mail },
-            { id: 'settings', name: 'Security & Auth', icon: Lock },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id as AdminTab)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  isActive
-                    ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20 font-bold'
-                    : 'bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-700'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.name}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* 1. PROFILE TAB */}
-        {activeTab === 'profile' && (
-          <form
-            onSubmit={handleSaveProfile}
-            className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-6"
+      {/* Workspace */}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-20 pb-14">
+        <div className="grid grid-cols-1 lg:grid-cols-[210px_1fr] gap-8 items-start">
+          {/* Navigation Sidebar (horizontal on mobile, vertical sticky on desktop) */}
+          <nav
+            aria-label="Admin sections"
+            className="flex lg:flex-col gap-1 overflow-x-auto pb-2 lg:pb-0 lg:sticky lg:top-20"
           >
-            <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <User className="h-5 w-5 text-emerald-400" />
-                Personal Profile &amp; Header Details
-              </h2>
-              <p className="text-xs text-neutral-400 mt-1">
-                Changes are saved directly to the Neon Postgres profile table
-              </p>
-            </div>
+            {navItems.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    isActive
+                      ? 'bg-[#171b24] text-zinc-100 border border-[#282e3d]'
+                      : 'text-zinc-400 hover:text-zinc-100 hover:bg-[#111319] border border-transparent'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Icon className={`h-3.5 w-3.5 ${isActive ? 'text-emerald-400' : 'text-zinc-500'}`} />
+                    <span>{tab.label}</span>
+                  </span>
+                  {typeof tab.count === 'number' && (
+                    <span className="text-[11px] font-mono text-zinc-500 tabular-nums">
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="profile-full-name" className="block text-xs font-semibold text-neutral-300">
-                  Full Name
-                </label>
-                <input
-                  id="profile-full-name"
-                  type="text"
-                  value={profile.full_name || ''}
-                  onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-title" className="block text-xs font-semibold text-neutral-300">
-                  Professional Title
-                </label>
-                <input
-                  id="profile-title"
-                  type="text"
-                  value={profile.title || ''}
-                  onChange={(e) => setProfile({ ...profile, title: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label htmlFor="profile-headline" className="block text-xs font-semibold text-neutral-300">
-                  Headline
-                </label>
-                <input
-                  id="profile-headline"
-                  type="text"
-                  value={profile.headline || ''}
-                  onChange={(e) => setProfile({ ...profile, headline: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label htmlFor="profile-bio" className="block text-xs font-semibold text-neutral-300">
-                  Professional Summary / Bio
-                </label>
-                <textarea
-                  id="profile-bio"
-                  rows={4}
-                  value={profile.bio || ''}
-                  onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-email" className="block text-xs font-semibold text-neutral-300">
-                  Contact Email
-                </label>
-                <input
-                  id="profile-email"
-                  type="email"
-                  value={profile.email || ''}
-                  onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-phone" className="block text-xs font-semibold text-neutral-300">
-                  Contact Phone
-                </label>
-                <input
-                  id="profile-phone"
-                  type="text"
-                  value={profile.phone || ''}
-                  onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-location" className="block text-xs font-semibold text-neutral-300">
-                  Location
-                </label>
-                <input
-                  id="profile-location"
-                  type="text"
-                  value={profile.location || ''}
-                  onChange={(e) => setProfile({ ...profile, location: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-college" className="block text-xs font-semibold text-neutral-300">
-                  College / University
-                </label>
-                <input
-                  id="profile-college"
-                  type="text"
-                  value={profile.college || ''}
-                  onChange={(e) => setProfile({ ...profile, college: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-degree" className="block text-xs font-semibold text-neutral-300">
-                  Degree
-                </label>
-                <input
-                  id="profile-degree"
-                  type="text"
-                  value={profile.degree || ''}
-                  onChange={(e) => setProfile({ ...profile, degree: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-graduation-year" className="block text-xs font-semibold text-neutral-300">
-                  Graduation Year
-                </label>
-                <input
-                  id="profile-graduation-year"
-                  type="text"
-                  value={profile.graduation_year || ''}
-                  onChange={(e) => setProfile({ ...profile, graduation_year: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-github" className="block text-xs font-semibold text-neutral-300">
-                  GitHub Profile URL
-                </label>
-                <input
-                  id="profile-github"
-                  type="url"
-                  value={profile.github_url || ''}
-                  onChange={(e) => setProfile({ ...profile, github_url: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-linkedin" className="block text-xs font-semibold text-neutral-300">
-                  LinkedIn Profile URL
-                </label>
-                <input
-                  id="profile-linkedin"
-                  type="url"
-                  value={profile.linkedin_url || ''}
-                  onChange={(e) => setProfile({ ...profile, linkedin_url: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-website" className="block text-xs font-semibold text-neutral-300">
-                  Portfolio Website URL
-                </label>
-                <input
-                  id="profile-website"
-                  type="url"
-                  value={profile.website_url || ''}
-                  onChange={(e) => setProfile({ ...profile, website_url: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="profile-leetcode" className="block text-xs font-semibold text-neutral-300">
-                  LeetCode Profile URL
-                </label>
-                <input
-                  id="profile-leetcode"
-                  type="url"
-                  value={profile.leetcode_url || ''}
-                  onChange={(e) => setProfile({ ...profile, leetcode_url: e.target.value })}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                  placeholder="https://leetcode.com/u/Saran-R"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-4 border-t border-neutral-800">
-              <button
-                type="submit"
-                disabled={saving}
-                className="flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-6 py-2.5 text-xs transition-colors disabled:opacity-50 cursor-pointer"
-              >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                Save Profile Changes
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* 2. PROJECTS TAB */}
-        {activeTab === 'projects' && (
-          <div className="space-y-8">
-            {/* New Project Form */}
-            <form
-              onSubmit={handleAddProject}
-              className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-4"
-            >
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Plus className="h-4 w-4 text-emerald-400" />
-                Add New Project to Neon Database
-              </h3>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <label htmlFor="new-project-title" className="block text-xs font-semibold text-neutral-300">
-                    Project Title *
-                  </label>
-                  <input
-                    id="new-project-title"
-                    type="text"
-                    required
-                    placeholder="e.g. arthaX - Personal Financial Terminal"
-                    value={newProject.title}
-                    onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label htmlFor="new-project-description" className="block text-xs font-semibold text-neutral-300">
-                    Description * (min 5 chars)
-                  </label>
-                  <textarea
-                    id="new-project-description"
-                    rows={2}
-                    required
-                    minLength={5}
-                    placeholder="Short summary of what this project does..."
-                    value={newProject.description}
-                    onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
+          {/* Main Content Panel */}
+          <main className="min-w-0 space-y-6">
+            {/* 0. OVERVIEW */}
+            {activeTab === 'overview' && (
+              <div className="space-y-6">
                 <div>
-                  <label htmlFor="new-project-tech" className="block text-xs font-semibold text-neutral-300">
-                    Tech Stack (comma separated)
-                  </label>
-                  <input
-                    id="new-project-tech"
-                    type="text"
-                    placeholder="Next.js, TypeScript, PostgreSQL, TailwindCSS"
-                    value={newProject.tech_stack}
-                    onChange={(e) => setNewProject({ ...newProject, tech_stack: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
+                  <h1 className="text-xl font-semibold text-zinc-100">Dashboard Overview</h1>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    Quick access to portfolio sections and recent visitor inquiries.
+                  </p>
                 </div>
 
-                <div>
-                  <label htmlFor="new-project-github" className="block text-xs font-semibold text-neutral-300">
-                    GitHub Repository URL
-                  </label>
-                  <input
-                    id="new-project-github"
-                    type="url"
-                    placeholder="https://github.com/technosaran/project"
-                    value={newProject.github_url}
-                    onChange={(e) => setNewProject({ ...newProject, github_url: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  {[
+                    { label: 'Projects', count: projects.length, tab: 'projects' as AdminTab },
+                    { label: 'Experience', count: experience.length, tab: 'experience' as AdminTab },
+                    { label: 'Skills', count: skills.length, tab: 'skills' as AdminTab },
+                    { label: 'Certificates', count: certificates.length, tab: 'certificates' as AdminTab },
+                    { label: 'Messages', count: messages.length, tab: 'messages' as AdminTab },
+                  ].map((stat) => (
+                    <button
+                      key={stat.label}
+                      type="button"
+                      onClick={() => setActiveTab(stat.tab)}
+                      className={`${ADMIN_CARD_CLASS} p-4 text-left hover:border-[#2e3547] transition-colors cursor-pointer`}
+                    >
+                      <div className="text-2xl font-semibold font-mono text-zinc-100 tabular-nums">
+                        {stat.count}
+                      </div>
+                      <div className="text-xs text-zinc-400 mt-1">{stat.label}</div>
+                    </button>
+                  ))}
                 </div>
 
-                <div>
-                  <label htmlFor="new-project-live" className="block text-xs font-semibold text-neutral-300">
-                    Live URL (optional)
-                  </label>
-                  <input
-                    id="new-project-live"
-                    type="url"
-                    placeholder="https://project.vercel.app"
-                    value={newProject.live_url}
-                    onChange={(e) => setNewProject({ ...newProject, live_url: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
+                {/* Quick Actions */}
+                <div className={`${ADMIN_CARD_CLASS} p-5 space-y-3`}>
+                  <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                    Quick Actions
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('projects');
+                        setShowAddProject(true);
+                      }}
+                      className={ADMIN_SECONDARY_BTN_CLASS}
+                    >
+                      <Plus className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>Add Project</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('experience');
+                        setShowAddExp(true);
+                      }}
+                      className={ADMIN_SECONDARY_BTN_CLASS}
+                    >
+                      <Plus className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>Add Experience</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('certificates');
+                        setShowAddCert(true);
+                      }}
+                      className={ADMIN_SECONDARY_BTN_CLASS}
+                    >
+                      <Plus className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>Add Certificate</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('profile')}
+                      className={ADMIN_SECONDARY_BTN_CLASS}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>Edit Profile</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label htmlFor="new-project-highlights" className="block text-xs font-semibold text-neutral-300">
-                    Key Highlights / Bullets (one per line)
-                  </label>
-                  <textarea
-                    id="new-project-highlights"
-                    rows={3}
-                    placeholder="Architected real-time wealth terminal&#10;Engineered PostgreSQL RLS schemas&#10;Cut load time by 35%"
-                    value={newProject.highlights}
-                    onChange={(e) => setNewProject({ ...newProject, highlights: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
+                {/* Recent Messages */}
+                <div className={`${ADMIN_CARD_CLASS} p-5 space-y-4`}>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-semibold text-zinc-100">Recent Messages</h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('messages')}
+                      className="text-xs text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                    >
+                      View all ({messages.length})
+                    </button>
+                  </div>
+                  {messages.length === 0 ? (
+                    <p className="text-xs text-zinc-500">No messages received yet.</p>
+                  ) : (
+                    <div className="divide-y divide-[#1a1e28]">
+                      {messages.slice(0, 3).map((msg) => (
+                        <div key={msg.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-medium text-zinc-200">{msg.name}</span>
+                            <span className="text-zinc-500 font-mono text-[11px]">
+                              {msg.created_at
+                                ? new Date(msg.created_at).toLocaleDateString('en-US', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                  })
+                                : ''}
+                            </span>
+                          </div>
+                          <p className="text-xs text-zinc-400 line-clamp-2">{msg.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
+            )}
 
-              <button
-                type="submit"
-                disabled={saving || !newProject.title.trim() || newProject.description.trim().length < 5}
-                className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2 text-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Project
-              </button>
-            </form>
-
-            {/* Edit Project Form */}
-            {editingProject && (
-              <form
-                onSubmit={handleUpdateProject}
-                className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-6 backdrop-blur-md space-y-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-bold text-white flex items-center gap-2 min-w-0">
-                    <Pencil className="h-4 w-4 text-emerald-400 shrink-0" />
-                    <span className="truncate">Edit Project #{editingProject.id}</span>
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setEditingProject(null)}
-                    aria-label="Close edit project form"
-                    className="text-neutral-400 hover:text-white p-1 shrink-0 cursor-pointer"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+            {/* 1. PROFILE */}
+            {activeTab === 'profile' && (
+              <form onSubmit={handleSaveProfile} className={`${ADMIN_CARD_CLASS} p-6 space-y-6`}>
+                <div className="border-b border-[#1a1e28] pb-4">
+                  <h1 className="text-lg font-semibold text-zinc-100">Profile Details</h1>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    Changes save directly to Neon PostgreSQL and revalidate the public homepage.
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="sm:col-span-2">
-                    <label htmlFor="edit-project-title" className="block text-xs font-semibold text-neutral-300">
-                      Project Title *
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="profile-full-name" className={ADMIN_LABEL_CLASS}>
+                      Full Name
                     </label>
                     <input
-                      id="edit-project-title"
+                      id="profile-full-name"
                       type="text"
-                      required
-                      value={editingProject.title}
-                      onChange={(e) => setEditingProject({ ...editingProject, title: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                      value={profile.full_name || ''}
+                      onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-title" className={ADMIN_LABEL_CLASS}>
+                      Title
+                    </label>
+                    <input
+                      id="profile-title"
+                      type="text"
+                      value={profile.title || ''}
+                      onChange={(e) => setProfile({ ...profile, title: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label htmlFor="edit-project-description" className="block text-xs font-semibold text-neutral-300">
-                      Description * (min 5 chars)
+                    <label htmlFor="profile-headline" className={ADMIN_LABEL_CLASS}>
+                      Headline
+                    </label>
+                    <input
+                      id="profile-headline"
+                      type="text"
+                      value={profile.headline || ''}
+                      onChange={(e) => setProfile({ ...profile, headline: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label htmlFor="profile-bio" className={ADMIN_LABEL_CLASS}>
+                      Bio Summary
                     </label>
                     <textarea
-                      id="edit-project-description"
-                      rows={2}
-                      required
-                      minLength={5}
-                      value={editingProject.description}
-                      onChange={(e) => setEditingProject({ ...editingProject, description: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-project-tech" className="block text-xs font-semibold text-neutral-300">
-                      Tech Stack (comma separated)
-                    </label>
-                    <input
-                      id="edit-project-tech"
-                      type="text"
-                      value={editingProject.tech_stack}
-                      onChange={(e) => setEditingProject({ ...editingProject, tech_stack: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-project-github" className="block text-xs font-semibold text-neutral-300">
-                      GitHub Repository URL
-                    </label>
-                    <input
-                      id="edit-project-github"
-                      type="url"
-                      value={editingProject.github_url}
-                      onChange={(e) => setEditingProject({ ...editingProject, github_url: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-project-live" className="block text-xs font-semibold text-neutral-300">
-                      Live URL (optional)
-                    </label>
-                    <input
-                      id="edit-project-live"
-                      type="url"
-                      value={editingProject.live_url}
-                      onChange={(e) => setEditingProject({ ...editingProject, live_url: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label htmlFor="edit-project-highlights" className="block text-xs font-semibold text-neutral-300">
-                      Key Highlights / Bullets (one per line)
-                    </label>
-                    <textarea
-                      id="edit-project-highlights"
+                      id="profile-bio"
                       rows={3}
-                      value={editingProject.highlights}
-                      onChange={(e) => setEditingProject({ ...editingProject, highlights: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                      value={profile.bio || ''}
+                      onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-email" className={ADMIN_LABEL_CLASS}>
+                      Contact Email
+                    </label>
+                    <input
+                      id="profile-email"
+                      type="email"
+                      value={profile.email || ''}
+                      onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-phone" className={ADMIN_LABEL_CLASS}>
+                      Phone
+                    </label>
+                    <input
+                      id="profile-phone"
+                      type="text"
+                      value={profile.phone || ''}
+                      onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-location" className={ADMIN_LABEL_CLASS}>
+                      Location
+                    </label>
+                    <input
+                      id="profile-location"
+                      type="text"
+                      value={profile.location || ''}
+                      onChange={(e) => setProfile({ ...profile, location: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-college" className={ADMIN_LABEL_CLASS}>
+                      College
+                    </label>
+                    <input
+                      id="profile-college"
+                      type="text"
+                      value={profile.college || ''}
+                      onChange={(e) => setProfile({ ...profile, college: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-degree" className={ADMIN_LABEL_CLASS}>
+                      Degree
+                    </label>
+                    <input
+                      id="profile-degree"
+                      type="text"
+                      value={profile.degree || ''}
+                      onChange={(e) => setProfile({ ...profile, degree: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-graduation-year" className={ADMIN_LABEL_CLASS}>
+                      Graduation Period
+                    </label>
+                    <input
+                      id="profile-graduation-year"
+                      type="text"
+                      value={profile.graduation_year || ''}
+                      onChange={(e) => setProfile({ ...profile, graduation_year: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-github" className={ADMIN_LABEL_CLASS}>
+                      GitHub URL
+                    </label>
+                    <input
+                      id="profile-github"
+                      type="url"
+                      value={profile.github_url || ''}
+                      onChange={(e) => setProfile({ ...profile, github_url: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-linkedin" className={ADMIN_LABEL_CLASS}>
+                      LinkedIn URL
+                    </label>
+                    <input
+                      id="profile-linkedin"
+                      type="url"
+                      value={profile.linkedin_url || ''}
+                      onChange={(e) => setProfile({ ...profile, linkedin_url: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-website" className={ADMIN_LABEL_CLASS}>
+                      Website URL
+                    </label>
+                    <input
+                      id="profile-website"
+                      type="url"
+                      value={profile.website_url || ''}
+                      onChange={(e) => setProfile({ ...profile, website_url: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-leetcode" className={ADMIN_LABEL_CLASS}>
+                      LeetCode URL
+                    </label>
+                    <input
+                      id="profile-leetcode"
+                      type="url"
+                      value={profile.leetcode_url || ''}
+                      onChange={(e) => setProfile({ ...profile, leetcode_url: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
                     />
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="submit"
-                    disabled={saving || !editingProject.title.trim()}
-                    className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2 text-xs transition-colors cursor-pointer disabled:opacity-50"
-                  >
+                <div className="flex justify-end pt-4 border-t border-[#1a1e28]">
+                  <button type="submit" disabled={saving} className={ADMIN_PRIMARY_BTN_CLASS}>
                     {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                    Save Changes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingProject(null)}
-                    className="rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs text-neutral-300 hover:text-white transition-colors cursor-pointer"
-                  >
-                    Cancel
+                    <span>Save Profile</span>
                   </button>
                 </div>
               </form>
             )}
 
-            {/* Existing Projects List */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-bold text-neutral-300 uppercase tracking-wider">
-                Current Projects ({projects.length})
-              </h3>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {projects.map((p) => (
-                  <div
-                    key={p.id}
-                    className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-5 flex flex-col justify-between min-w-0"
+            {/* 2. PROJECTS */}
+            {activeTab === 'projects' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="text-lg font-semibold text-zinc-100">Projects ({projects.length})</h1>
+                    <p className="text-xs text-zinc-400">Add, update, or remove portfolio projects.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingProject(null);
+                      setShowAddProject((prev) => !prev);
+                    }}
+                    className={ADMIN_PRIMARY_BTN_CLASS}
                   >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <h4 className="font-bold text-white text-sm min-w-0 flex-1 break-words">{p.title}</h4>
+                    {showAddProject ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                    <span>{showAddProject ? 'Close Form' : 'Add Project'}</span>
+                  </button>
+                </div>
+
+                {/* Add / Edit Project Form */}
+                {(showAddProject || editingProject) && (
+                  <form
+                    onSubmit={editingProject ? handleUpdateProject : handleAddProject}
+                    className={`${ADMIN_CARD_CLASS} border-emerald-500/35 p-6 space-y-4`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-sm font-semibold text-zinc-100">
+                        {editingProject ? `Edit Project #${editingProject.id}` : 'New Project'}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAddProject(false);
+                          setEditingProject(null);
+                        }}
+                        aria-label="Close form"
+                        className="text-zinc-500 hover:text-zinc-200 p-1 cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="sm:col-span-2">
+                        <label htmlFor="project-title" className={ADMIN_LABEL_CLASS}>
+                          Title *
+                        </label>
+                        <input
+                          id="project-title"
+                          type="text"
+                          required
+                          value={editingProject ? editingProject.title : newProject.title}
+                          onChange={(e) =>
+                            editingProject
+                              ? setEditingProject({ ...editingProject, title: e.target.value })
+                              : setNewProject({ ...newProject, title: e.target.value })
+                          }
+                          placeholder="e.g. arthaX - Personal Financial Management Terminal"
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label htmlFor="project-desc" className={ADMIN_LABEL_CLASS}>
+                          Description * (min 5 chars)
+                        </label>
+                        <textarea
+                          id="project-desc"
+                          rows={2}
+                          required
+                          minLength={5}
+                          value={editingProject ? editingProject.description : newProject.description}
+                          onChange={(e) =>
+                            editingProject
+                              ? setEditingProject({ ...editingProject, description: e.target.value })
+                              : setNewProject({ ...newProject, description: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="project-tech" className={ADMIN_LABEL_CLASS}>
+                          Tech Stack (comma separated)
+                        </label>
+                        <input
+                          id="project-tech"
+                          type="text"
+                          value={editingProject ? editingProject.tech_stack : newProject.tech_stack}
+                          onChange={(e) =>
+                            editingProject
+                              ? setEditingProject({ ...editingProject, tech_stack: e.target.value })
+                              : setNewProject({ ...newProject, tech_stack: e.target.value })
+                          }
+                          placeholder="Next.js, TypeScript, PostgreSQL"
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="project-github" className={ADMIN_LABEL_CLASS}>
+                          GitHub URL (optional)
+                        </label>
+                        <input
+                          id="project-github"
+                          type="url"
+                          value={editingProject ? editingProject.github_url : newProject.github_url}
+                          onChange={(e) =>
+                            editingProject
+                              ? setEditingProject({ ...editingProject, github_url: e.target.value })
+                              : setNewProject({ ...newProject, github_url: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="project-live" className={ADMIN_LABEL_CLASS}>
+                          Live Demo URL (optional)
+                        </label>
+                        <input
+                          id="project-live"
+                          type="url"
+                          value={editingProject ? editingProject.live_url : newProject.live_url}
+                          onChange={(e) =>
+                            editingProject
+                              ? setEditingProject({ ...editingProject, live_url: e.target.value })
+                              : setNewProject({ ...newProject, live_url: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label htmlFor="project-highlights" className={ADMIN_LABEL_CLASS}>
+                          Highlights (one per line)
+                        </label>
+                        <textarea
+                          id="project-highlights"
+                          rows={3}
+                          value={editingProject ? editingProject.highlights : newProject.highlights}
+                          onChange={(e) =>
+                            editingProject
+                              ? setEditingProject({ ...editingProject, highlights: e.target.value })
+                              : setNewProject({ ...newProject, highlights: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2">
+                      <button type="submit" disabled={saving} className={ADMIN_PRIMARY_BTN_CLASS}>
+                        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                        <span>{editingProject ? 'Save Changes' : 'Create Project'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAddProject(false);
+                          setEditingProject(null);
+                        }}
+                        className={ADMIN_SECONDARY_BTN_CLASS}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Existing Projects */}
+                <div className="space-y-3">
+                  {projects.map((p) => (
+                    <div key={p.id} className={`${ADMIN_CARD_CLASS} p-5 flex flex-col gap-3`}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-semibold text-zinc-100">{p.title}</h3>
+                          <p className="text-xs text-zinc-400 mt-1 leading-relaxed">{p.description}</p>
+                        </div>
+
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              setShowAddProject(false);
                               setEditingProject({
                                 id: p.id,
                                 title: p.title,
@@ -1217,824 +1273,660 @@ export default function AdminDashboardPage() {
                                 github_url: p.github_url || '',
                                 live_url: p.live_url || '',
                                 highlights: Array.isArray(p.highlights) ? p.highlights.join('\n') : '',
-                              })
-                            }
+                              });
+                            }}
                             aria-label={`Edit project ${p.title}`}
-                            className="text-neutral-500 hover:text-emerald-400 transition-colors p-1 cursor-pointer"
+                            className="text-zinc-500 hover:text-emerald-400 p-1.5 rounded-md hover:bg-emerald-500/10 transition-colors cursor-pointer"
                             title="Edit Project"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteProject(p.id)}
-                            aria-label={`Delete project ${p.title}`}
-                            className="text-neutral-500 hover:text-red-400 transition-colors p-1 cursor-pointer"
-                            title="Delete Project"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          <InlineDeleteButton
+                            label={`Delete project ${p.title}`}
+                            onConfirm={() => handleDeleteProject(p.id)}
+                          />
                         </div>
                       </div>
-                      <p className="mt-2 text-xs text-neutral-300 leading-relaxed break-words">{p.description}</p>
 
-                      <div className="mt-3 flex flex-wrap gap-1">
-                        {p.tech_stack?.map((t) => (
-                          <span key={t} className="rounded bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300">
-                            {t}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1a1e28] text-xs font-mono text-zinc-500">
+                        <span className="truncate">{(p.tech_stack || []).join(' · ')}</span>
+                        {(p.github_url || p.live_url) && (
+                          <span className="truncate text-[11px] text-zinc-400">
+                            {p.live_url || p.github_url}
                           </span>
-                        ))}
+                        )}
                       </div>
-
-                      {p.highlights && p.highlights.length > 0 && (
-                        <ul className="mt-3 space-y-1 text-[11px] text-neutral-400 border-t border-neutral-800 pt-2">
-                          {p.highlights.map((h, i) => (
-                            <li key={i} className="break-words">
-                              • {h}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
                     </div>
-
-                    <div className="mt-4 pt-3 border-t border-neutral-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500 min-w-0">
-                      <span className="shrink-0">ID: {p.id}</span>
-                      {p.github_url && <span className="truncate min-w-0 max-w-full sm:max-w-[200px]">{p.github_url}</span>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 3. EXPERIENCE TAB */}
-        {activeTab === 'experience' && (
-          <div className="space-y-8">
-            <form
-              onSubmit={handleAddExp}
-              className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-4"
-            >
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Plus className="h-4 w-4 text-emerald-400" />
-                Add Work / Internship Experience
-              </h3>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="new-exp-role" className="block text-xs font-semibold text-neutral-300">
-                    Role / Position *
-                  </label>
-                  <input
-                    id="new-exp-role"
-                    type="text"
-                    required
-                    placeholder="AI & ML Intern"
-                    value={newExp.role}
-                    onChange={(e) => setNewExp({ ...newExp, role: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="new-exp-company" className="block text-xs font-semibold text-neutral-300">
-                    Company / Organization *
-                  </label>
-                  <input
-                    id="new-exp-company"
-                    type="text"
-                    required
-                    placeholder="Edunet Foundation (IBM SkillsBuild)"
-                    value={newExp.company}
-                    onChange={(e) => setNewExp({ ...newExp, company: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="new-exp-period" className="block text-xs font-semibold text-neutral-300">
-                    Period *
-                  </label>
-                  <input
-                    id="new-exp-period"
-                    type="text"
-                    required
-                    placeholder="June 2025 - July 2025"
-                    value={newExp.period}
-                    onChange={(e) => setNewExp({ ...newExp, period: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="new-exp-location" className="block text-xs font-semibold text-neutral-300">
-                    Location
-                  </label>
-                  <input
-                    id="new-exp-location"
-                    type="text"
-                    placeholder="Remote / Chennai"
-                    value={newExp.location}
-                    onChange={(e) => setNewExp({ ...newExp, location: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label htmlFor="new-exp-description" className="block text-xs font-semibold text-neutral-300">
-                    Description / Responsibilities (one per line)
-                  </label>
-                  <textarea
-                    id="new-exp-description"
-                    rows={3}
-                    placeholder="Engineered machine learning models using Python and Scikit-Learn&#10;Architected an end-to-end AIML capstone project"
-                    value={newExp.description}
-                    onChange={(e) => setNewExp({ ...newExp, description: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
+                  ))}
                 </div>
               </div>
-
-              <button
-                type="submit"
-                disabled={saving || !newExp.role || !newExp.company}
-                className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2 text-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Experience
-              </button>
-            </form>
-
-            {/* Edit Experience Form */}
-            {editingExp && (
-              <form
-                onSubmit={handleUpdateExp}
-                className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-6 backdrop-blur-md space-y-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-bold text-white flex items-center gap-2 min-w-0">
-                    <Pencil className="h-4 w-4 text-emerald-400 shrink-0" />
-                    <span className="truncate">Edit Experience #{editingExp.id}</span>
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setEditingExp(null)}
-                    aria-label="Close edit experience form"
-                    className="text-neutral-400 hover:text-white p-1 shrink-0 cursor-pointer"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="edit-exp-role" className="block text-xs font-semibold text-neutral-300">
-                      Role / Position *
-                    </label>
-                    <input
-                      id="edit-exp-role"
-                      type="text"
-                      required
-                      value={editingExp.role}
-                      onChange={(e) => setEditingExp({ ...editingExp, role: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-exp-company" className="block text-xs font-semibold text-neutral-300">
-                      Company / Organization *
-                    </label>
-                    <input
-                      id="edit-exp-company"
-                      type="text"
-                      required
-                      value={editingExp.company}
-                      onChange={(e) => setEditingExp({ ...editingExp, company: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-exp-period" className="block text-xs font-semibold text-neutral-300">
-                      Period *
-                    </label>
-                    <input
-                      id="edit-exp-period"
-                      type="text"
-                      required
-                      value={editingExp.period}
-                      onChange={(e) => setEditingExp({ ...editingExp, period: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-exp-location" className="block text-xs font-semibold text-neutral-300">
-                      Location
-                    </label>
-                    <input
-                      id="edit-exp-location"
-                      type="text"
-                      value={editingExp.location}
-                      onChange={(e) => setEditingExp({ ...editingExp, location: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label htmlFor="edit-exp-description" className="block text-xs font-semibold text-neutral-300">
-                      Description / Responsibilities (one per line)
-                    </label>
-                    <textarea
-                      id="edit-exp-description"
-                      rows={3}
-                      value={editingExp.description}
-                      onChange={(e) => setEditingExp({ ...editingExp, description: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="submit"
-                    disabled={saving || !editingExp.role || !editingExp.company}
-                    className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2 text-xs transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                    Save Changes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingExp(null)}
-                    className="rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs text-neutral-300 hover:text-white transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
             )}
 
-            <div className="space-y-4">
-              <h3 className="text-sm font-bold text-neutral-300 uppercase tracking-wider">
-                Current Experience Records ({experience.length})
-              </h3>
-              <div className="space-y-3">
-                {experience.map((exp) => (
-                  <div
-                    key={exp.id}
-                    className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-5 flex flex-wrap items-start justify-between gap-3"
+            {/* 3. EXPERIENCE */}
+            {activeTab === 'experience' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="text-lg font-semibold text-zinc-100">
+                      Experience ({experience.length})
+                    </h1>
+                    <p className="text-xs text-zinc-400">Manage internships and work history.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingExp(null);
+                      setShowAddExp((prev) => !prev);
+                    }}
+                    className={ADMIN_PRIMARY_BTN_CLASS}
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="font-bold text-white text-sm">{exp.role}</h4>
-                        <span className="text-xs text-emerald-400 font-medium break-words">@{exp.company}</span>
-                        <span className="text-[11px] text-neutral-500">({exp.period})</span>
+                    {showAddExp ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                    <span>{showAddExp ? 'Close Form' : 'Add Experience'}</span>
+                  </button>
+                </div>
+
+                {(showAddExp || editingExp) && (
+                  <form
+                    onSubmit={editingExp ? handleUpdateExp : handleAddExp}
+                    className={`${ADMIN_CARD_CLASS} border-emerald-500/35 p-6 space-y-4`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-sm font-semibold text-zinc-100">
+                        {editingExp ? `Edit Experience #${editingExp.id}` : 'New Experience'}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAddExp(false);
+                          setEditingExp(null);
+                        }}
+                        aria-label="Close form"
+                        className="text-zinc-500 hover:text-zinc-200 p-1 cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="exp-role" className={ADMIN_LABEL_CLASS}>
+                          Role *
+                        </label>
+                        <input
+                          id="exp-role"
+                          type="text"
+                          required
+                          value={editingExp ? editingExp.role : newExp.role}
+                          onChange={(e) =>
+                            editingExp
+                              ? setEditingExp({ ...editingExp, role: e.target.value })
+                              : setNewExp({ ...newExp, role: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
                       </div>
-                      <p className="text-xs text-neutral-400 mt-1">{exp.location}</p>
-                      <ul className="mt-2 space-y-1 text-xs text-neutral-300">
-                        {exp.description?.map((d, i) => (
-                          <li key={i} className="break-words">
-                            • {d}
-                          </li>
-                        ))}
-                      </ul>
+
+                      <div>
+                        <label htmlFor="exp-company" className={ADMIN_LABEL_CLASS}>
+                          Company *
+                        </label>
+                        <input
+                          id="exp-company"
+                          type="text"
+                          required
+                          value={editingExp ? editingExp.company : newExp.company}
+                          onChange={(e) =>
+                            editingExp
+                              ? setEditingExp({ ...editingExp, company: e.target.value })
+                              : setNewExp({ ...newExp, company: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="exp-period" className={ADMIN_LABEL_CLASS}>
+                          Period *
+                        </label>
+                        <input
+                          id="exp-period"
+                          type="text"
+                          required
+                          value={editingExp ? editingExp.period : newExp.period}
+                          onChange={(e) =>
+                            editingExp
+                              ? setEditingExp({ ...editingExp, period: e.target.value })
+                              : setNewExp({ ...newExp, period: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="exp-location" className={ADMIN_LABEL_CLASS}>
+                          Location
+                        </label>
+                        <input
+                          id="exp-location"
+                          type="text"
+                          value={editingExp ? editingExp.location : newExp.location}
+                          onChange={(e) =>
+                            editingExp
+                              ? setEditingExp({ ...editingExp, location: e.target.value })
+                              : setNewExp({ ...newExp, location: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label htmlFor="exp-desc" className={ADMIN_LABEL_CLASS}>
+                          Bullet Points (one per line)
+                        </label>
+                        <textarea
+                          id="exp-desc"
+                          rows={3}
+                          value={editingExp ? editingExp.description : newExp.description}
+                          onChange={(e) =>
+                            editingExp
+                              ? setEditingExp({ ...editingExp, description: e.target.value })
+                              : setNewExp({ ...newExp, description: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEditingExp({
-                            id: exp.id,
-                            intern_id: exp.intern_id,
-                            role: exp.role,
-                            company: exp.company,
-                            period: exp.period,
-                            location: exp.location || '',
-                            description: Array.isArray(exp.description) ? exp.description.join('\n') : '',
-                          })
-                        }
-                        aria-label={`Edit experience ${exp.role} at ${exp.company}`}
-                        className="text-neutral-500 hover:text-emerald-400 transition-colors p-1 cursor-pointer"
-                        title="Edit Experience"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
+
+                    <div className="flex items-center gap-2 pt-2">
+                      <button type="submit" disabled={saving} className={ADMIN_PRIMARY_BTN_CLASS}>
+                        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                        <span>{editingExp ? 'Save Changes' : 'Create Experience'}</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDeleteExp(exp.id)}
-                        aria-label={`Delete experience ${exp.role} at ${exp.company}`}
-                        className="text-neutral-500 hover:text-red-400 transition-colors p-1 cursor-pointer"
-                        title="Delete Experience"
+                        onClick={() => {
+                          setShowAddExp(false);
+                          setEditingExp(null);
+                        }}
+                        className={ADMIN_SECONDARY_BTN_CLASS}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        Cancel
                       </button>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+                  </form>
+                )}
 
-        {/* 4. SKILLS TAB */}
-        {activeTab === 'skills' && (
-          <div className="space-y-8">
-            <form
-              onSubmit={handleAddSkill}
-              className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md flex flex-wrap items-end gap-3"
-            >
-              <div className="flex-1 min-w-[200px]">
-                <label htmlFor="new-skill-name" className="block text-xs font-semibold text-neutral-300 mb-1">
-                  Skill Name *
-                </label>
-                <input
-                  id="new-skill-name"
-                  type="text"
-                  required
-                  placeholder="e.g. PyTorch, Next.js, Docker"
-                  value={newSkill.name}
-                  onChange={(e) => setNewSkill({ ...newSkill, name: e.target.value })}
-                  className="w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="min-w-[200px]">
-                <label htmlFor="new-skill-category" className="block text-xs font-semibold text-neutral-300 mb-1">
-                  Category
-                </label>
-                <select
-                  id="new-skill-category"
-                  value={newSkill.category}
-                  onChange={(e) => setNewSkill({ ...newSkill, category: e.target.value })}
-                  className="w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                >
-                  <option value="Programming Languages">Programming Languages</option>
-                  <option value="Web & Backend Frameworks">Web &amp; Backend Frameworks</option>
-                  <option value="AI/ML & Cloud">AI/ML &amp; Cloud</option>
-                  <option value="Databases & Developer Tools">Databases &amp; Developer Tools</option>
-                  <option value="Core CS Fundamentals">Core CS Fundamentals</option>
-                </select>
-              </div>
-
-              <div className="min-w-[160px]">
-                <label htmlFor="new-skill-level" className="block text-xs font-semibold text-neutral-300 mb-1">
-                  Proficiency
-                </label>
-                <select
-                  id="new-skill-level"
-                  value={newSkill.level}
-                  onChange={(e) => setNewSkill({ ...newSkill, level: e.target.value })}
-                  className="w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                >
-                  <option value="Expert">Expert</option>
-                  <option value="Advanced">Advanced</option>
-                  <option value="Proficient">Proficient</option>
-                </select>
-              </div>
-
-              <button
-                type="submit"
-                disabled={saving || !newSkill.name.trim()}
-                className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2 text-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Skill
-              </button>
-            </form>
-
-            <div className="space-y-6">
-              {Array.from(
-                new Set([
-                  'Programming Languages',
-                  'Web & Backend Frameworks',
-                  'AI/ML & Cloud',
-                  'Databases & Developer Tools',
-                  'Core CS Fundamentals',
-                  ...skills.map((s) => s.category).filter(Boolean),
-                ])
-              ).map((cat) => {
-                const catSkills = skills.filter((s) => s.category === cat);
-                if (catSkills.length === 0) return null;
-                return (
-                  <div key={cat} className="bg-neutral-900/40 border border-neutral-800 rounded-2xl p-5">
-                    <h3 className="font-bold text-white text-sm border-b border-neutral-800 pb-2 mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <span>{cat}</span>
-                      <span className="text-xs text-neutral-500">{catSkills.length} skills</span>
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {catSkills.map((s) => (
-                        <span
-                          key={s.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-950 border border-neutral-800 px-3 py-1.5 text-xs text-neutral-200"
-                        >
-                          {s.name}
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteSkill(s.id)}
-                            aria-label={`Remove skill ${s.name}`}
-                            className="text-neutral-500 hover:text-red-400 transition-colors ml-1 cursor-pointer"
-                            title="Remove skill"
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* 5. CERTIFICATES TAB */}
-        {activeTab === 'certificates' && (
-          <div className="space-y-8">
-            <form
-              onSubmit={handleAddCert}
-              className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-4"
-            >
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Plus className="h-4 w-4 text-emerald-400" />
-                Add Certificate
-              </h3>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="new-cert-title" className="block text-xs font-semibold text-neutral-300">
-                    Certificate Title *
-                  </label>
-                  <input
-                    id="new-cert-title"
-                    type="text"
-                    required
-                    placeholder="e.g. Oracle Cloud Infrastructure Certified Data Science Professional"
-                    value={newCert.title}
-                    onChange={(e) => setNewCert({ ...newCert, title: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="new-cert-provider" className="block text-xs font-semibold text-neutral-300">
-                    Issuing Organization / Provider *
-                  </label>
-                  <input
-                    id="new-cert-provider"
-                    type="text"
-                    required
-                    placeholder="Oracle University / IBM SkillsBuild"
-                    value={newCert.provider}
-                    onChange={(e) => setNewCert({ ...newCert, provider: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="new-cert-credential-id" className="block text-xs font-semibold text-neutral-300">
-                    Credential ID (optional)
-                  </label>
-                  <input
-                    id="new-cert-credential-id"
-                    type="text"
-                    placeholder="e.g. OCI-DS-2025"
-                    value={newCert.credential_id}
-                    onChange={(e) => setNewCert({ ...newCert, credential_id: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="new-cert-issue-date" className="block text-xs font-semibold text-neutral-300">
-                    Issue Year / Date
-                  </label>
-                  <input
-                    id="new-cert-issue-date"
-                    type="text"
-                    placeholder="2025"
-                    value={newCert.issue_date}
-                    onChange={(e) => setNewCert({ ...newCert, issue_date: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label htmlFor="new-cert-url" className="block text-xs font-semibold text-neutral-300">
-                    Certificate Verification URL (optional)
-                  </label>
-                  <input
-                    id="new-cert-url"
-                    type="url"
-                    placeholder="https://..."
-                    value={newCert.url}
-                    onChange={(e) => setNewCert({ ...newCert, url: e.target.value })}
-                    className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={saving || !newCert.title.trim() || !newCert.provider.trim()}
-                className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2 text-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Certificate
-              </button>
-            </form>
-
-            {/* Edit Certificate Form */}
-            {editingCert && (
-              <form
-                onSubmit={handleUpdateCert}
-                className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-6 backdrop-blur-md space-y-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-bold text-white flex items-center gap-2 min-w-0">
-                    <Pencil className="h-4 w-4 text-emerald-400 shrink-0" />
-                    <span className="truncate">Edit Certificate #{editingCert.id}</span>
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setEditingCert(null)}
-                    aria-label="Close edit certificate form"
-                    className="text-neutral-400 hover:text-white p-1 shrink-0 cursor-pointer"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="edit-cert-title" className="block text-xs font-semibold text-neutral-300">
-                      Certificate Title *
-                    </label>
-                    <input
-                      id="edit-cert-title"
-                      type="text"
-                      required
-                      value={editingCert.title}
-                      onChange={(e) => setEditingCert({ ...editingCert, title: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-cert-provider" className="block text-xs font-semibold text-neutral-300">
-                      Issuing Organization / Provider *
-                    </label>
-                    <input
-                      id="edit-cert-provider"
-                      type="text"
-                      required
-                      value={editingCert.provider}
-                      onChange={(e) => setEditingCert({ ...editingCert, provider: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-cert-credential-id" className="block text-xs font-semibold text-neutral-300">
-                      Credential ID (optional)
-                    </label>
-                    <input
-                      id="edit-cert-credential-id"
-                      type="text"
-                      value={editingCert.credential_id}
-                      onChange={(e) => setEditingCert({ ...editingCert, credential_id: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-cert-issue-date" className="block text-xs font-semibold text-neutral-300">
-                      Issue Year / Date
-                    </label>
-                    <input
-                      id="edit-cert-issue-date"
-                      type="text"
-                      value={editingCert.issue_date}
-                      onChange={(e) => setEditingCert({ ...editingCert, issue_date: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label htmlFor="edit-cert-url" className="block text-xs font-semibold text-neutral-300">
-                      Certificate Verification URL (optional)
-                    </label>
-                    <input
-                      id="edit-cert-url"
-                      type="url"
-                      value={editingCert.url}
-                      onChange={(e) => setEditingCert({ ...editingCert, url: e.target.value })}
-                      className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="submit"
-                    disabled={saving || !editingCert.title.trim() || !editingCert.provider.trim()}
-                    className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2 text-xs transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                    Save Changes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingCert(null)}
-                    className="rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs text-neutral-300 hover:text-white transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            )}
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {certificates.map((cert) => (
-                <div
-                  key={cert.id}
-                  className="rounded-xl border border-neutral-800 bg-neutral-900/40 p-4 flex flex-col justify-between min-w-0"
-                >
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider break-words">
-                      {cert.provider}
-                    </span>
-                    <h4 className="font-bold text-white text-xs mt-1 leading-snug break-words">{cert.title}</h4>
-                    {cert.credential_id && (
-                      <p className="text-[10px] text-neutral-500 mt-1 break-all">ID: {cert.credential_id}</p>
-                    )}
-                  </div>
-                  <div className="mt-3 pt-2 border-t border-neutral-800 flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-neutral-400">{cert.issue_date}</span>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEditingCert({
-                            id: cert.id,
-                            credential_id: cert.credential_id || '',
-                            title: cert.title,
-                            provider: cert.provider,
-                            issue_date: cert.issue_date || '',
-                            url: cert.url || '',
-                          })
-                        }
-                        aria-label={`Edit certificate ${cert.title}`}
-                        className="text-neutral-500 hover:text-emerald-400 transition-colors p-1 cursor-pointer"
-                        title="Edit Certificate"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteCert(cert.id)}
-                        aria-label={`Delete certificate ${cert.title}`}
-                        className="text-neutral-500 hover:text-red-400 p-1 cursor-pointer"
-                        title="Delete Certificate"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* 6. MESSAGES / INBOX TAB */}
-        {activeTab === 'messages' && (
-          <div className="space-y-4">
-            <div className="bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Mail className="h-5 w-5 text-emerald-400" />
-                Contact Inbox ({messages.length})
-              </h2>
-              <p className="text-xs text-neutral-400 mt-1">
-                Messages received from the portfolio contact form (stored in Neon Postgres guestbook_messages).
-              </p>
-            </div>
-
-            {messages.length === 0 ? (
-              <div className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-8 text-center">
-                <p className="text-sm font-medium text-neutral-300">No contact messages yet.</p>
-                <p className="text-xs text-neutral-500 mt-1">
-                  Submissions sent through the public contact form will appear here.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {messages.map((msg) => {
-                  const formattedDate = msg.created_at
-                    ? new Date(msg.created_at).toLocaleString('en-US', {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })
-                    : 'Unknown date';
-                  return (
-                    <div
-                      key={msg.id}
-                      className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-5 flex flex-wrap items-start justify-between gap-3"
-                    >
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-bold text-white text-sm break-words">{msg.name}</h3>
-                          {msg.email && (
-                            <a
-                              href={`mailto:${msg.email}`}
-                              className="text-xs text-emerald-400 hover:text-emerald-300 underline-offset-2 hover:underline break-all"
-                            >
-                              {msg.email}
-                            </a>
-                          )}
-                          <span className="text-[11px] text-neutral-500">{formattedDate}</span>
+                <div className="space-y-3">
+                  {experience.map((exp) => (
+                    <div key={exp.id} className={`${ADMIN_CARD_CLASS} p-5 flex items-start justify-between gap-3`}>
+                      <div className="min-w-0 space-y-2">
+                        <div>
+                          <h3 className="text-sm font-semibold text-zinc-100">{exp.role}</h3>
+                          <p className="text-xs text-emerald-400 mt-0.5">
+                            {exp.company} · <span className="text-zinc-400">{exp.period}</span>
+                          </p>
                         </div>
-                        <p className="text-xs text-neutral-200 whitespace-pre-wrap break-words leading-relaxed">
-                          {msg.message}
-                        </p>
+                        {exp.description && exp.description.length > 0 && (
+                          <ul className="space-y-1 text-xs text-zinc-400">
+                            {exp.description.map((line, i) => (
+                              <li key={i}>- {line}</li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
+
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
-                          onClick={() => handleDeleteMessage(msg.id)}
-                          aria-label={`Delete message from ${msg.name}`}
-                          className="text-neutral-500 hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-red-500/10 cursor-pointer"
-                          title="Delete Message"
+                          onClick={() => {
+                            setShowAddExp(false);
+                            setEditingExp({
+                              id: exp.id,
+                              intern_id: exp.intern_id,
+                              role: exp.role,
+                              company: exp.company,
+                              period: exp.period,
+                              location: exp.location || '',
+                              description: Array.isArray(exp.description) ? exp.description.join('\n') : '',
+                            });
+                          }}
+                          aria-label={`Edit experience ${exp.role} at ${exp.company}`}
+                          className="text-zinc-500 hover:text-emerald-400 p-1.5 rounded-md hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                          title="Edit Experience"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Pencil className="h-3.5 w-3.5" />
                         </button>
+                        <InlineDeleteButton
+                          label={`Delete experience ${exp.role} at ${exp.company}`}
+                          onConfirm={() => handleDeleteExp(exp.id)}
+                        />
                       </div>
                     </div>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
             )}
-          </div>
-        )}
 
-        {/* 7. SETTINGS TAB */}
-        {activeTab === 'settings' && (
-          <div className="max-w-md bg-neutral-900/50 border border-neutral-800 rounded-2xl p-6 backdrop-blur-md space-y-4">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Lock className="h-4 w-4 text-emerald-400" />
-              Update Admin Password
-            </h3>
-            <p className="text-xs text-neutral-400">
-              Change the password required to access this admin panel. Updating your password invalidates all active
-              sessions and requires signing in again.
-            </p>
+            {/* 4. SKILLS */}
+            {activeTab === 'skills' && (
+              <div className="space-y-5">
+                <div>
+                  <h1 className="text-lg font-semibold text-zinc-100">Skills ({skills.length})</h1>
+                  <p className="text-xs text-zinc-400">Add or remove skills displayed in the orbital viewer.</p>
+                </div>
 
-            <form onSubmit={handleChangePassword} className="space-y-4 pt-2">
-              <div>
-                <label htmlFor="admin-current-password" className="block text-xs font-semibold text-neutral-300">
-                  Current Password
-                </label>
-                <input
-                  id="admin-current-password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  placeholder="Enter current password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
+                <form
+                  onSubmit={handleAddSkill}
+                  className={`${ADMIN_CARD_CLASS} p-4 flex flex-wrap items-end gap-3`}
+                >
+                  <div className="flex-1 min-w-[180px]">
+                    <label htmlFor="new-skill-name" className={ADMIN_LABEL_CLASS}>
+                      Skill Name *
+                    </label>
+                    <input
+                      id="new-skill-name"
+                      type="text"
+                      required
+                      placeholder="e.g. PyTorch, Next.js, Docker"
+                      value={newSkill.name}
+                      onChange={(e) => setNewSkill({ ...newSkill, name: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div className="min-w-[190px]">
+                    <label htmlFor="new-skill-category" className={ADMIN_LABEL_CLASS}>
+                      Category
+                    </label>
+                    <select
+                      id="new-skill-category"
+                      value={newSkill.category}
+                      onChange={(e) => setNewSkill({ ...newSkill, category: e.target.value })}
+                      className={ADMIN_INPUT_CLASS}
+                    >
+                      {SKILL_CATEGORIES.map((c) => (
+                        <option key={c} value={c} className="bg-zinc-900">
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={saving || !newSkill.name.trim()}
+                    className={`${ADMIN_PRIMARY_BTN_CLASS} h-[38px]`}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add</span>
+                  </button>
+                </form>
+
+                <div className="relative max-w-xs">
+                  <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={skillFilter}
+                    onChange={(e) => setSkillFilter(e.target.value)}
+                    placeholder="Filter skills..."
+                    aria-label="Filter skills"
+                    className="w-full rounded-md border border-[#242936] bg-[#0f1117] pl-8 pr-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500/70 focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-4">
+                  {Array.from(
+                    new Set([...SKILL_CATEGORIES, ...filteredSkills.map((s) => s.category).filter(Boolean)])
+                  ).map((cat) => {
+                    const catSkills = filteredSkills.filter((s) => s.category === cat);
+                    if (catSkills.length === 0) return null;
+                    return (
+                      <div key={cat} className={`${ADMIN_CARD_CLASS} p-4 space-y-3`}>
+                        <div className="flex items-center justify-between text-xs border-b border-[#1a1e28] pb-2">
+                          <span className="font-medium text-zinc-200">{cat}</span>
+                          <span className="font-mono text-zinc-500">{catSkills.length}</span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {catSkills.map((s) => (
+                            <span
+                              key={s.id}
+                              className="inline-flex items-center gap-1.5 rounded-md border border-[#242936] bg-[#0b0c10] px-2.5 py-1 text-xs text-zinc-200"
+                            >
+                              <span>{s.name}</span>
+                              <InlineDeleteButton
+                                compact
+                                label={`Remove skill ${s.name}`}
+                                onConfirm={() => handleDeleteSkill(s.id)}
+                              />
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
+            )}
 
-              <div>
-                <label htmlFor="admin-new-password" className="block text-xs font-semibold text-neutral-300">
-                  New Password (min 8 chars)
-                </label>
-                <input
-                  id="admin-new-password"
-                  type="password"
-                  required
-                  minLength={8}
-                  autoComplete="new-password"
-                  placeholder="Enter new secure password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
+            {/* 5. CERTIFICATES */}
+            {activeTab === 'certificates' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="text-lg font-semibold text-zinc-100">
+                      Certifications ({certificates.length})
+                    </h1>
+                    <p className="text-xs text-zinc-400">Manage completed certifications and credential links.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCert(null);
+                      setShowAddCert((prev) => !prev);
+                    }}
+                    className={ADMIN_PRIMARY_BTN_CLASS}
+                  >
+                    {showAddCert ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                    <span>{showAddCert ? 'Close Form' : 'Add Certificate'}</span>
+                  </button>
+                </div>
+
+                {(showAddCert || editingCert) && (
+                  <form
+                    onSubmit={editingCert ? handleUpdateCert : handleAddCert}
+                    className={`${ADMIN_CARD_CLASS} border-emerald-500/35 p-6 space-y-4`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-sm font-semibold text-zinc-100">
+                        {editingCert ? `Edit Certificate #${editingCert.id}` : 'New Certificate'}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAddCert(false);
+                          setEditingCert(null);
+                        }}
+                        aria-label="Close form"
+                        className="text-zinc-500 hover:text-zinc-200 p-1 cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="cert-title" className={ADMIN_LABEL_CLASS}>
+                          Title *
+                        </label>
+                        <input
+                          id="cert-title"
+                          type="text"
+                          required
+                          value={editingCert ? editingCert.title : newCert.title}
+                          onChange={(e) =>
+                            editingCert
+                              ? setEditingCert({ ...editingCert, title: e.target.value })
+                              : setNewCert({ ...newCert, title: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="cert-provider" className={ADMIN_LABEL_CLASS}>
+                          Provider *
+                        </label>
+                        <input
+                          id="cert-provider"
+                          type="text"
+                          required
+                          value={editingCert ? editingCert.provider : newCert.provider}
+                          onChange={(e) =>
+                            editingCert
+                              ? setEditingCert({ ...editingCert, provider: e.target.value })
+                              : setNewCert({ ...newCert, provider: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="cert-id" className={ADMIN_LABEL_CLASS}>
+                          Credential ID (optional)
+                        </label>
+                        <input
+                          id="cert-id"
+                          type="text"
+                          value={editingCert ? editingCert.credential_id : newCert.credential_id}
+                          onChange={(e) =>
+                            editingCert
+                              ? setEditingCert({ ...editingCert, credential_id: e.target.value })
+                              : setNewCert({ ...newCert, credential_id: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="cert-date" className={ADMIN_LABEL_CLASS}>
+                          Year / Issue Date
+                        </label>
+                        <input
+                          id="cert-date"
+                          type="text"
+                          value={editingCert ? editingCert.issue_date : newCert.issue_date}
+                          onChange={(e) =>
+                            editingCert
+                              ? setEditingCert({ ...editingCert, issue_date: e.target.value })
+                              : setNewCert({ ...newCert, issue_date: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label htmlFor="cert-url" className={ADMIN_LABEL_CLASS}>
+                          Verification URL (optional)
+                        </label>
+                        <input
+                          id="cert-url"
+                          type="url"
+                          value={editingCert ? editingCert.url : newCert.url}
+                          onChange={(e) =>
+                            editingCert
+                              ? setEditingCert({ ...editingCert, url: e.target.value })
+                              : setNewCert({ ...newCert, url: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2">
+                      <button type="submit" disabled={saving} className={ADMIN_PRIMARY_BTN_CLASS}>
+                        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                        <span>{editingCert ? 'Save Changes' : 'Create Certificate'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAddCert(false);
+                          setEditingCert(null);
+                        }}
+                        className={ADMIN_SECONDARY_BTN_CLASS}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className={`${ADMIN_CARD_CLASS} divide-y divide-[#1a1e28]`}>
+                  {certificates.map((cert) => (
+                    <div
+                      key={cert.id}
+                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-medium text-zinc-100">{cert.title}</h3>
+                        <p className="text-xs text-zinc-400 mt-0.5">
+                          {cert.provider} · <span className="font-mono">{cert.issue_date}</span>
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowAddCert(false);
+                            setEditingCert({
+                              id: cert.id,
+                              credential_id: cert.credential_id || '',
+                              title: cert.title,
+                              provider: cert.provider,
+                              issue_date: cert.issue_date || '',
+                              url: cert.url || '',
+                            });
+                          }}
+                          aria-label={`Edit certificate ${cert.title}`}
+                          className="text-zinc-500 hover:text-emerald-400 p-1.5 rounded-md hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                          title="Edit Certificate"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <InlineDeleteButton
+                          label={`Delete certificate ${cert.title}`}
+                          onConfirm={() => handleDeleteCert(cert.id)}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
+            )}
 
-              <button
-                type="submit"
-                disabled={saving || !currentPassword || newPassword.length < 8}
-                className="flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-4 py-2.5 text-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                Update Password
-              </button>
-            </form>
-          </div>
-        )}
+            {/* 6. INBOX */}
+            {activeTab === 'messages' && (
+              <div className="space-y-4">
+                <div>
+                  <h1 className="text-lg font-semibold text-zinc-100">Inbox ({messages.length})</h1>
+                  <p className="text-xs text-zinc-400">Messages submitted via the portfolio contact form.</p>
+                </div>
+
+                {messages.length === 0 ? (
+                  <div className={`${ADMIN_CARD_CLASS} p-8 text-center text-xs text-zinc-500`}>
+                    No contact messages yet.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {messages.map((msg) => {
+                      const formattedDate = msg.created_at
+                        ? new Date(msg.created_at).toLocaleString('en-US', {
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          })
+                        : 'Unknown date';
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`${ADMIN_CARD_CLASS} p-5 flex items-start justify-between gap-3`}
+                        >
+                          <div className="min-w-0 flex-1 space-y-2">
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span className="font-semibold text-zinc-100">{msg.name}</span>
+                              {msg.email && (
+                                <a
+                                  href={`mailto:${msg.email}`}
+                                  className="text-emerald-400 hover:text-emerald-300 underline decoration-emerald-500/40 underline-offset-4 break-all"
+                                >
+                                  {msg.email}
+                                </a>
+                              )}
+                              <span className="text-zinc-500 font-mono text-[11px]">{formattedDate}</span>
+                            </div>
+                            <p className="text-sm text-zinc-300 whitespace-pre-wrap break-words leading-relaxed">
+                              {msg.message}
+                            </p>
+                          </div>
+
+                          <InlineDeleteButton
+                            label={`Delete message from ${msg.name}`}
+                            onConfirm={() => handleDeleteMessage(msg.id)}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 7. SECURITY */}
+            {activeTab === 'settings' && (
+              <div className={`${ADMIN_CARD_CLASS} max-w-md p-6 space-y-4`}>
+                <div>
+                  <h1 className="text-lg font-semibold text-zinc-100">Security &amp; Password</h1>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    Updating your password revokes all active sessions and requires signing back in.
+                  </p>
+                </div>
+
+                <form onSubmit={handleChangePassword} className="space-y-4">
+                  <div>
+                    <label htmlFor="admin-current-password" className={ADMIN_LABEL_CLASS}>
+                      Current Password
+                    </label>
+                    <input
+                      id="admin-current-password"
+                      type={showPasswords ? 'text' : 'password'}
+                      required
+                      autoComplete="current-password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="admin-new-password" className={ADMIN_LABEL_CLASS}>
+                      New Password (min 8 chars)
+                    </label>
+                    <input
+                      id="admin-new-password"
+                      type={showPasswords ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowPasswords((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                    >
+                      {showPasswords ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                      <span>{showPasswords ? 'Hide passwords' : 'Show passwords'}</span>
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={saving || !currentPassword || newPassword.length < 8}
+                      className={ADMIN_PRIMARY_BTN_CLASS}
+                    >
+                      {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                      <span>Update Password</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </main>
+        </div>
       </div>
     </div>
   );

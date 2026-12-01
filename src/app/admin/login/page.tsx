@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Shield, Lock, Mail, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
+import { Shield, Lock, Mail, ArrowRight, Loader2, AlertCircle, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();
@@ -39,100 +40,111 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0c10] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 text-zinc-100 selection:bg-emerald-500/20 selection:text-emerald-200">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#111319] text-emerald-400 border border-[#1e222d]">
-            <Shield className="h-6 w-6" />
+    <div className="min-h-screen bg-[#0b0c10] flex flex-col justify-center py-12 px-5 text-zinc-100 selection:bg-emerald-500/20 selection:text-emerald-100">
+      <div className="mx-auto w-full max-w-sm space-y-6">
+        <div className="space-y-2">
+          <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#1e222d] bg-[#0f1117] text-emerald-400">
+            <Shield className="h-5 w-5" />
           </div>
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-50">
+            Admin Sign In
+          </h1>
+          <p className="text-sm text-zinc-400">
+            Sign in to manage portfolio content and inbox messages.
+          </p>
         </div>
-        <h1 className="mt-5 text-center text-2xl font-semibold tracking-tight text-white">
-          Saran R · Admin Portal
-        </h1>
-        <p className="mt-2 text-center text-xs text-zinc-400">
-          Authorized administrator access for managing portfolio content.
-        </p>
-      </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-[#0f1117] py-8 px-6 border border-[#1e222d] rounded-xl sm:px-8">
-          <form className="space-y-5" onSubmit={handleLogin}>
-            {error && (
-              <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300 flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="admin-email" className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
-                Admin Email
-              </label>
-              <div className="mt-2 relative rounded-xl shadow-sm">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
-                  <Mail className="h-4 w-4" />
-                </div>
-                <input
-                  id="admin-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full pl-10 pr-3.5 py-2.5 bg-[#090a0f] border border-[#222838] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors"
-                  placeholder="Enter administrator email"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="admin-password" className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
-                Password
-              </label>
-              <div className="mt-2 relative rounded-xl shadow-sm">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
-                  <Lock className="h-4 w-4" />
-                </div>
-                <input
-                  id="admin-password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-10 pr-3.5 py-2.5 bg-[#090a0f] border border-[#222838] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors"
-                  placeholder="Enter administrator password"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-sm text-xs font-bold text-black bg-emerald-400 hover:bg-emerald-300 focus:outline-none transition-all cursor-pointer disabled:opacity-50"
+        <form
+          onSubmit={handleLogin}
+          className="rounded-lg border border-[#1e222d] bg-[#0f1117] p-6 space-y-4"
+        >
+          {error && (
+            <div
+              role="alert"
+              className="rounded-md border border-rose-500/35 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-200 flex items-center gap-2"
             >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Verifying Credentials...
-                </>
-              ) : (
-                <>
-                  Authenticate &amp; Enter
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-          </form>
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+              <span>{error}</span>
+            </div>
+          )}
 
-          <div className="mt-6 border-t border-[#1b1f2b] pt-4 text-center">
-            <Link
-              href="/"
-              className="text-xs text-zinc-400 hover:text-emerald-400 transition-colors"
-            >
-              ← Back to Portfolio
-            </Link>
+          <div>
+            <label htmlFor="admin-email" className="block text-xs font-medium text-zinc-300">
+              Email
+            </label>
+            <div className="mt-1.5 relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
+                <Mail className="h-4 w-4" />
+              </div>
+              <input
+                id="admin-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="block w-full pl-9 pr-3 py-2 bg-[#0b0c10] border border-[#242936] rounded-md text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/70 transition-colors"
+                placeholder="you@domain.com"
+              />
+            </div>
           </div>
+
+          <div>
+            <label htmlFor="admin-password" className="block text-xs font-medium text-zinc-300">
+              Password
+            </label>
+            <div className="mt-1.5 relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
+                <Lock className="h-4 w-4" />
+              </div>
+              <input
+                id="admin-password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="block w-full pl-9 pr-9 py-2 bg-[#0b0c10] border border-[#242936] rounded-md text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/70 transition-colors"
+                placeholder="Enter password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-500 hover:text-zinc-200 cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full inline-flex justify-center items-center gap-2 py-2.5 px-4 rounded-md text-xs font-medium text-zinc-950 bg-zinc-100 hover:bg-white transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Signing in...</span>
+              </>
+            ) : (
+              <>
+                <span>Sign In</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </>
+            )}
+          </button>
+        </form>
+
+        <div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-100 transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Portfolio</span>
+          </Link>
         </div>
       </div>
     </div>
