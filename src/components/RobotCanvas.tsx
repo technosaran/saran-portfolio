@@ -24,275 +24,346 @@ export default function RobotCanvas() {
       return;
     }
 
-    const width = container.clientWidth || 420;
-    const height = container.clientHeight || 360;
+    const width = container.clientWidth || 440;
+    const height = container.clientHeight || 380;
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.2;
 
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
 
-    // Rich multi-tone studio lighting for colorful metallic & clearcoat reflections
-    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 1.2);
+    // Three-point + colorful neon accent studio lighting
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x0f172a, 1.25);
     hemiLight.position.set(0, 8, 0);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(4, 6, 5);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
+    keyLight.position.set(3.5, 6, 5.5);
     scene.add(keyLight);
 
-    const cyanRim = new THREE.PointLight(0x22d3ee, 4.5, 14);
-    cyanRim.position.set(-3.2, 2.4, 2.2);
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 1.0);
+    fillLight.position.set(-4, 2, 4);
+    scene.add(fillLight);
+
+    const cyanRim = new THREE.PointLight(0x22d3ee, 5.0, 14);
+    cyanRim.position.set(-3.0, 2.5, 2.0);
     scene.add(cyanRim);
 
-    const magentaRim = new THREE.PointLight(0xe879f9, 3.8, 14);
-    magentaRim.position.set(3.2, 1.2, -2.5);
+    const magentaRim = new THREE.PointLight(0xe879f9, 4.2, 14);
+    magentaRim.position.set(3.0, 1.6, -2.2);
     scene.add(magentaRim);
 
-    const emeraldUnder = new THREE.PointLight(0x10b981, 3.2, 10);
-    emeraldUnder.position.set(0, -1.8, 1.5);
+    const emeraldUnder = new THREE.PointLight(0x10b981, 3.8, 10);
+    emeraldUnder.position.set(0, -1.7, 1.4);
     scene.add(emeraldUnder);
 
-    // Materials
+    // Rich PBR Materials
     const pearlArmor = new THREE.MeshPhysicalMaterial({
-      color: 0xf1f5f9,
-      metalness: 0.18,
-      roughness: 0.18,
+      color: 0xf8fafc,
+      metalness: 0.16,
+      roughness: 0.15,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.12,
+      clearcoatRoughness: 0.08,
+    });
+
+    const satinSlate = new THREE.MeshPhysicalMaterial({
+      color: 0x334155,
+      metalness: 0.55,
+      roughness: 0.3,
+      clearcoat: 0.5,
     });
 
     const cobaltTrim = new THREE.MeshPhysicalMaterial({
       color: 0x3b82f6,
       metalness: 0.55,
-      roughness: 0.22,
+      roughness: 0.2,
       clearcoat: 0.9,
     });
 
     const violetAccent = new THREE.MeshPhysicalMaterial({
       color: 0x8b5cf6,
-      metalness: 0.45,
-      roughness: 0.25,
-      clearcoat: 0.85,
+      metalness: 0.48,
+      roughness: 0.22,
+      clearcoat: 0.88,
     });
 
     const amberAccent = new THREE.MeshPhysicalMaterial({
       color: 0xf59e0b,
-      metalness: 0.5,
-      roughness: 0.25,
-      clearcoat: 0.8,
+      metalness: 0.52,
+      roughness: 0.22,
+      clearcoat: 0.85,
     });
 
     const darkChassis = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      metalness: 0.65,
-      roughness: 0.3,
+      color: 0x111827,
+      metalness: 0.72,
+      roughness: 0.28,
     });
 
     const visorGlass = new THREE.MeshPhysicalMaterial({
-      color: 0x070b16,
+      color: 0x050814,
       metalness: 0.15,
-      roughness: 0.06,
+      roughness: 0.04,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
+      clearcoatRoughness: 0.02,
     });
 
     const cyanGlow = new THREE.MeshStandardMaterial({
-      color: 0x22d3ee,
+      color: 0x67e8f9,
       emissive: 0x06b6d4,
-      emissiveIntensity: 2.2,
-      roughness: 0.2,
+      emissiveIntensity: 2.3,
+      roughness: 0.18,
+    });
+
+    const whiteSparkle = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
     });
 
     const emeraldGlow = new THREE.MeshStandardMaterial({
       color: 0x34d399,
       emissive: 0x10b981,
-      emissiveIntensity: 2.0,
+      emissiveIntensity: 2.1,
       roughness: 0.2,
     });
 
     const pinkGlow = new THREE.MeshStandardMaterial({
       color: 0xf472b6,
       emissive: 0xec4899,
-      emissiveIntensity: 1.8,
+      emissiveIntensity: 1.9,
       roughness: 0.25,
     });
 
-    // Root Robot Assembly
+    const thrusterMat = new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.65,
+    });
+
+    const floorGlowMat = new THREE.MeshBasicMaterial({
+      color: 0x10b981,
+      transparent: true,
+      opacity: 0.18,
+    });
+
+    // Root Assembly
     const robotRoot = new THREE.Group();
     const bodyGroup = new THREE.Group();
     robotRoot.add(bodyGroup);
 
-    // 1. HEAD GROUP
+    // 1. SCULPTED HEAD
     const headGroup = new THREE.Group();
-    headGroup.position.set(0, 1.08, 0);
+    headGroup.position.set(0, 1.06, 0);
     bodyGroup.add(headGroup);
 
-    // Outer sculpted helmet
-    const headShell = new THREE.Mesh(new THREE.SphereGeometry(0.68, 48, 48), pearlArmor);
-    headShell.scale.set(1.16, 0.94, 0.98);
+    // Pearl outer helmet
+    const headShell = new THREE.Mesh(new THREE.SphereGeometry(0.66, 48, 48), pearlArmor);
+    headShell.scale.set(1.18, 0.94, 0.96);
     headGroup.add(headShell);
 
-    // Top colorful crest stripe
-    const crest = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.06, 0.42, 16, 24),
-      cobaltTrim
-    );
-    crest.rotation.x = Math.PI / 2;
-    crest.position.set(0, 0.61, -0.02);
-    headGroup.add(crest);
+    // Cobalt top brow & dorsal fin
+    const browTrim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.032, 16, 48, Math.PI), cobaltTrim);
+    browTrim.position.set(0, 0.14, 0.42);
+    browTrim.rotation.x = -0.35;
+    browTrim.scale.set(1.06, 0.85, 1);
+    headGroup.add(browTrim);
 
-    // Curved dark visor screen
-    const visor = new THREE.Mesh(new THREE.SphereGeometry(0.63, 48, 36), visorGlass);
-    visor.scale.set(1.1, 0.78, 0.88);
-    visor.position.set(0, -0.02, 0.16);
+    const dorsalFin = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.36, 16, 24), violetAccent);
+    dorsalFin.rotation.x = Math.PI / 2;
+    dorsalFin.position.set(0, 0.61, -0.04);
+    headGroup.add(dorsalFin);
+
+    // Recessed glossy OLED visor screen
+    const visor = new THREE.Mesh(new THREE.SphereGeometry(0.61, 48, 40), visorGlass);
+    visor.scale.set(1.1, 0.77, 0.88);
+    visor.position.set(0, -0.02, 0.17);
     headGroup.add(visor);
 
-    // Subtle visor bezel ring
-    const visorRim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.022, 16, 64), cyanGlow);
-    visorRim.scale.set(1.12, 0.8, 1);
-    visorRim.position.set(0, -0.02, 0.48);
+    // Slim glowing cyan bezel around visor
+    const visorRim = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.018, 16, 64), cyanGlow);
+    visorRim.scale.set(1.11, 0.78, 1);
+    visorRim.position.set(0, -0.02, 0.47);
     headGroup.add(visorRim);
 
-    // Expressive glowing eyes
+    // Expressive eyes with white highlight pupils
     const eyesGroup = new THREE.Group();
-    eyesGroup.position.set(0, 0.02, 0.69);
+    eyesGroup.position.set(0, 0.04, 0.69);
     headGroup.add(eyesGroup);
 
-    const eyeGeo = new THREE.CapsuleGeometry(0.068, 0.085, 16, 24);
-    const leftEye = new THREE.Mesh(eyeGeo, cyanGlow);
-    leftEye.position.set(-0.22, 0, 0);
-    const rightEye = new THREE.Mesh(eyeGeo, cyanGlow);
-    rightEye.position.set(0.22, 0, 0);
+    const makeEye = (x: number) => {
+      const eyeHolder = new THREE.Group();
+      eyeHolder.position.set(x, 0, 0);
+
+      const iris = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.08, 16, 24), cyanGlow);
+      eyeHolder.add(iris);
+
+      const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 16), whiteSparkle);
+      catchlight.position.set(0.022, 0.042, 0.056);
+      eyeHolder.add(catchlight);
+
+      return eyeHolder;
+    };
+
+    const leftEye = makeEye(-0.21);
+    const rightEye = makeEye(0.21);
     eyesGroup.add(leftEye, rightEye);
 
-    // Cheerful pink cheek LEDs
-    const cheekGeo = new THREE.SphereGeometry(0.036, 16, 16);
-    const leftCheek = new THREE.Mesh(cheekGeo, pinkGlow);
-    leftCheek.scale.set(1.2, 0.7, 0.5);
-    leftCheek.position.set(-0.42, -0.14, 0.56);
-    const rightCheek = new THREE.Mesh(cheekGeo, pinkGlow);
-    rightCheek.scale.set(1.2, 0.7, 0.5);
-    rightCheek.position.set(0.42, -0.14, 0.56);
-    headGroup.add(leftCheek, rightCheek);
+    // Subtle friendly LED smile arc
+    const smileMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.09, 0.014, 12, 32, Math.PI),
+      emeraldGlow
+    );
+    smileMesh.position.set(0, -0.1, 0.67);
+    smileMesh.rotation.z = Math.PI;
+    headGroup.add(smileMesh);
 
-    // Colorful Side Ear-Pods + Antennas
-    const earGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.14, 32);
-    const earRingGeo = new THREE.TorusGeometry(0.21, 0.028, 16, 40);
-
+    // Soft pink cheek glow dots
     [-1, 1].forEach((side) => {
-      const earPod = new THREE.Mesh(earGeo, violetAccent);
-      earPod.rotation.z = Math.PI / 2;
-      earPod.position.set(side * 0.78, 0.0, 0);
-      headGroup.add(earPod);
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 16), pinkGlow);
+      cheek.scale.set(1.25, 0.65, 0.45);
+      cheek.position.set(side * 0.4, -0.12, 0.56);
+      headGroup.add(cheek);
+    });
 
-      const earRing = new THREE.Mesh(earRingGeo, emeraldGlow);
+    // Side audio headphones + glowing dual antennas
+    [-1, 1].forEach((side) => {
+      const earBase = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.14, 32), darkChassis);
+      earBase.rotation.z = Math.PI / 2;
+      earBase.position.set(side * 0.76, 0.0, 0);
+      headGroup.add(earBase);
+
+      const earCap = new THREE.Mesh(new THREE.SphereGeometry(0.17, 28, 28), violetAccent);
+      earCap.scale.set(0.55, 1, 1);
+      earCap.position.set(side * 0.82, 0.0, 0);
+      headGroup.add(earCap);
+
+      const earRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 16, 40), emeraldGlow);
       earRing.rotation.y = Math.PI / 2;
-      earRing.position.set(side * 0.85, 0.0, 0);
+      earRing.position.set(side * 0.83, 0.0, 0);
       headGroup.add(earRing);
 
-      const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.024, 0.03, 0.34, 16),
-        darkChassis
-      );
-      stem.position.set(side * 0.44, 0.72, -0.04);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.3, 16), satinSlate);
+      stem.position.set(side * 0.43, 0.71, -0.04);
       stem.rotation.z = -side * 0.24;
       headGroup.add(stem);
 
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.065, 24, 24), side < 0 ? cyanGlow : amberAccent);
-      tip.position.set(side * 0.5, 0.89, -0.04);
+      const tip = new THREE.Mesh(
+        new THREE.SphereGeometry(0.058, 24, 24),
+        side < 0 ? cyanGlow : amberAccent
+      );
+      tip.position.set(side * 0.49, 0.86, -0.04);
       headGroup.add(tip);
     });
 
-    // 2. NECK
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.22, 28), darkChassis);
+    // 2. ARTICULATED COLLAR & NECK
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.2, 28), darkChassis);
     neck.position.set(0, 0.45, 0);
     bodyGroup.add(neck);
 
-    // 3. TORSO GROUP
+    const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.042, 16, 48), cobaltTrim);
+    collarRing.rotation.x = Math.PI / 2;
+    collarRing.scale.set(1.15, 0.92, 1);
+    collarRing.position.set(0, 0.34, 0);
+    bodyGroup.add(collarRing);
+
+    // 3. TORSO & BACKPACK JETPACK
     const torsoGroup = new THREE.Group();
     torsoGroup.position.set(0, -0.1, 0);
     bodyGroup.add(torsoGroup);
 
-    const torsoShell = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.44, 0.48, 24, 48),
-      pearlArmor
-    );
-    torsoShell.scale.set(1.06, 0.96, 0.88);
+    const torsoShell = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.46, 24, 48), pearlArmor);
+    torsoShell.scale.set(1.08, 0.96, 0.86);
     torsoGroup.add(torsoShell);
 
-    // Lower dark pelvis band
-    const lowerBand = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.39, 0.3, 0.26, 36),
-      darkChassis
-    );
-    lowerBand.scale.set(1.04, 1, 0.88);
-    lowerBand.position.set(0, -0.34, 0);
-    torsoGroup.add(lowerBand);
+    const waistBand = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.28, 0.26, 36), darkChassis);
+    waistBand.scale.set(1.06, 1, 0.86);
+    waistBand.position.set(0, -0.34, 0);
+    torsoGroup.add(waistBand);
 
-    // Colorful Chest Reactor Core
-    const chestHousing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.18, 0.035, 20, 48),
-      cobaltTrim
-    );
-    chestHousing.position.set(0, 0.08, 0.38);
+    const beltAccent = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.022, 14, 48), amberAccent);
+    beltAccent.rotation.x = Math.PI / 2;
+    beltAccent.scale.set(1.08, 0.9, 1);
+    beltAccent.position.set(0, -0.26, 0);
+    torsoGroup.add(beltAccent);
+
+    // Multi-ring Chest Core
+    const chestHousing = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.032, 20, 48), cobaltTrim);
+    chestHousing.position.set(0, 0.08, 0.36);
     torsoGroup.add(chestHousing);
 
-    const chestCore = new THREE.Mesh(new THREE.SphereGeometry(0.13, 32, 32), emeraldGlow);
-    chestCore.scale.set(1, 1, 0.5);
-    chestCore.position.set(0, 0.08, 0.39);
+    const chestCore = new THREE.Mesh(new THREE.SphereGeometry(0.125, 32, 32), emeraldGlow);
+    chestCore.scale.set(1, 1, 0.48);
+    chestCore.position.set(0, 0.08, 0.37);
     torsoGroup.add(chestCore);
 
-    const orbitalRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.24, 0.015, 16, 48),
-      amberAccent
-    );
-    orbitalRing.position.set(0, 0.08, 0.38);
+    const orbitalRing = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.015, 16, 48), cyanGlow);
+    orbitalRing.position.set(0, 0.08, 0.36);
     torsoGroup.add(orbitalRing);
 
-    // Compact colorful backpack booster
-    const backpack = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.22, 0.32, 16, 32),
-      violetAccent
-    );
-    backpack.position.set(0, 0.05, -0.36);
-    torsoGroup.add(backpack);
+    // Dual-nozzle Jetpack on Back
+    const jetpackBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.28, 16, 32), violetAccent);
+    jetpackBody.scale.set(1.15, 1, 0.72);
+    jetpackBody.position.set(0, 0.06, -0.35);
+    torsoGroup.add(jetpackBody);
 
-    // 4. FLOATING ARTICULATED ARMS
+    const flameCones: THREE.Mesh[] = [];
+    [-0.12, 0.12].forEach((offsetX) => {
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.1, 20), satinSlate);
+      nozzle.position.set(offsetX, -0.18, -0.36);
+      torsoGroup.add(nozzle);
+
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 16), thrusterMat);
+      flame.rotation.x = Math.PI;
+      flame.position.set(offsetX, -0.32, -0.36);
+      torsoGroup.add(flame);
+      flameCones.push(flame);
+    });
+
+    // 4. ARTICULATED ARMS WITH SHOULDER PAULDRONS & HANDS
     const createArm = (side: -1 | 1) => {
       const armPivot = new THREE.Group();
-      armPivot.position.set(side * 0.66, 0.2, 0);
+      armPivot.position.set(side * 0.56, 0.22, 0);
 
-      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 24), amberAccent);
-      armPivot.add(shoulder);
+      // Shoulder socket + colorful pauldron cap
+      const socket = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), darkChassis);
+      armPivot.add(socket);
 
-      const upperArm = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.105, 0.32, 16, 28),
-        pearlArmor
+      const pauldron = new THREE.Mesh(
+        new THREE.SphereGeometry(0.155, 24, 24, 0, Math.PI * 2, 0, Math.PI * 0.6),
+        amberAccent
       );
-      upperArm.position.set(side * 0.05, -0.26, 0);
-      upperArm.rotation.z = side * 0.12;
+      pauldron.position.set(side * 0.04, 0.03, 0);
+      pauldron.rotation.z = -side * 0.55;
+      armPivot.add(pauldron);
+
+      const upperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.32, 16, 28), pearlArmor);
+      upperArm.position.set(side * 0.1, -0.25, 0);
+      upperArm.rotation.z = side * 0.16;
       armPivot.add(upperArm);
 
-      const cuff = new THREE.Mesh(
-        new THREE.TorusGeometry(0.11, 0.025, 14, 32),
-        cobaltTrim
-      );
-      cuff.rotation.x = Math.PI / 2;
-      cuff.position.set(side * 0.07, -0.44, 0);
-      armPivot.add(cuff);
+      const wristCuff = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.022, 14, 32), cobaltTrim);
+      wristCuff.rotation.x = Math.PI / 2;
+      wristCuff.position.set(side * 0.13, -0.42, 0.01);
+      armPivot.add(wristCuff);
 
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.115, 24, 24), darkChassis);
-      hand.position.set(side * 0.08, -0.56, 0.02);
-      armPivot.add(hand);
+      // Hand palm + 3 rounded fingers
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.095, 24, 24), satinSlate);
+      palm.scale.set(0.95, 1.05, 0.85);
+      palm.position.set(side * 0.14, -0.52, 0.02);
+      armPivot.add(palm);
+
+      [-0.04, 0, 0.04].forEach((fz) => {
+        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.06, 8, 12), pearlArmor);
+        finger.position.set(side * 0.12, -0.62, 0.02 + fz);
+        finger.rotation.z = -side * 0.15;
+        armPivot.add(finger);
+      });
 
       return armPivot;
     };
@@ -301,26 +372,28 @@ export default function RobotCanvas() {
     const rightArm = createArm(1);
     torsoGroup.add(leftArm, rightArm);
 
-    // 5. HOVER THRUSTER RINGS UNDER BODY
-    const hoverRingOuter = new THREE.Mesh(
-      new THREE.TorusGeometry(0.56, 0.022, 16, 64),
-      cyanGlow
-    );
+    // 5. HOVER RINGS + FLOOR GLOW HALO
+    const hoverRingOuter = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.02, 16, 64), cyanGlow);
     hoverRingOuter.rotation.x = Math.PI / 2;
     hoverRingOuter.position.set(0, -0.82, 0);
     robotRoot.add(hoverRingOuter);
 
     const hoverRingInner = new THREE.Mesh(
-      new THREE.TorusGeometry(0.36, 0.018, 16, 48),
+      new THREE.TorusGeometry(0.32, 0.016, 16, 48),
       emeraldGlow
     );
     hoverRingInner.rotation.x = Math.PI / 2;
-    hoverRingInner.position.set(0, -0.96, 0);
+    hoverRingInner.position.set(0, -0.95, 0);
     robotRoot.add(hoverRingInner);
+
+    const floorDisc = new THREE.Mesh(new THREE.CircleGeometry(0.65, 48), floorGlowMat);
+    floorDisc.rotation.x = -Math.PI / 2;
+    floorDisc.position.set(0, -1.04, 0);
+    robotRoot.add(floorDisc);
 
     scene.add(robotRoot);
 
-    // Frame camera automatically around full bounding sphere so head & rings never clip
+    // Auto-frame camera neatly around full bounding box
     const box = new THREE.Box3().setFromObject(robotRoot);
     const center = new THREE.Vector3();
     const size = new THREE.Vector3();
@@ -331,9 +404,9 @@ export default function RobotCanvas() {
 
     const maxDim = Math.max(size.x, size.y, size.z);
     const fovRad = THREE.MathUtils.degToRad(camera.fov);
-    const cameraDistance = (maxDim / (2 * Math.tan(fovRad / 2))) * 1.38;
+    const cameraDistance = (maxDim / (2 * Math.tan(fovRad / 2))) * 1.32;
 
-    camera.position.set(0.45, 0.35, cameraDistance);
+    camera.position.set(0.35, 0.25, cameraDistance);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -342,7 +415,7 @@ export default function RobotCanvas() {
     controls.enablePan = false;
     controls.minPolarAngle = Math.PI / 3;
     controls.maxPolarAngle = Math.PI / 1.75;
-    controls.target.set(0, 0.05, 0);
+    controls.target.set(0, 0.04, 0);
     controls.update();
 
     const prefersReducedMotion =
@@ -351,9 +424,10 @@ export default function RobotCanvas() {
 
     let pointerX = 0;
     let pointerY = 0;
+    let isHovering = false;
     let waveTimer = 0;
     let blinkTimer = 0;
-    let nextBlink = 2.8;
+    let nextBlink = 2.6;
     let disposed = false;
     let animFrameId: number | null = null;
     const clock = new THREE.Clock();
@@ -365,12 +439,22 @@ export default function RobotCanvas() {
       pointerY = THREE.MathUtils.clamp(-(((e.clientY - rect.top) / rect.height) * 2 - 1), -1, 1);
     };
 
+    const handlePointerEnter = () => {
+      isHovering = true;
+    };
+
+    const handlePointerLeave = () => {
+      isHovering = false;
+    };
+
     const handleTriggerWave = () => {
       if (prefersReducedMotion) return;
-      waveTimer = 1.6;
+      waveTimer = 1.8;
     };
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    renderer.domElement.addEventListener('pointerenter', handlePointerEnter);
+    renderer.domElement.addEventListener('pointerleave', handlePointerLeave);
     renderer.domElement.addEventListener('click', handleTriggerWave);
 
     const resizeObserver = new ResizeObserver((entries) => {
@@ -396,45 +480,64 @@ export default function RobotCanvas() {
       const elapsed = clock.elapsedTime;
 
       if (!prefersReducedMotion) {
-        // Gentle hover levitation
-        bodyGroup.position.y = Math.sin(elapsed * 2.1) * 0.08;
-        hoverRingOuter.scale.setScalar(1 + Math.sin(elapsed * 3.0) * 0.04);
-        hoverRingInner.scale.setScalar(1 - Math.sin(elapsed * 3.0) * 0.05);
-        orbitalRing.rotation.z = elapsed * 1.4;
-        orbitalRing.rotation.x = Math.sin(elapsed * 1.2) * 0.35;
+        const hoverBob = Math.sin(elapsed * 2.2) * 0.075;
+        bodyGroup.position.y = hoverBob;
 
-        // Smooth cursor tracking on head
-        const targetHeadY = pointerX * 0.35;
-        const targetHeadX = -pointerY * 0.18;
+        // Thruster & floor halo breathing
+        hoverRingOuter.scale.setScalar(1 + Math.sin(elapsed * 3.0) * 0.045);
+        hoverRingInner.scale.setScalar(1 - Math.sin(elapsed * 3.0) * 0.055);
+        floorDisc.scale.setScalar(1 - hoverBob * 0.9);
+        flameCones.forEach((cone, idx) => {
+          cone.scale.y = 0.85 + Math.sin(elapsed * 22 + idx) * 0.25;
+        });
+
+        // Chest reactor orbit
+        const coreSpeed = waveTimer > 0 || isHovering ? 3.2 : 1.4;
+        orbitalRing.rotation.z += delta * coreSpeed;
+        orbitalRing.rotation.x = Math.sin(elapsed * 1.4) * 0.38;
+
+        // Head follows cursor with playful hover tilt
+        const targetHeadY = pointerX * 0.36;
+        const targetHeadX = -pointerY * 0.16;
+        const targetHeadZ = isHovering ? 0.08 : Math.sin(elapsed * 1.2) * 0.03;
         headGroup.rotation.y += (targetHeadY - headGroup.rotation.y) * 0.08;
         headGroup.rotation.x += (targetHeadX - headGroup.rotation.x) * 0.08;
-        eyesGroup.position.x = pointerX * 0.045;
-        eyesGroup.position.y = 0.02 + pointerY * 0.025;
+        headGroup.rotation.z += (targetHeadZ - headGroup.rotation.z) * 0.08;
 
-        // Natural eye blink
-        blinkTimer += delta;
-        if (blinkTimer >= nextBlink) {
-          const blinkProgress = (blinkTimer - nextBlink) / 0.18;
-          if (blinkProgress < 1) {
-            const scaleY = Math.max(0.12, Math.abs(Math.cos(blinkProgress * Math.PI)));
-            leftEye.scale.y = scaleY;
-            rightEye.scale.y = scaleY;
-          } else {
-            leftEye.scale.y = 1;
-            rightEye.scale.y = 1;
-            blinkTimer = 0;
-            nextBlink = 2.6 + Math.random() * 2.2;
+        eyesGroup.position.x = pointerX * 0.045;
+        eyesGroup.position.y = 0.04 + pointerY * 0.025;
+
+        // Eye blink + happy squint while waving
+        if (waveTimer > 0) {
+          leftEye.scale.y = 0.42;
+          rightEye.scale.y = 0.42;
+          smileMesh.scale.setScalar(1.22);
+        } else {
+          smileMesh.scale.setScalar(1.0);
+          blinkTimer += delta;
+          if (blinkTimer >= nextBlink) {
+            const blinkProgress = (blinkTimer - nextBlink) / 0.17;
+            if (blinkProgress < 1) {
+              const scaleY = Math.max(0.12, Math.abs(Math.cos(blinkProgress * Math.PI)));
+              leftEye.scale.y = scaleY;
+              rightEye.scale.y = scaleY;
+            } else {
+              leftEye.scale.y = 1;
+              rightEye.scale.y = 1;
+              blinkTimer = 0;
+              nextBlink = 2.4 + Math.random() * 2.2;
+            }
           }
         }
 
-        // Friendly arm idle & click-to-wave animation
-        leftArm.rotation.z = -0.14 + Math.sin(elapsed * 2.1) * 0.05;
+        // Arms idle & enthusiastic wave on click
+        leftArm.rotation.z = -0.1 + Math.sin(elapsed * 2.2) * 0.05;
         if (waveTimer > 0) {
           waveTimer = Math.max(0, waveTimer - delta);
-          rightArm.rotation.z = 2.25 + Math.sin(elapsed * 12) * 0.35;
-          rightArm.rotation.x = -0.2;
+          rightArm.rotation.z = 2.2 + Math.sin(elapsed * 14) * 0.36;
+          rightArm.rotation.x = -0.22;
         } else {
-          const targetZ = 0.14 - Math.sin(elapsed * 2.1) * 0.05;
+          const targetZ = 0.1 - Math.sin(elapsed * 2.2) * 0.05;
           rightArm.rotation.z += (targetZ - rightArm.rotation.z) * 0.12;
           rightArm.rotation.x += (0 - rightArm.rotation.x) * 0.12;
         }
@@ -455,6 +558,8 @@ export default function RobotCanvas() {
       if (animFrameId !== null) cancelAnimationFrame(animFrameId);
       resizeObserver.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);
+      renderer?.domElement.removeEventListener('pointerenter', handlePointerEnter);
+      renderer?.domElement.removeEventListener('pointerleave', handlePointerLeave);
       renderer?.domElement.removeEventListener('click', handleTriggerWave);
       controls.dispose();
 
@@ -478,7 +583,7 @@ export default function RobotCanvas() {
   }
 
   return (
-    <div className="relative w-full h-[300px] sm:h-[340px] lg:h-[380px] select-none">
+    <div className="relative w-full h-[300px] sm:h-[350px] lg:h-[400px] select-none">
       <div
         ref={containerRef}
         aria-label="Interactive 3D AI companion robot — drag to rotate or click to wave"
