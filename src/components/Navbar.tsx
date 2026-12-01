@@ -90,18 +90,18 @@ export default function Navbar() {
 
   return (
     <header className="fixed top-0 inset-x-0 z-50 w-full border-b border-[#1e222d] bg-[#0b0c10]/95 backdrop-blur-sm">
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 h-14 flex items-center justify-between gap-4">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 h-16 flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between gap-4">
         <a
           href="#home"
-          className="text-sm font-semibold tracking-tight text-zinc-100 hover:text-white transition-colors"
+          className="justify-self-start text-[15px] font-semibold tracking-tight text-zinc-100 hover:text-white transition-colors"
         >
           Saran R
         </a>
 
-        {/* Desktop Navigation */}
+        {/* Centered Desktop Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-5 text-[13px] font-medium text-zinc-400"
+          className="hidden md:flex justify-self-center items-center md:gap-4 lg:gap-7 md:text-[13px] lg:text-[15px] font-medium text-zinc-400"
         >
           {NAV_LINKS.map((link) => {
             const isActive = activeSection === link.id;
@@ -110,7 +110,7 @@ export default function Navbar() {
                 key={link.id}
                 href={link.href}
                 aria-current={isActive ? 'true' : undefined}
-                className={`py-1 whitespace-nowrap transition-colors ${
+                className={`py-1.5 whitespace-nowrap transition-colors ${
                   isActive
                     ? 'text-zinc-100 underline decoration-emerald-400/70 underline-offset-8'
                     : 'hover:text-zinc-100'
@@ -121,6 +121,8 @@ export default function Navbar() {
             );
           })}
         </nav>
+
+        <div className="hidden md:block" aria-hidden="true" />
 
         {/* Mobile menu toggle */}
         <button
@@ -139,14 +141,14 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <>
           <div
-            className="md:hidden fixed inset-0 top-14 z-40 bg-black/60"
+            className="md:hidden fixed inset-0 top-16 z-40 bg-black/60"
             onClick={() => toggleMobileMenu(false)}
             aria-hidden="true"
           />
           <nav
             id="mobile-nav-drawer"
             aria-label="Mobile navigation"
-            className="md:hidden relative z-50 border-b border-[#1e222d] px-5 py-3 bg-[#0b0c10] max-h-[calc(100dvh-3.5rem)] overflow-y-auto"
+            className="md:hidden relative z-50 border-b border-[#1e222d] px-5 py-3 bg-[#0b0c10] max-h-[calc(100dvh-4rem)] overflow-y-auto"
           >
             <div className="flex flex-col divide-y divide-[#1a1e28]">
               {NAV_LINKS.map((link) => (
