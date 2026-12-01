@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Menu, X } from 'lucide-react';
 
 const NAV_LINKS = [
+  { label: 'Home', href: '#home', id: 'home' },
   { label: 'About', href: '#about', id: 'about' },
   { label: 'Projects', href: '#projects', id: 'projects' },
   { label: 'Skills', href: '#skills', id: 'skills' },
