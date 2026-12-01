@@ -20,11 +20,22 @@ interface ExperienceTimelineProps {
 function getExperienceTechSummary(exp: Experience): string {
   const haystack = `${exp.intern_id} ${exp.role} ${exp.company} ${(exp.description || []).join(' ')}`.toLowerCase();
 
-  if (haystack.includes('ibm') || haystack.includes('scikit') || haystack.includes('ai') || haystack.includes('ml')) {
-    return 'Python · ML · Scikit-Learn';
+  if (
+    haystack.includes('codtech') ||
+    haystack.includes('aws') ||
+    haystack.includes('docker') ||
+    haystack.includes('devops') ||
+    /\bcloud\b/.test(haystack)
+  ) {
+    return 'AWS · Docker · DevOps';
   }
-  if (haystack.includes('aws') || haystack.includes('docker') || haystack.includes('cloud') || haystack.includes('devops')) {
-    return 'AWS Cloud · Docker · DevOps';
+  if (
+    haystack.includes('ibm') ||
+    haystack.includes('scikit') ||
+    haystack.includes('edunet') ||
+    /\b(ai|ml|aiml)\b/.test(haystack)
+  ) {
+    return 'Python · ML · Scikit-Learn';
   }
   if (haystack.includes('next') || haystack.includes('react') || haystack.includes('full')) {
     return 'Next.js · TypeScript · PostgreSQL';

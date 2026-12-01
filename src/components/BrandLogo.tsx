@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { getCandidateLogoUrls, getEntityInfo } from '@/lib/logos';
-import { getSkillLogo, hasCustomLogo } from './TechLogos';
+import { getSkillLogo } from './TechLogos';
 
 export interface BrandLogoProps {
   name: string;
@@ -22,20 +22,13 @@ export default function BrandLogo({
   alt,
 }: BrandLogoProps) {
   const [candidateIndex, setCandidateIndex] = useState(0);
-  const [isLoaded, setIsLoaded] = useState(false);
 
   const info = getEntityInfo(name);
-  const isDedicated = React.useMemo(() => hasCustomLogo(name), [name]);
-  const candidateUrls = React.useMemo(() => {
-    // If we have a dedicated vector SVG designed for dark mode, do not make external HTTP requests
-    if (isDedicated) return [];
-    return getCandidateLogoUrls(name, size);
-  }, [name, size, isDedicated]);
+  const candidateUrls = React.useMemo(() => getCandidateLogoUrls(name, size), [name, size]);
 
   const activeUrl = candidateIndex < candidateUrls.length ? candidateUrls[candidateIndex] : null;
 
   const handleImageError = () => {
-    setIsLoaded(false);
     setCandidateIndex((prev) => prev + 1);
   };
 
@@ -78,10 +71,7 @@ export default function BrandLogo({
           src={activeUrl}
           alt={alt || `${name} logo`}
           onError={handleImageError}
-          onLoad={() => setIsLoaded(true)}
-          className={`w-full h-full object-contain transition-opacity duration-300 ${
-            isLoaded ? 'opacity-100' : 'opacity-0'
-          }`}
+          className="w-full h-full object-contain"
           style={{ padding: `${padding}px` }}
           loading="lazy"
         />

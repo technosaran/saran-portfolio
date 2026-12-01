@@ -156,15 +156,15 @@ async function seedData() {
     console.log('\n--- Syncing Skills ---');
     // Normalize existing skills that were incorrectly classified under "Programming Languages"
     const skillCategoryFixes = [
-      { name: 'Vercel', category: 'Cloud & DevOps', level: 'Expert' },
+      { name: 'Vercel', category: 'Cloud & DevOps', level: 'Proficient' },
       { name: 'Render', category: 'Cloud & DevOps', level: 'Advanced' },
-      { name: 'Aws', category: 'Cloud & DevOps', level: 'Advanced' },
+      { name: 'AWS', category: 'Cloud & DevOps', level: 'Advanced' },
       { name: 'Supabase', category: 'Databases & Developer Tools', level: 'Advanced' },
-      { name: 'Next js', category: 'Web & Backend Frameworks', level: 'Expert' },
-      { name: 'React', category: 'Web & Backend Frameworks', level: 'Expert' },
-      { name: 'Sql', category: 'Programming Languages', level: 'Proficient' },
-      { name: 'Typescript', category: 'Programming Languages', level: 'Advanced' },
-      { name: 'Java', category: 'Programming Languages', level: 'Expert' },
+      { name: 'Next.js', category: 'Web & Backend Frameworks', level: 'Proficient' },
+      { name: 'React', category: 'Web & Backend Frameworks', level: 'Proficient' },
+      { name: 'SQL', category: 'Programming Languages', level: 'Proficient' },
+      { name: 'TypeScript', category: 'Programming Languages', level: 'Advanced' },
+      { name: 'Java', category: 'Programming Languages', level: 'Proficient' },
     ];
 
     for (const fix of skillCategoryFixes) {

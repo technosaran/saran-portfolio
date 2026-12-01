@@ -379,17 +379,13 @@ export function ExpressLogo({ className = 'w-6 h-6' }: LogoProps) {
   return (
     <svg className={className} viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
       <rect width="128" height="128" rx="24" fill="#1f232b" />
-      <text
-        x="64"
-        y="78"
-        textAnchor="middle"
-        fontSize="44"
-        fontFamily="monospace"
-        fontWeight="bold"
-        fill="white"
-      >
-        ex
-      </text>
+      <path
+        d="M32 42h64M32 64h48M32 86h64"
+        stroke="#e4e4e7"
+        strokeWidth="10"
+        strokeLinecap="round"
+      />
+      <circle cx="94" cy="64" r="7" fill="#10b981" />
     </svg>
   );
 }

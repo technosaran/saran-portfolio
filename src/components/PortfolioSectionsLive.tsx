@@ -4,7 +4,7 @@ import React, { useMemo } from 'react';
 import InteractiveHero from '@/components/InteractiveHero';
 import ProjectsShowcase from '@/components/ProjectsShowcase';
 import ExperienceTimeline from '@/components/ExperienceTimeline';
-import SkillsNucleus from '@/components/SkillsNucleus';
+import SkillsNucleus, { cleanAndDeduplicateSkills } from '@/components/SkillsNucleus';
 import CertificatesShowcase from '@/components/CertificatesShowcase';
 import ActivityShowcase from '@/components/ActivityShowcase';
 import ContactSection from '@/components/ContactSection';
@@ -13,7 +13,7 @@ import { useRealtimeData } from '@/components/RealtimePortfolioProvider';
 import { GitHubActivityData } from '@/services/github.service';
 import { LeetCodeActivityData } from '@/services/leetcode.service';
 import { sanitizeExternalUrl } from '@/lib/security/sanitize';
-import { ArrowUp, Mail, Lock, Phone } from 'lucide-react';
+import { ArrowUp, Mail, Lock, Phone, User, MapPin, GraduationCap, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 
 interface PortfolioSectionsLiveProps {
@@ -28,13 +28,10 @@ export default function PortfolioSectionsLive({
   const { profile, projects, skills, experience, certificates, isRealtimeConnected, dataSource } =
     useRealtimeData();
 
-  const flagshipProject = useMemo(
-    () => projects.find((p) => p.title.toLowerCase().includes('arthax')) || projects[0],
-    [projects]
-  );
+  const cleanedSkills = useMemo(() => cleanAndDeduplicateSkills(skills), [skills]);
 
   // Extract core coursework dynamically from real-time database skills
-  const coreCoursework = skills
+  const coreCoursework = cleanedSkills
     .filter((s) => s.category === 'Core CS Fundamentals')
     .map((s) => s.name);
   const displayedCoursework =
@@ -60,14 +57,69 @@ export default function PortfolioSectionsLive({
       {/* Hero Section */}
       <InteractiveHero
         profile={profile}
-        flagshipProject={flagshipProject}
-        projectCount={projects.length}
-        certCount={certificates.length}
-        internshipCount={experience.length}
-        githubData={initialGithubData}
         leetcodeData={initialLeetcodeData}
-        isRealtimeConnected={isRealtimeConnected}
       />
+
+      {/* About Section */}
+      <section id="about" className="py-14 md:py-20 border-b border-[#1b1f2b]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mb-8 space-y-1">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+              About
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+              Background, product focus, and 2027 engineering role availability.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            {/* Photo Placeholder (4 cols) */}
+            <div className="lg:col-span-4">
+              {/* TODO: Replace this placeholder with <Image src="/profile.jpg" alt="Saran R" fill className="object-cover" /> once your photo is added to public/ */}
+              <div className="h-full min-h-[260px] rounded-2xl border border-dashed border-[#2b3348] bg-[#0c0e15] card-bevel p-6 flex flex-col items-center justify-center text-center gap-3">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#242b3e] bg-[#121622] text-emerald-400">
+                  <User className="h-7 w-7" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-mono font-semibold text-zinc-200">
+                    Photo Placeholder
+                  </p>
+                  <p className="text-[11px] font-mono text-zinc-400 max-w-[210px] leading-relaxed">
+                    TODO: Add portrait image to <code className="text-emerald-400">/public/profile.jpg</code>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Bio & Focus (8 cols) */}
+            <div className="lg:col-span-8 rounded-2xl border border-[#1f2432] bg-[#0f1118] card-bevel p-6 sm:p-8 flex flex-col justify-between gap-6">
+              <div className="space-y-4 text-sm sm:text-[15px] text-zinc-300 leading-relaxed">
+                <p>
+                  I am a final-year B.Tech Artificial Intelligence &amp; Machine Learning student at Panimalar Engineering College (2023–2027). I build full-stack web applications and applied machine learning products—including arthaX, a personal financial management terminal, and Orion Algo, an algorithmic problem-solving and data structures collection—alongside computer vision and NLP pipelines.
+                </p>
+                <p>
+                  Across my projects and internships, I work with TypeScript, Next.js, PostgreSQL, Python, PyTorch, and AWS to take systems from database schema and model training to live deployment. I am currently seeking fresher Software Engineer or AI/ML Engineer roles in Chennai, Bengaluru, or remote.
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-[#1b1f2b] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
+                <div className="rounded-xl border border-[#1d2232] bg-[#121520] px-3.5 py-2.5 flex items-center gap-2.5 text-zinc-300">
+                  <GraduationCap className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>B.Tech AI &amp; ML (2023–2027)</span>
+                </div>
+                <div className="rounded-xl border border-[#1d2232] bg-[#121520] px-3.5 py-2.5 flex items-center gap-2.5 text-zinc-300">
+                  <Briefcase className="h-4 w-4 text-sky-400 shrink-0" />
+                  <span>SWE / AI-ML Fresher Roles</span>
+                </div>
+                <div className="rounded-xl border border-[#1d2232] bg-[#121520] px-3.5 py-2.5 flex items-center gap-2.5 text-zinc-300">
+                  <MapPin className="h-4 w-4 text-amber-400 shrink-0" />
+                  <span>Chennai · Bengaluru · Remote</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Featured Projects Section */}
       <section id="projects" className="py-14 md:py-20 border-b border-[#1b1f2b]">
@@ -123,7 +175,7 @@ export default function PortfolioSectionsLive({
                 Technical Tooling
               </h2>
               <span className="inline-flex items-center rounded-md border border-[#222838] bg-[#121520] px-2 py-0.5 text-[11px] font-mono text-zinc-400">
-                {skills.length} skills tracked
+                {cleanedSkills.length} skills tracked
               </span>
             </div>
             <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
@@ -131,7 +183,7 @@ export default function PortfolioSectionsLive({
             </p>
           </div>
 
-          <SkillsNucleus skills={skills} />
+          <SkillsNucleus skills={cleanedSkills} />
         </div>
       </section>
 

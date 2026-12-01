@@ -977,7 +977,7 @@ export default function AdminDashboardPage() {
                     id="new-project-title"
                     type="text"
                     required
-                    placeholder="e.g. arthaX - Enterprise Financial Terminal"
+                    placeholder="e.g. arthaX - Personal Financial Terminal"
                     value={newProject.title}
                     onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
                     className="mt-1 block w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"

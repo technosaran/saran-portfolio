@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Cpu, Orbit, LayoutGrid, Search, ArrowUpRight } from 'lucide-react';
+import { X, Cpu, Orbit, LayoutGrid, ArrowUpRight } from 'lucide-react';
 import { Skill } from '@/lib/neon/db';
 import BrandLogo from './BrandLogo';
 
@@ -16,6 +16,53 @@ export interface SkillItem {
   orbit: number; // 0: Matrix-only CS fundamentals, 1: Languages, 2: Frameworks, 3: AI/ML, 4: Cloud & Databases
   proficiency?: string;
   initialAngle: number;
+}
+
+export function cleanAndDeduplicateSkills(skills: Skill[]): Skill[] {
+  const seen = new Set<string>();
+  const cleaned: Skill[] = [];
+
+  for (const skill of skills) {
+    const raw = (skill.name || '').trim();
+    if (!raw) continue;
+    const key = raw.toLowerCase().replace(/[\s.\-_]/g, '');
+
+    let canonicalName = raw;
+    let canonicalKey = key;
+
+    if (key === 'nextjs' || key === 'next') {
+      canonicalName = 'Next.js';
+      canonicalKey = 'nextjs';
+    } else if (key === 'react' || key === 'reactjs') {
+      canonicalName = 'React';
+      canonicalKey = 'react';
+    } else if (key === 'aws' || key === 'awscloud') {
+      canonicalName = 'AWS';
+      canonicalKey = 'aws';
+    } else if (key === 'sql') {
+      canonicalName = 'SQL';
+      canonicalKey = 'sql';
+    } else if (key === 'typescript') {
+      canonicalName = 'TypeScript';
+      canonicalKey = 'typescript';
+    }
+
+    if (seen.has(canonicalKey)) continue;
+    seen.add(canonicalKey);
+
+    const level =
+      skill.level && skill.level.trim().toLowerCase() === 'expert'
+        ? 'Proficient'
+        : skill.level || 'Proficient';
+
+    cleaned.push({
+      ...skill,
+      name: canonicalName,
+      level,
+    });
+  }
+
+  return cleaned;
 }
 
 export function groupSkillsByCategory(skills: SkillItem[]): Record<string, SkillItem[]> {
@@ -53,18 +100,18 @@ const CELESTIAL_ORBITS = {
 // Curated technical knowledge catalog with rich production contexts
 const DEFAULT_SKILLS_CATALOG: Omit<SkillItem, 'initialAngle'>[] = [
   // Orbit 1: Core Languages
-  { id: 'python', name: 'Python', category: 'languages', categoryLabel: 'Programming Languages', context: 'PyTorch Deep Learning, OpenCV Computer Vision, SpaCy NLP pipelines', projects: ['Real-Time Object Detection', 'NER NLP Pipeline', 'IBM SkillsBuild'], orbit: 1, proficiency: 'Expert' },
-  { id: 'java', name: 'Java', category: 'languages', categoryLabel: 'Programming Languages', context: 'Algorithmic problem solving, Object-Oriented Architecture & Enterprise Runtimes', projects: ['LeetCode 90+ Problems', 'Infosys Java Certification'], orbit: 1, proficiency: 'Expert' },
+  { id: 'python', name: 'Python', category: 'languages', categoryLabel: 'Programming Languages', context: 'PyTorch Deep Learning, OpenCV Computer Vision, SpaCy NLP pipelines', projects: ['Real-Time Object Detection', 'NER NLP Pipeline', 'IBM SkillsBuild'], orbit: 1, proficiency: 'Proficient' },
+  { id: 'java', name: 'Java', category: 'languages', categoryLabel: 'Programming Languages', context: 'Algorithmic problem solving, Object-Oriented Architecture & Java Runtimes', projects: ['LeetCode 90+ Problems', 'Infosys Java Certification'], orbit: 1, proficiency: 'Proficient' },
   { id: 'typescript', name: 'TypeScript', category: 'languages', categoryLabel: 'Programming Languages', context: 'Type-safe full-stack engineering with Next.js 16, React 19 & Drizzle ORM', projects: ['arthaX Wealth Terminal', 'Portfolio Core'], orbit: 1, proficiency: 'Advanced' },
   { id: 'javascript', name: 'JavaScript', category: 'languages', categoryLabel: 'Programming Languages', context: 'Modern ESNext, asynchronous APIs, event loops & client DOM hydration', projects: ['arthaX Terminal', 'Web Microservices'], orbit: 1, proficiency: 'Advanced' },
   { id: 'sql', name: 'SQL', category: 'languages', categoryLabel: 'Programming Languages', context: 'Complex analytic queries, indexes, ACID transactions & schema normalization', projects: ['arthaX PostgreSQL Schema', 'LeetCode 43+ SQL Solved'], orbit: 1, proficiency: 'Advanced' },
 
   // Orbit 2: Frameworks & Web
-  { id: 'react', name: 'React', category: 'frameworks', categoryLabel: 'Frameworks & Web', context: 'React 19 Server Components, custom hooks, concurrent rendering & state management', projects: ['arthaX Terminal', 'Developer Portfolio'], orbit: 2, proficiency: 'Expert' },
-  { id: 'nextjs', name: 'Next.js', category: 'frameworks', categoryLabel: 'Frameworks & Web', context: 'Turbopack, Server Components, Server Actions & App Router architecture', projects: ['arthaX Wealth Terminal', 'Developer Portfolio'], orbit: 2, proficiency: 'Expert' },
+  { id: 'react', name: 'React', category: 'frameworks', categoryLabel: 'Frameworks & Web', context: 'React 19 Server Components, custom hooks, concurrent rendering & state management', projects: ['arthaX Terminal', 'Developer Portfolio'], orbit: 2, proficiency: 'Proficient' },
+  { id: 'nextjs', name: 'Next.js', category: 'frameworks', categoryLabel: 'Frameworks & Web', context: 'Turbopack, Server Components, Server Actions & App Router architecture', projects: ['arthaX Wealth Terminal', 'Developer Portfolio'], orbit: 2, proficiency: 'Proficient' },
   { id: 'nodejs', name: 'Node.js', category: 'frameworks', categoryLabel: 'Frameworks & Web', context: 'Asynchronous event runtimes, high-throughput microservices & streaming APIs', projects: ['Full-Stack Microservices'], orbit: 2, proficiency: 'Advanced' },
   { id: 'express', name: 'Express.js', category: 'frameworks', categoryLabel: 'Frameworks & Web', context: 'RESTful API endpoints, secure middleware chains & routing architecture', projects: ['Backend Microservices'], orbit: 2, proficiency: 'Advanced' },
-  { id: 'tailwindcss', name: 'Tailwind CSS', category: 'frameworks', categoryLabel: 'Frameworks & Web', context: 'Tailwind CSS 4, modern utility design, responsive grids & tokens', projects: ['arthaX Terminal', 'Developer Portfolio'], orbit: 2, proficiency: 'Expert' },
+  { id: 'tailwindcss', name: 'Tailwind CSS', category: 'frameworks', categoryLabel: 'Frameworks & Web', context: 'Tailwind CSS 4, modern utility design, responsive grids & tokens', projects: ['arthaX Terminal', 'Developer Portfolio'], orbit: 2, proficiency: 'Proficient' },
   { id: 'restapis', name: 'RESTful APIs', category: 'frameworks', categoryLabel: 'Frameworks & Web', context: 'Stateless resource modeling, Zod validation, rate limiting & HTTP caching', projects: ['Portfolio API Layer', 'arthaX'], orbit: 2, proficiency: 'Advanced' },
   { id: 'microservices', name: 'Microservices', category: 'frameworks', categoryLabel: 'Frameworks & Web', context: 'Decoupled service boundaries, containerized workers & resilient IPC', projects: ['Cloud Deployment Pipelines'], orbit: 2, proficiency: 'Proficient' },
 
@@ -73,16 +120,16 @@ const DEFAULT_SKILLS_CATALOG: Omit<SkillItem, 'initialAngle'>[] = [
   { id: 'opencv', name: 'OpenCV', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'Real-time video stream processing, edge detection & visual bounding boxes', projects: ['Real-Time Object Detection System'], orbit: 3, proficiency: 'Advanced' },
   { id: 'scikitlearn', name: 'Scikit-Learn', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'Supervised classifiers, regression algorithms, hyperparameter tuning & evaluation', projects: ['IBM SkillsBuild Capstone', 'NER NLP Pipeline'], orbit: 3, proficiency: 'Advanced' },
   { id: 'spacy', name: 'SpaCy', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'Named entity recognition, tokenization, sequence tagging & NLP pipeline parsing', projects: ['Named Entity Recognition System'], orbit: 3, proficiency: 'Advanced' },
-  { id: 'pandas', name: 'Pandas', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'Data cleaning, tabular transformations, dataframe analysis & feature engineering', projects: ['LeetCode 49+ Pandas Solved', 'ML Analytics'], orbit: 3, proficiency: 'Expert' },
+  { id: 'pandas', name: 'Pandas', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'Data cleaning, tabular transformations, dataframe analysis & feature engineering', projects: ['LeetCode 49+ Pandas Solved', 'ML Analytics'], orbit: 3, proficiency: 'Proficient' },
   { id: 'numpy', name: 'NumPy', category: 'aiml', categoryLabel: 'AI & Machine Learning', context: 'High-performance n-dimensional arrays, vector math, linear algebra & matrix operations', projects: ['Scientific Computing & PyTorch'], orbit: 3, proficiency: 'Advanced' },
 
   // Orbit 4: Cloud, DevOps & Databases
-  { id: 'vercel', name: 'Vercel', category: 'cloud', categoryLabel: 'Cloud & DevOps', context: 'Zero-config edge deployment, serverless functions, fluid compute & CI/CD', projects: ['Portfolio Live Deployment', 'arthaX Production'], orbit: 4, proficiency: 'Expert' },
+  { id: 'vercel', name: 'Vercel', category: 'cloud', categoryLabel: 'Cloud & DevOps', context: 'Zero-config edge deployment, serverless functions, fluid compute & CI/CD', projects: ['Portfolio Live Deployment', 'arthaX Production'], orbit: 4, proficiency: 'Proficient' },
   { id: 'render', name: 'Render', category: 'cloud', categoryLabel: 'Cloud & DevOps', context: 'Full-stack cloud hosting, background workers, automated git deployments & managed DBs', projects: ['Microservices Hosting', 'Backend Services'], orbit: 4, proficiency: 'Advanced' },
   { id: 'aws', name: 'AWS', category: 'cloud', categoryLabel: 'Cloud & DevOps', context: 'EC2 compute, S3 object storage, IAM role policies & secure cloud architecture', projects: ['CodTech Internship', 'Cloud Architecture'], orbit: 4, proficiency: 'Advanced' },
   { id: 'docker', name: 'Docker', category: 'cloud', categoryLabel: 'Cloud & DevOps', context: 'Containerized application packaging, multi-stage Dockerfiles & local dev orchestration', projects: ['CodTech Cloud Internship'], orbit: 4, proficiency: 'Advanced' },
   { id: 'devops', name: 'DevOps & CI/CD', category: 'cloud', categoryLabel: 'Cloud & DevOps', context: 'Automated testing workflows, GitHub Actions CI & repeatable cloud deployments', projects: ['Portfolio CI Pipeline', 'CodTech Internship'], orbit: 4, proficiency: 'Proficient' },
-  { id: 'git', name: 'Git & GitHub', category: 'cloud', categoryLabel: 'Cloud & DevOps', context: 'Distributed version control, branch protection, CI/CD actions & team PR reviews', projects: ['GitHub @technosaran', 'arthaX'], orbit: 4, proficiency: 'Expert' },
+  { id: 'git', name: 'Git & GitHub', category: 'cloud', categoryLabel: 'Cloud & DevOps', context: 'Distributed version control, branch protection, CI/CD actions & team PR reviews', projects: ['GitHub @technosaran', 'arthaX'], orbit: 4, proficiency: 'Proficient' },
   { id: 'supabase', name: 'Supabase', category: 'database', categoryLabel: 'Databases & Storage', context: 'Row-Level Security (RLS) policies, PostgreSQL realtime & user authentication', projects: ['arthaX Wealth Terminal'], orbit: 4, proficiency: 'Advanced' },
   { id: 'postgresql', name: 'PostgreSQL', category: 'database', categoryLabel: 'Databases & Storage', context: 'Relational database schemas, B-tree indexes, transactions & ACID compliance', projects: ['arthaX Wealth Terminal', 'Neon Database'], orbit: 4, proficiency: 'Advanced' },
   { id: 'mongodb', name: 'MongoDB', category: 'database', categoryLabel: 'Databases & Storage', context: 'NoSQL document storage, flexible BSON schemas & aggregation pipelines', projects: ['Full-Stack Data Storage'], orbit: 4, proficiency: 'Proficient' },
@@ -90,7 +137,7 @@ const DEFAULT_SKILLS_CATALOG: Omit<SkillItem, 'initialAngle'>[] = [
 
   // Matrix-dedicated Core CS Fundamentals (keeps Orbital uncluttered)
   { id: 'dsa', name: 'Data Structures & Algorithms', category: 'fundamentals', categoryLabel: 'Core CS Fundamentals', context: 'Arrays, hash tables, two pointers, trees, graphs & complexity analysis', projects: ['LeetCode 90+ Solved', 'orion-algo'], orbit: 0, proficiency: 'Advanced' },
-  { id: 'oop', name: 'OOP', category: 'fundamentals', categoryLabel: 'Core CS Fundamentals', context: 'Object-oriented modeling, SOLID design patterns, encapsulation & polymorphism in Java', projects: ['Enterprise Java Systems'], orbit: 0, proficiency: 'Expert' },
+  { id: 'oop', name: 'OOP', category: 'fundamentals', categoryLabel: 'Core CS Fundamentals', context: 'Object-oriented modeling, SOLID design patterns, encapsulation & polymorphism in Java', projects: ['Java Software Systems'], orbit: 0, proficiency: 'Proficient' },
   { id: 'dbms', name: 'DBMS', category: 'fundamentals', categoryLabel: 'Core CS Fundamentals', context: 'Relational algebra, normalization (1NF–BCNF), indexing & ACID concurrency control', projects: ['arthaX Schema Design'], orbit: 0, proficiency: 'Advanced' },
   { id: 'os', name: 'Operating Systems', category: 'fundamentals', categoryLabel: 'Core CS Fundamentals', context: 'Process scheduling, memory management, deadlocks, threads & Linux environments', projects: ['Panimalar Engineering Core'], orbit: 0, proficiency: 'Proficient' },
   { id: 'networks', name: 'Computer Networks', category: 'fundamentals', categoryLabel: 'Core CS Fundamentals', context: 'TCP/IP, HTTP/HTTPS, DNS, TLS security & REST network architecture', projects: ['Full-Stack Production Networking'], orbit: 0, proficiency: 'Proficient' },
@@ -103,8 +150,6 @@ interface SkillsNucleusProps {
 
 export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
   const [viewMode, setViewMode] = useState<'orbital' | 'matrix'>('orbital');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<string>('all');
   const [selectedSkill, setSelectedSkill] = useState<SkillItem | null>(null);
   const [hoveredSkill, setHoveredSkill] = useState<SkillItem | null>(null);
   const [zoomScale, setZoomScale] = useState(1);
@@ -158,11 +203,12 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
 
   // Map database skills into celestial orbital bodies with intelligent categorizations
   const allSkillsList: SkillItem[] = useMemo(() => {
-    if (!skills || skills.length === 0) return [];
+    const dedupedSkills = cleanAndDeduplicateSkills(skills || []);
+    if (dedupedSkills.length === 0) return [];
 
     const norm = (s: string) => s.toLowerCase().replace(/[\s.\-_]/g, '');
 
-    const mapped = skills.map((dbSkill) => {
+    const mapped = dedupedSkills.map((dbSkill) => {
       const dbNorm = norm(dbSkill.name);
       const catalogMatch = DEFAULT_SKILLS_CATALOG.find(
         (cat) =>
@@ -294,31 +340,6 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
   const groupedSkills = useMemo(() => {
     return groupSkillsByCategory(allSkillsList);
   }, [allSkillsList]);
-
-  // Filtered skills for matrix search and category pills
-  const filteredMatrix = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    const filtered: Record<string, SkillItem[]> = {};
-
-    Object.entries(groupedSkills).forEach(([cat, list]) => {
-      if (activeCategory !== 'all' && cat !== activeCategory) return;
-      if (list.length === 0) return;
-
-      const matched = !q
-        ? list
-        : list.filter(
-            (s) =>
-              s.name.toLowerCase().includes(q) ||
-              s.categoryLabel.toLowerCase().includes(q) ||
-              s.context.toLowerCase().includes(q)
-          );
-      if (matched.length > 0) {
-        filtered[cat] = matched;
-      }
-    });
-
-    return filtered;
-  }, [groupedSkills, searchQuery, activeCategory]);
 
   // Initialize angles for each skill
   useEffect(() => {
@@ -484,30 +505,6 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
             <span>Skills Matrix View</span>
           </button>
         </div>
-
-        {viewMode === 'matrix' && (
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search tools & frameworks..."
-              aria-label="Search skills and frameworks"
-              className="w-full pl-9 pr-8 py-1.5 rounded-lg border border-[#202534] bg-[#0f1118] text-xs text-zinc-200 placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:border-emerald-500 transition-colors font-mono"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear skill search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        )}
       </div>
 
       {/* MODE 1: CELESTIAL ORBITAL VIEW */}
@@ -515,9 +512,9 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
         <div className="w-full space-y-4">
           <div
             ref={arenaRef}
-            className="relative w-full flex items-center justify-center overflow-hidden rounded-2xl border border-[#1a1f2d] bg-[#0b0d14]/60 py-3"
+            className="relative w-full flex items-center justify-center py-4"
             style={{
-              height: `${Math.round(ORBIT_STAGE_SIZE * zoomScale + 24)}px`,
+              height: `${Math.round(ORBIT_STAGE_SIZE * zoomScale + 32)}px`,
               minHeight: '340px',
             }}
           >
@@ -646,87 +643,15 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
               })}
             </div>
           </div>
-
-          {/* Orbit Ring Legend + Matrix Link for Fundamentals */}
-          <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-[11px] font-mono text-zinc-400">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              {Object.values(CELESTIAL_ORBITS).map((orb, idx) => (
-                <span key={orb.label} className="inline-flex items-center gap-1.5">
-                  <span className={`h-2 w-2 rounded-full ${orb.dotClass}`} />
-                  <span>
-                    Ring {idx + 1}: {orb.label}
-                  </span>
-                </span>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                userToggledModeRef.current = true;
-                setViewMode('matrix');
-              }}
-              className="text-emerald-400 hover:text-emerald-300 hover:underline cursor-pointer"
-            >
-              Switch to full Matrix ({allSkillsList.length} skills) →
-            </button>
-          </div>
         </div>
       )}
 
       {/* MODE 2: RECRUITER SKILLS MATRIX VIEW */}
       {viewMode === 'matrix' && (
         <div className="w-full space-y-6 pt-1">
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setActiveCategory('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
-                activeCategory === 'all'
-                  ? 'bg-zinc-100 text-zinc-950 font-semibold'
-                  : 'border border-[#1b1f2b] bg-[#0f1118] text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              All ({allSkillsList.length})
-            </button>
-            {Object.entries(groupedSkills).map(([catKey, list]) => {
-              if (list.length === 0) return null;
-              const info = categoryHeadings[catKey] || { shortLabel: catKey };
-              return (
-                <button
-                  key={catKey}
-                  type="button"
-                  onClick={() => setActiveCategory(catKey)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
-                    activeCategory === catKey
-                      ? 'bg-zinc-100 text-zinc-950 font-semibold'
-                      : 'border border-[#1b1f2b] bg-[#0f1118] text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  {info.shortLabel} ({list.length})
-                </button>
-              );
-            })}
-          </div>
-
-          {Object.keys(filteredMatrix).length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#262b3a] bg-[#0c0e14]/50 p-10 text-center space-y-3">
-              <p className="text-xs font-mono text-zinc-400">
-                No skills matched &quot;{searchQuery}&quot;.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setActiveCategory('all');
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#262b3a] bg-[#12151e] hover:bg-[#181c28] px-3 py-1.5 text-xs font-mono text-zinc-200 cursor-pointer transition-colors"
-              >
-                Reset filters
-              </button>
-            </div>
-          ) : (
-            Object.entries(filteredMatrix).map(([catKey, catSkills]) => {
+          {Object.entries(groupedSkills)
+            .filter(([, catSkills]) => catSkills.length > 0)
+            .map(([catKey, catSkills]) => {
               const heading = categoryHeadings[catKey] || { title: catKey, color: 'text-zinc-200' };
               return (
                 <div key={catKey} className="space-y-3">
@@ -761,7 +686,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                           <ArrowUpRight className="h-3.5 w-3.5 text-zinc-600 group-hover:text-zinc-300 transition-colors shrink-0" />
                         </div>
 
-                        <p className="mt-2.5 text-xs text-zinc-400 line-clamp-2 leading-relaxed">
+                        <p className="mt-2.5 text-xs text-zinc-400 leading-relaxed">
                           {skill.context}
                         </p>
 
@@ -776,8 +701,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                   </div>
                 </div>
               );
-            })
-          )}
+            })}
         </div>
       )}
 

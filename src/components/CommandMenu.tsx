@@ -20,6 +20,7 @@ import {
 import { GithubIcon, LinkedinIcon, LeetCodeIcon } from './SocialIcons';
 import { useToast } from './Toast';
 import { useRealtimeData } from './RealtimePortfolioProvider';
+import { cleanAndDeduplicateSkills } from './SkillsNucleus';
 import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 
 type CommandCategory =
@@ -89,8 +90,9 @@ export default function CommandMenu({
   );
 
   const items: CommandItem[] = useMemo(() => {
+    const cleanedSkills = cleanAndDeduplicateSkills(skills);
     const projectNavBadge = `${projects.length} ${projects.length === 1 ? 'System' : 'Systems'}`;
-    const skillNavBadge = `${skills.length} Skills`;
+    const skillNavBadge = `${cleanedSkills.length} Skills`;
     const certNavBadge = `${certificates.length} Certs`;
 
     const systemItems: CommandItem[] = projects.map((p) => ({
@@ -103,7 +105,7 @@ export default function CommandMenu({
       badge: p.live_url ? 'Live' : 'System',
     }));
 
-    const skillItems: CommandItem[] = skills.map((s) => ({
+    const skillItems: CommandItem[] = cleanedSkills.map((s) => ({
       id: `skill-${s.id}`,
       title: s.name,
       subtitle: `${s.category} · ${s.level || 'Proficient'}`,
@@ -126,7 +128,7 @@ export default function CommandMenu({
     const certItems: CommandItem[] = certificates.map((c) => ({
       id: `cert-${c.id}`,
       title: c.title,
-      subtitle: `${c.provider}${c.credential_id ? ` · ${c.credential_id}` : ''}`,
+      subtitle: `${c.provider}${c.issue_date ? ` · ${c.issue_date}` : ''}`,
       category: 'Credentials',
       icon: Award,
       action: () => navigateTo('#certifications'),
@@ -142,6 +144,14 @@ export default function CommandMenu({
         category: 'Navigation',
         icon: Terminal,
         action: () => navigateTo('#home'),
+      },
+      {
+        id: 'nav-about',
+        title: 'About Saran',
+        subtitle: 'B.Tech AI & ML background, products & role preferences',
+        category: 'Navigation',
+        icon: Terminal,
+        action: () => navigateTo('#about'),
       },
       {
         id: 'nav-projects',
