@@ -85,45 +85,45 @@ export default function ActivityShowcase({
     'https://leetcode.com/u/Saran-R/';
 
   return (
-    <div className="space-y-10 border-t border-[#1e222d] pt-7">
-      {/* GitHub */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-2.5">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start border-t border-[#1e222d] pt-7">
+      {/* Left: GitHub */}
+      <div className="min-w-0 space-y-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="flex items-baseline gap-2.5 min-w-0">
             <h3 className="text-base font-semibold text-zinc-100">GitHub</h3>
-            <span className="text-xs font-mono text-zinc-400">@{githubData.username}</span>
+            <span className="text-xs font-mono text-zinc-400 truncate">@{githubData.username}</span>
           </div>
 
           <a
             href={githubUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-100 underline decoration-zinc-700 underline-offset-4 w-fit"
+            className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-100 underline decoration-zinc-700 underline-offset-4 shrink-0"
           >
             <span>Profile</span>
             <ArrowUpRight className="h-3 w-3" />
           </a>
         </div>
 
-        <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+        <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
           <div>
             <span className="font-mono font-semibold text-zinc-100 tabular-nums">
               {githubData.totalContributions}
             </span>{' '}
-            <span className="text-zinc-400 text-xs">contributions (last year)</span>
+            <span className="text-zinc-400 text-xs">contributions</span>
           </div>
           <div>
             <span className="font-mono font-semibold text-zinc-100 tabular-nums">
               {githubData.publicRepos}
             </span>{' '}
-            <span className="text-zinc-400 text-xs">public repositories</span>
+            <span className="text-zinc-400 text-xs">repositories</span>
           </div>
           {githubData.languages.length > 0 && (
             <div className="text-xs text-zinc-400">
-              Top languages:{' '}
+              Top:{' '}
               <span className="text-zinc-200 font-mono">
                 {githubData.languages
-                  .slice(0, 3)
+                  .slice(0, 2)
                   .map((l) => `${l.name} (${l.share}%)`)
                   .join(', ')}
               </span>
@@ -131,14 +131,16 @@ export default function ActivityShowcase({
           )}
         </div>
 
-        <div className="rounded-lg border border-[#1e222d] bg-[#0f1117] p-3 overflow-x-auto">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/api/github-chart"
-            alt={`Contribution Heatmap for ${githubData.username}`}
-            className="w-full min-w-[460px] sm:min-w-0 h-auto select-none"
-            loading="lazy"
-          />
+        <div className="rounded-lg border border-[#1e222d] bg-[#0f1117] p-3 overflow-hidden">
+          <div className="overflow-x-auto">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/api/github-chart"
+              alt={`Contribution Heatmap for ${githubData.username}`}
+              className="w-full min-w-[400px] sm:min-w-0 h-auto select-none"
+              loading="lazy"
+            />
+          </div>
           <div className="mt-2 pt-2 border-t border-[#1a1e28] flex items-center justify-between text-[11px] font-mono text-zinc-500">
             <span>
               {githubData.source === 'live'
@@ -150,14 +152,14 @@ export default function ActivityShowcase({
         </div>
 
         {githubData.repos && githubData.repos.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+          <div className="grid grid-cols-1 gap-2.5 pt-1">
             {githubData.repos.slice(0, 3).map((repo: GitHubRepoItem) => (
               <a
                 key={repo.name}
                 href={sanitizeExternalUrl(repo.url) || githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block rounded-lg border border-[#1e222d] bg-[#0f1117] hover:border-[#2e3446] p-3.5 transition-colors"
+                className="block rounded-lg border border-[#1e222d] bg-[#0f1117] hover:border-[#2e3446] p-3 transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-mono font-semibold text-zinc-100 truncate">
@@ -167,7 +169,7 @@ export default function ActivityShowcase({
                     {repo.lang}
                   </span>
                 </div>
-                <p className="text-xs text-zinc-400 mt-1 line-clamp-2 leading-relaxed">
+                <p className="text-xs text-zinc-400 mt-1 line-clamp-1 leading-relaxed">
                   {repo.desc}
                 </p>
               </a>
@@ -176,33 +178,33 @@ export default function ActivityShowcase({
         )}
       </div>
 
-      {/* LeetCode */}
-      <div className="border-t border-[#1e222d] pt-7 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-2.5">
+      {/* Right: LeetCode */}
+      <div className="min-w-0 space-y-4 border-t border-[#1e222d] pt-7 lg:border-t-0 lg:pt-0">
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="flex items-baseline gap-2.5 min-w-0">
             <h3 className="text-base font-semibold text-zinc-100">LeetCode</h3>
-            <span className="text-xs font-mono text-zinc-400">u/{leetcodeData.username}</span>
+            <span className="text-xs font-mono text-zinc-400 truncate">u/{leetcodeData.username}</span>
           </div>
 
           <a
             href={leetcodeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-100 underline decoration-zinc-700 underline-offset-4 w-fit"
+            className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-100 underline decoration-zinc-700 underline-offset-4 shrink-0"
           >
             <span>Profile</span>
             <ArrowUpRight className="h-3 w-3" />
           </a>
         </div>
 
-        <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+        <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
           <div>
             <span className="font-mono font-semibold text-zinc-100 tabular-nums">
               {leetcodeData.totalSolved}
             </span>{' '}
             <span className="text-zinc-400 text-xs">
-              solved ({leetcodeData.easySolved} Easy · {leetcodeData.mediumSolved} Medium
-              {leetcodeData.hardSolved > 0 ? ` · ${leetcodeData.hardSolved} Hard` : ''})
+              solved ({leetcodeData.easySolved}E · {leetcodeData.mediumSolved}M
+              {leetcodeData.hardSolved > 0 ? ` · ${leetcodeData.hardSolved}H` : ''})
             </span>
           </div>
           <div>
@@ -216,7 +218,7 @@ export default function ActivityShowcase({
               Practice:{' '}
               <span className="text-zinc-200 font-mono">
                 {leetcodeData.languages
-                  .slice(0, 3)
+                  .slice(0, 2)
                   .map((l) => l.languageName)
                   .join(', ')}
               </span>
@@ -224,14 +226,16 @@ export default function ActivityShowcase({
           )}
         </div>
 
-        <div className="rounded-lg border border-[#1e222d] bg-[#0f1117] p-3 overflow-x-auto">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/api/leetcode-chart"
-            alt={`LeetCode Submission Heatmap for ${leetcodeData.username}`}
-            className="w-full min-w-[460px] sm:min-w-0 h-auto select-none"
-            loading="lazy"
-          />
+        <div className="rounded-lg border border-[#1e222d] bg-[#0f1117] p-3 overflow-hidden">
+          <div className="overflow-x-auto">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/api/leetcode-chart"
+              alt={`LeetCode Submission Heatmap for ${leetcodeData.username}`}
+              className="w-full min-w-[400px] sm:min-w-0 h-auto select-none"
+              loading="lazy"
+            />
+          </div>
           <div className="mt-2 pt-2 border-t border-[#1a1e28] flex items-center justify-between text-[11px] font-mono text-zinc-500">
             <span>
               {leetcodeData.source === 'live'
@@ -241,6 +245,29 @@ export default function ActivityShowcase({
             <span>u/{leetcodeData.username}</span>
           </div>
         </div>
+
+        {leetcodeData.topics && leetcodeData.topics.length > 0 && (
+          <div className="grid grid-cols-1 gap-2.5 pt-1">
+            {leetcodeData.topics.slice(0, 3).map((topic) => (
+              <div
+                key={topic.title}
+                className="rounded-lg border border-[#1e222d] bg-[#0f1117] p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-zinc-100 truncate">
+                    {topic.title}
+                  </span>
+                  <span className="text-[11px] font-mono text-zinc-400 shrink-0 tabular-nums">
+                    {topic.count} solved
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-400 mt-1 line-clamp-1 leading-relaxed">
+                  {topic.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
