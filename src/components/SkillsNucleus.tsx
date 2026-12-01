@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Cpu, Orbit, LayoutGrid, ArrowUpRight } from 'lucide-react';
+import { X, Cpu, ArrowUpRight } from 'lucide-react';
 import { Skill } from '@/lib/neon/db';
 import BrandLogo from './BrandLogo';
 
@@ -153,7 +153,6 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
   const [selectedSkill, setSelectedSkill] = useState<SkillItem | null>(null);
   const [hoveredSkill, setHoveredSkill] = useState<SkillItem | null>(null);
   const [zoomScale, setZoomScale] = useState(1);
-  const userToggledModeRef = useRef(false);
   const arenaRef = useRef<HTMLDivElement>(null);
   const isPausedRef = useRef<boolean>(false);
   const badgeRefs = useRef<Map<string | number, HTMLDivElement>>(new Map());
@@ -181,16 +180,14 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
     };
   }, [selectedSkill]);
 
-  // Auto-select readable Matrix view on narrow mobile screens on initial mount
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth < 640 && !userToggledModeRef.current) {
-      setViewMode('matrix');
-    }
-  }, []);
-
-  // Dynamic responsive fluid scale for orbit stage across all device widths
+  // Auto-select readable Matrix view on narrow mobile screens and compute fluid orbital scale
   useEffect(() => {
     const handleResize = () => {
+      if (window.innerWidth < 640) {
+        setViewMode('matrix');
+      } else {
+        setViewMode('orbital');
+      }
       const arenaWidth = arenaRef.current ? arenaRef.current.clientWidth : window.innerWidth;
       const targetScale = Math.min(0.88, Math.max(0.3, (arenaWidth - 16) / ORBIT_STAGE_SIZE));
       setZoomScale(targetScale);
@@ -199,7 +196,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [viewMode]);
+  }, []);
 
   // Map database skills into celestial orbital bodies with intelligent categorizations
   const allSkillsList: SkillItem[] = useMemo(() => {
@@ -462,51 +459,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
   };
 
   return (
-    <div className="relative w-full flex flex-col items-center justify-center select-none py-2 space-y-5">
-      {/* Top View Switcher Controls */}
-      <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Technical skills view mode"
-          className="flex items-center gap-1.5 p-1 rounded-xl border border-[#1f2432] bg-[#0c0e14] w-full sm:w-fit"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'orbital'}
-            onClick={() => {
-              userToggledModeRef.current = true;
-              setViewMode('orbital');
-            }}
-            className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer ${
-              viewMode === 'orbital'
-                ? 'bg-zinc-800 text-white font-medium shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <Orbit className="h-3.5 w-3.5 text-cyan-400" />
-            <span>Orbital Simulation</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'matrix'}
-            onClick={() => {
-              userToggledModeRef.current = true;
-              setViewMode('matrix');
-            }}
-            className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer ${
-              viewMode === 'matrix'
-                ? 'bg-zinc-800 text-white font-medium shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <LayoutGrid className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Skills Matrix View</span>
-          </button>
-        </div>
-      </div>
-
+    <div className="relative w-full flex flex-col items-center justify-center select-none py-2">
       {/* MODE 1: CELESTIAL ORBITAL VIEW */}
       {viewMode === 'orbital' && (
         <div className="w-full space-y-4">
