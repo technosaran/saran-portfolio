@@ -142,6 +142,6 @@ export function proxy(request: NextRequest): NextResponse {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|models/|favicon.ico|favicon.svg|manifest.webmanifest|robots.txt|sitemap.xml|opengraph-image|twitter-image).*)',
+    '/((?!_next/static|_next/image|models/|favicon.ico|favicon.svg|icon|apple-icon|manifest.webmanifest|robots.txt|sitemap.xml|llms.txt|resume.pdf|opengraph-image|twitter-image).*)',
   ],
 };

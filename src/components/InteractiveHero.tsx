@@ -1,7 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Sparkles, Terminal, Layers } from 'lucide-react';
+import { GithubIcon, LinkedinIcon, LeetCodeIcon } from './SocialIcons';
 import { Profile } from '@/lib/neon/db';
 import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 
@@ -31,84 +32,140 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
     sanitizeExternalUrl(profile.leetcode_url) || 'https://leetcode.com/u/Saran-R/';
 
   return (
-    <section id="home" className="pt-12 pb-10 sm:pt-16 sm:pb-14 border-b border-[#1e222d]">
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div className="lg:col-span-7 flex items-start gap-5">
-            {/* Intentional personal monogram — no placeholder image */}
-            <div
-              aria-hidden="true"
-              className="hidden sm:flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#2a303f] bg-[#111319] text-sm font-semibold tracking-tight text-zinc-200 mt-1"
-            >
-              SR
+    <section
+      id="home"
+      aria-labelledby="hero-heading"
+      className="relative overflow-hidden pt-12 pb-14 sm:pt-16 sm:pb-20 border-b border-[#1b2132]"
+    >
+      {/* Subtle studio dot pattern & localized color wash */}
+      <div className="pointer-events-none absolute inset-0 studio-dot-grid opacity-45" aria-hidden="true" />
+      <div
+        className="pointer-events-none absolute -top-24 left-1/3 h-72 w-72 rounded-full bg-cyan-500/10 blur-3xl"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute top-16 right-8 h-80 w-80 rounded-full bg-violet-500/12 blur-3xl"
+        aria-hidden="true"
+      />
+
+      <div className="relative mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            {/* Human status pill */}
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#232b42] bg-[#0e121e]/90 px-3.5 py-1.5 text-xs text-zinc-300 shadow-sm">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+              <span className="font-medium text-emerald-300">Open to Internships &amp; 2027 SWE / AI-ML Roles</span>
+              <span className="text-zinc-600" aria-hidden="true">·</span>
+              <span className="text-zinc-400 font-mono text-[11px]">{profile.location || 'Chennai, IN'}</span>
             </div>
 
-            <div className="space-y-4 max-w-2xl">
-              <div className="space-y-1.5">
-                <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-semibold tracking-tight text-zinc-50">
-                  {displayName}
-                </h1>
-                <p className="text-sm sm:text-base text-zinc-300 font-normal">
-                  AI &amp; ML Engineering Student · Java &amp; Full-Stack Development
-                </p>
-                <p className="text-xs sm:text-sm text-zinc-400">
-                  {profile.college || 'Panimalar Engineering College'} ({profile.graduation_year || '2023–2027'}) · {profile.location || 'Chennai, Tamil Nadu'}
-                </p>
-              </div>
+            <div className="space-y-3 max-w-2xl">
+              <h1
+                id="hero-heading"
+                className="text-3xl sm:text-5xl lg:text-[3.1rem] font-bold tracking-tight text-white leading-[1.08]"
+              >
+                Hey, I&apos;m <span className="gradient-ink">{displayName}</span>.
+              </h1>
 
-              <p className="text-sm sm:text-[15px] text-zinc-300 leading-relaxed">
-                I&apos;m an undergraduate AI &amp; ML student interested in Java backend programming, full-stack web development, and applied machine learning. I enjoy building practical applications end to end—from relational database design to clean user interfaces.
+              <p className="text-base sm:text-lg text-zinc-200 font-medium leading-snug">
+                AI &amp; ML Engineering undergrad building{' '}
+                <span className="text-cyan-300">full-stack web apps</span>,{' '}
+                <span className="text-amber-300">Java systems</span>, and{' '}
+                <span className="text-violet-300">applied ML pipelines</span>.
               </p>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-sm">
-                <a
-                  href="/resume.pdf"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 hover:bg-white text-zinc-950 px-3.5 py-2 text-xs font-medium transition-colors"
-                >
-                  <span>Resume</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
+              <p className="text-sm sm:text-[15px] text-zinc-400 leading-relaxed pt-1">
+                Studying B.Tech in AI &amp; ML at {profile.college || 'Panimalar Engineering College'} ({profile.graduation_year || '2023–2027'}). I like taking ideas all the way from relational PostgreSQL schemas and backend APIs to clean, responsive interfaces and real-time computer vision models.
+              </p>
+            </div>
 
+            {/* Domain Focus Chips */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-amber-200 font-mono">
+                <Terminal className="h-3.5 w-3.5 text-amber-400" />
+                Java &amp; DSA
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/25 bg-cyan-500/10 px-2.5 py-1 text-cyan-200 font-mono">
+                <Layers className="h-3.5 w-3.5 text-cyan-400" />
+                Next.js · TypeScript · Postgres
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/25 bg-violet-500/10 px-2.5 py-1 text-violet-200 font-mono">
+                <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+                PyTorch · OpenCV · SpaCy
+              </span>
+            </div>
+
+            {/* Primary Actions */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href="/resume.pdf"
+                type="application/pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="View Saran R Resume (PDF)"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 hover:brightness-110 text-zinc-950 px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-[0_8px_24px_-6px_rgba(34,211,238,0.45)] transition-all"
+              >
+                <span>View Resume</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </a>
+
+              <a
+                href="#contact"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/35 bg-indigo-500/12 hover:bg-indigo-500/20 text-indigo-200 px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+              >
+                <span>Get in Touch</span>
+              </a>
+
+              <div className="flex items-center gap-2 pl-1">
                 <a
                   href={githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs sm:text-sm text-zinc-300 hover:text-emerald-400 underline decoration-zinc-700 underline-offset-4 hover:decoration-emerald-400 transition-colors"
+                  aria-label="GitHub"
+                  title="GitHub"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#232a3e] bg-[#0e121d] hover:border-cyan-400/50 hover:text-cyan-300 px-3 py-2 text-xs text-zinc-300 transition-colors"
                 >
-                  <span>GitHub</span>
-                </a>
-
-                <a
-                  href="#contact"
-                  className="inline-flex items-center gap-1 text-xs sm:text-sm text-zinc-300 hover:text-emerald-400 underline decoration-zinc-700 underline-offset-4 hover:decoration-emerald-400 transition-colors"
-                >
-                  <span>Contact</span>
+                  <GithubIcon className="h-4 w-4" />
+                  <span className="hidden sm:inline">GitHub</span>
                 </a>
 
                 <a
                   href={linkedinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs sm:text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+                  aria-label="LinkedIn"
+                  title="LinkedIn"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#232a3e] bg-[#0e121d] hover:border-sky-400/50 hover:text-sky-300 px-3 py-2 text-xs text-zinc-300 transition-colors"
                 >
-                  <span>LinkedIn</span>
+                  <LinkedinIcon className="h-4 w-4" />
+                  <span className="hidden sm:inline">LinkedIn</span>
                 </a>
 
                 <a
                   href={leetcodeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs sm:text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+                  aria-label="LeetCode"
+                  title="LeetCode"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#232a3e] bg-[#0e121d] hover:border-amber-400/50 hover:text-amber-300 px-3 py-2 text-xs text-zinc-300 transition-colors"
                 >
-                  <span>LeetCode</span>
+                  <LeetCodeIcon className="h-4 w-4" />
+                  <span className="hidden sm:inline">LeetCode</span>
                 </a>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5">
+          {/* 3D Robot */}
+          <div className="lg:col-span-5 relative">
+            <div
+              className="pointer-events-none absolute top-4 left-6 h-44 w-44 rounded-full bg-cyan-500/15 blur-3xl"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute bottom-4 right-6 h-44 w-44 rounded-full bg-fuchsia-500/12 blur-3xl"
+              aria-hidden="true"
+            />
             <RobotCanvas />
           </div>
         </div>

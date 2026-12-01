@@ -1,7 +1,15 @@
 import { ImageResponse } from 'next/og';
+import { getCachedPortfolioData } from '@/lib/data/portfolio-cache';
+import {
+  DEFAULT_ROLE_TITLE,
+  normalizeDashes,
+  normalizeDisplayName,
+  truncateAtWordBoundary,
+} from '@/lib/seo';
 import { getSiteUrl } from '@/lib/site';
 
 export const runtime = 'nodejs';
+export const revalidate = 3600;
 export const alt = 'Saran R | AI & ML Engineering Student and Full-Stack Developer';
 export const size = {
   width: 1200,
@@ -19,6 +27,41 @@ function getSiteHost(siteUrl: string): string {
 
 export default async function Image() {
   const siteHost = getSiteHost(getSiteUrl());
+
+  let displayName = 'Saran R';
+  let roleTitle = DEFAULT_ROLE_TITLE;
+  let summary =
+    'Full-Stack platforms, cloud infrastructure, computer vision pipelines, and deep learning architectures. Panimalar Engineering College (2023-2027).';
+  let tags = [
+    'Next.js',
+    'TypeScript',
+    'Java',
+    'PyTorch',
+    'AWS Cloud',
+    'PostgreSQL',
+    'Docker',
+  ];
+
+  try {
+    const { profile, skills } = await getCachedPortfolioData();
+    displayName = normalizeDisplayName(profile.full_name);
+    roleTitle = normalizeDashes(profile.title || DEFAULT_ROLE_TITLE);
+    summary = truncateAtWordBoundary(
+      `${profile.college || 'Panimalar Engineering College'} (${profile.graduation_year || '2023-2027'}) - ${profile.bio || summary}`,
+      165
+    );
+
+    if (skills.length > 0) {
+      const preferred = skills
+        .map((s) => normalizeDashes(s.name))
+        .filter((name) => name.length <= 18);
+      if (preferred.length >= 5) {
+        tags = preferred.slice(0, 7);
+      }
+    }
+  } catch {
+    // Keep resilient static defaults if data fetch fails during image rendering
+  }
 
   return new ImageResponse(
     (
@@ -95,7 +138,7 @@ export default async function Image() {
               color: '#ffffff',
             }}
           >
-            Saran R
+            {displayName}
           </div>
           <div
             style={{
@@ -105,31 +148,23 @@ export default async function Image() {
               letterSpacing: '-0.5px',
             }}
           >
-            AI &amp; ML Engineering Student | Java &amp; Full-Stack Developer
+            {roleTitle}
           </div>
           <div
             style={{
               fontSize: '19px',
               color: '#94a3b8',
-              maxWidth: '860px',
+              maxWidth: '900px',
               lineHeight: 1.5,
             }}
           >
-            Full-Stack platforms, cloud infrastructure, computer vision pipelines, and deep learning architectures. Panimalar Engineering College (2023-2027).
+            {summary}
           </div>
         </div>
 
         {/* Bottom Tech Stack Tags */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {[
-            'Next.js 16',
-            'TypeScript',
-            'PyTorch',
-            'AWS Cloud',
-            'PostgreSQL',
-            'Docker',
-            'Computer Vision',
-          ].map((tag) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          {tags.map((tag) => (
             <div
               key={tag}
               style={{

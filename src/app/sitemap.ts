@@ -11,6 +11,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 1.0,
+      images: [`${baseUrl}/opengraph-image`],
+    },
+    {
+      url: `${baseUrl}/resume.pdf`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly',
+      priority: 0.8,
     },
     {
       url: `${baseUrl}/privacy`,

@@ -1,20 +1,64 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import {
+  DEFAULT_SITE_LOCALE,
+  DEFAULT_TWITTER_HANDLE,
+  buildSubpageJsonLd,
+} from '@/lib/seo';
+
+const PRIVACY_DESCRIPTION =
+  'Privacy Policy for Saran R developer portfolio (technosaran.me). Details on contact form storage in Neon PostgreSQL, HttpOnly admin session cookies, optional Google Analytics, and public developer metrics.';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
-  description:
-    'Privacy Policy for Saran R developer portfolio (technosaran.me). Details on contact form storage in Neon PostgreSQL, HttpOnly admin session cookies, optional Google Analytics, and public developer metrics.',
+  description: PRIVACY_DESCRIPTION,
   alternates: {
     canonical: '/privacy',
+  },
+  openGraph: {
+    type: 'website',
+    locale: DEFAULT_SITE_LOCALE,
+    title: 'Privacy Policy | Saran R',
+    description: PRIVACY_DESCRIPTION,
+    url: '/privacy',
+    siteName: 'Saran R | Developer Portfolio',
+    images: [
+      {
+        url: '/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Privacy Policy | Saran R Portfolio',
+        type: 'image/png',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Privacy Policy | Saran R',
+    description: PRIVACY_DESCRIPTION,
+    creator: DEFAULT_TWITTER_HANDLE,
+    site: DEFAULT_TWITTER_HANDLE,
+    images: ['/twitter-image'],
   },
 };
 
 export default function PrivacyPage() {
+  const jsonLd = buildSubpageJsonLd({
+    path: '/privacy',
+    title: 'Privacy Policy',
+    description: PRIVACY_DESCRIPTION,
+  });
+
   return (
-    <div className="min-h-screen bg-[#0b0c10] text-zinc-100 selection:bg-emerald-500/20 selection:text-emerald-100">
-      <header className="border-b border-[#1e222d] bg-[#0b0c10]">
+    <div className="min-h-screen bg-[#08090f] text-zinc-100 selection:bg-cyan-500/25 selection:text-cyan-100">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
+      <header className="border-b border-[#1b2132] bg-[#08090f]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-5 sm:px-8 h-14">
           <Link
             href="/"

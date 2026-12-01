@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: '404 | Page Not Found',
+  title: 'Page Not Found',
   description:
     'The requested page could not be found. Return to the Saran R developer portfolio homepage.',
   robots: {

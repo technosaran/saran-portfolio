@@ -13,7 +13,7 @@ import { useRealtimeData } from '@/components/RealtimePortfolioProvider';
 import { GitHubActivityData } from '@/services/github.service';
 import { LeetCodeActivityData } from '@/services/leetcode.service';
 import { sanitizeExternalUrl } from '@/lib/security/sanitize';
-import { ArrowUp, Mail } from 'lucide-react';
+import { ArrowUp, Mail, GraduationCap, Compass, Code2, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 
 interface PortfolioSectionsLiveProps {
@@ -54,57 +54,92 @@ export default function PortfolioSectionsLive({
     <>
       <InteractiveHero profile={profile} />
 
-      {/* About */}
-      <section id="about" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
-          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-            About
-          </h2>
+      {/* 01 // About */}
+      <section id="about" aria-labelledby="about-heading" className="py-16 sm:py-20 border-b border-[#1b2132]">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">
+                <span className="h-1.5 w-4 rounded-full bg-indigo-400" aria-hidden="true" />
+                01 · About Me
+              </span>
+              <h2 id="about-heading" className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                How I think &amp; build
+              </h2>
+            </div>
+          </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-8 space-y-4 text-sm sm:text-[15px] text-zinc-300 leading-relaxed">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            <div className="lg:col-span-7 space-y-4 text-sm sm:text-[15px] text-zinc-300 leading-relaxed">
               <p>
-                I study Artificial Intelligence &amp; Machine Learning (B.Tech, 2023–2027) at Panimalar Engineering College in Chennai, alongside core computer science coursework in data structures, object-oriented programming in Java, databases, and operating systems.
+                I study Artificial Intelligence &amp; Machine Learning (B.Tech, 2023–2027) at{' '}
+                <span className="text-white font-medium">Panimalar Engineering College</span> in Chennai, alongside core computer science coursework in data structures, object-oriented programming in Java, databases, and operating systems.
               </p>
               <p>
-                Day to day, I work with Java for problem solving and object-oriented code, TypeScript, React, Next.js, and PostgreSQL for web applications, and Python (PyTorch, OpenCV, Scikit-Learn, and SpaCy) for computer vision and NLP coursework projects.
+                Day to day, I split my time between{' '}
+                <span className="text-amber-300">Java</span> for DSA and object-oriented code,{' '}
+                <span className="text-cyan-300">TypeScript, React, Next.js &amp; PostgreSQL</span> for web products, and{' '}
+                <span className="text-violet-300">Python (PyTorch, OpenCV, Scikit-Learn, SpaCy)</span> for computer vision and NLP coursework.
               </p>
               <p>
-                Right now I am iterating on arthaX, a personal financial tracking web app backed by PostgreSQL with Row Level Security, while practicing algorithmic problem solving and SQL queries. I am looking for entry-level Software Engineer, Java Developer, Full-Stack Developer, or AI/ML internships and 2027 graduate roles.
+                Right now I&apos;m iterating on <span className="text-emerald-300 font-medium">arthaX</span>, a personal financial tracking web app backed by PostgreSQL with Row Level Security, while sharpening algorithmic problem solving and SQL queries.
               </p>
             </div>
 
-            <dl className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#1e222d] pt-5 lg:pt-0 lg:pl-8 space-y-3 text-sm">
-              <div>
-                <dt className="text-xs text-zinc-500">Degree</dt>
-                <dd className="text-zinc-200 mt-0.5">{profile.degree}</dd>
+            {/* Colorful At-a-Glance Cards */}
+            <dl className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 text-sm">
+              <div className="rounded-xl border border-[#22293e] bg-[#0e111b] p-4 border-l-2 border-l-indigo-400 card-bevel">
+                <dt className="flex items-center gap-2 text-xs font-mono text-indigo-300">
+                  <GraduationCap className="h-3.5 w-3.5" />
+                  <span>Degree &amp; College</span>
+                </dt>
+                <dd className="text-zinc-100 font-medium mt-1">{profile.degree}</dd>
+                <dd className="text-xs text-zinc-400 mt-0.5">
+                  {profile.college} · {profile.graduation_year}
+                </dd>
               </div>
-              <div>
-                <dt className="text-xs text-zinc-500">College</dt>
-                <dd className="text-zinc-200 mt-0.5">{profile.college} ({profile.graduation_year})</dd>
+
+              <div className="rounded-xl border border-[#22293e] bg-[#0e111b] p-4 border-l-2 border-l-cyan-400 card-bevel">
+                <dt className="flex items-center gap-2 text-xs font-mono text-cyan-300">
+                  <Code2 className="h-3.5 w-3.5" />
+                  <span>Core Stack</span>
+                </dt>
+                <dd className="text-zinc-100 mt-1">Java, Next.js / TypeScript, PostgreSQL &amp; Applied ML</dd>
               </div>
-              <div>
-                <dt className="text-xs text-zinc-500">Focus Areas</dt>
-                <dd className="text-zinc-200 mt-0.5">Java, Full-Stack Web (Next.js / PostgreSQL), Applied ML</dd>
+
+              <div className="rounded-xl border border-[#22293e] bg-[#0e111b] p-4 border-l-2 border-l-emerald-400 card-bevel">
+                <dt className="flex items-center gap-2 text-xs font-mono text-emerald-300">
+                  <Briefcase className="h-3.5 w-3.5" />
+                  <span>Target Roles</span>
+                </dt>
+                <dd className="text-zinc-100 mt-1">SWE / Java / Full-Stack / AI-ML Internships &amp; 2027 Roles</dd>
               </div>
-              <div>
-                <dt className="text-xs text-zinc-500">Looking For</dt>
-                <dd className="text-zinc-200 mt-0.5">SWE / Java / Full-Stack / AI-ML Internships &amp; 2027 Roles</dd>
+
+              <div className="rounded-xl border border-[#22293e] bg-[#0e111b] p-4 border-l-2 border-l-amber-400 card-bevel">
+                <dt className="flex items-center gap-2 text-xs font-mono text-amber-300">
+                  <Compass className="h-3.5 w-3.5" />
+                  <span>Based In</span>
+                </dt>
+                <dd className="text-zinc-100 mt-1">{profile.location || 'Chennai, Tamil Nadu'} (IST)</dd>
               </div>
             </dl>
           </div>
         </div>
       </section>
 
-      {/* Projects — Primary Visual Focus */}
-      <section id="projects" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
-          <div className="space-y-1">
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-              Projects
+      {/* 02 // Projects */}
+      <section id="projects" aria-labelledby="projects-heading" className="py-16 sm:py-20 border-b border-[#1b2132]">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-8">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-emerald-400">
+              <span className="h-1.5 w-4 rounded-full bg-emerald-400" aria-hidden="true" />
+              02 · Projects
+            </span>
+            <h2 id="projects-heading" className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Things I&apos;ve built
             </h2>
             <p className="text-sm text-zinc-400">
-              Selected web applications and applied machine learning work.
+              Full-stack web apps, computer vision, and NLP systems built end to end.
             </p>
           </div>
 
@@ -112,23 +147,35 @@ export default function PortfolioSectionsLive({
         </div>
       </section>
 
-      {/* Skills */}
-      <section id="skills" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
-          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-            Skills
-          </h2>
+      {/* 03 // Skills */}
+      <section id="skills" aria-labelledby="skills-heading" className="py-16 sm:py-20 border-b border-[#1b2132]">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-7">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-cyan-400">
+              <span className="h-1.5 w-4 rounded-full bg-cyan-400" aria-hidden="true" />
+              03 · Technical Stack
+            </span>
+            <h2 id="skills-heading" className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Tools &amp; technologies
+            </h2>
+          </div>
 
           <SkillsNucleus skills={cleanedSkills} />
         </div>
       </section>
 
-      {/* Experience & Education */}
-      <section id="experience" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
-          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-            Experience &amp; Education
-          </h2>
+      {/* 04 // Experience & Education */}
+      <section id="experience" aria-labelledby="experience-heading" className="py-16 sm:py-20 border-b border-[#1b2132]">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-8">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-amber-400">
+              <span className="h-1.5 w-4 rounded-full bg-amber-400" aria-hidden="true" />
+              04 · Experience &amp; Education
+            </span>
+            <h2 id="experience-heading" className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Where I&apos;ve learned &amp; shipped
+            </h2>
+          </div>
 
           <ExperienceTimeline
             experience={experience}
@@ -138,15 +185,19 @@ export default function PortfolioSectionsLive({
         </div>
       </section>
 
-      {/* Certifications */}
-      <section id="certifications" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
-          <div className="space-y-1">
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-              Certifications
+      {/* 05 // Certifications */}
+      <section id="certifications" aria-labelledby="certifications-heading" className="py-16 sm:py-20 border-b border-[#1b2132]">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-8">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-violet-400">
+              <span className="h-1.5 w-4 rounded-full bg-violet-400" aria-hidden="true" />
+              05 · Certifications
+            </span>
+            <h2 id="certifications-heading" className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Courses &amp; credentials
             </h2>
             <p className="text-sm text-zinc-400">
-              Completed coursework and technical programs.
+              Verified programs across Java, cloud infrastructure, and applied AI.
             </p>
           </div>
 
@@ -154,12 +205,18 @@ export default function PortfolioSectionsLive({
         </div>
       </section>
 
-      {/* GitHub & LeetCode Activity — Placed below Projects, Skills, and Experience */}
-      <section id="activity" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
-          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-            GitHub &amp; LeetCode
-          </h2>
+      {/* 06 // GitHub & LeetCode Activity */}
+      <section id="activity" aria-labelledby="activity-heading" className="py-16 sm:py-20 border-b border-[#1b2132]">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-8">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-orange-400">
+              <span className="h-1.5 w-4 rounded-full bg-orange-400" aria-hidden="true" />
+              06 · Coding Activity
+            </span>
+            <h2 id="activity-heading" className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              GitHub &amp; LeetCode pulse
+            </h2>
+          </div>
 
           <ActivityShowcase
             initialGithubData={initialGithubData}
@@ -168,32 +225,38 @@ export default function PortfolioSectionsLive({
         </div>
       </section>
 
-      {/* Contact */}
-      <section id="contact" className="py-12 sm:py-16">
-        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
-          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-            Contact
-          </h2>
+      {/* 07 // Contact */}
+      <section id="contact" aria-labelledby="contact-heading" className="py-16 sm:py-20">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-8">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-rose-400">
+              <span className="h-1.5 w-4 rounded-full bg-rose-400" aria-hidden="true" />
+              07 · Contact
+            </span>
+            <h2 id="contact-heading" className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Let&apos;s build something
+            </h2>
+          </div>
 
           <ContactSection profile={profile} />
         </div>
       </section>
 
-      {/* Minimal Footer */}
-      <footer className="border-t border-[#1e222d] py-8 text-xs text-zinc-500">
+      {/* Footer */}
+      <footer className="border-t border-[#1b2132] bg-[#07080d] py-8 text-xs text-zinc-400">
         <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
-            <span>© {new Date().getFullYear()} Saran R</span>
-            <span aria-hidden="true">·</span>
-            <Link href="/privacy" className="hover:text-zinc-200 transition-colors">
+            <span className="text-zinc-200 font-medium">© {new Date().getFullYear()} Saran R</span>
+            <span aria-hidden="true" className="text-zinc-600">·</span>
+            <Link href="/privacy" className="hover:text-cyan-300 transition-colors">
               Privacy
             </Link>
-            <span aria-hidden="true">·</span>
-            <Link href="/terms" className="hover:text-zinc-200 transition-colors">
+            <span aria-hidden="true" className="text-zinc-600">·</span>
+            <Link href="/terms" className="hover:text-cyan-300 transition-colors">
               Terms
             </Link>
-            <span aria-hidden="true">·</span>
-            <Link href="/admin" prefetch={false} className="hover:text-zinc-200 transition-colors">
+            <span aria-hidden="true" className="text-zinc-600">·</span>
+            <Link href="/admin" prefetch={false} className="hover:text-emerald-300 transition-colors">
               Admin
             </Link>
           </div>
@@ -203,7 +266,7 @@ export default function PortfolioSectionsLive({
               href={githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-zinc-200 transition-colors"
+              className="hover:text-cyan-300 transition-colors"
               aria-label="GitHub profile"
               title="GitHub"
             >
@@ -213,7 +276,7 @@ export default function PortfolioSectionsLive({
               href={linkedinUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-zinc-200 transition-colors"
+              className="hover:text-sky-400 transition-colors"
               aria-label="LinkedIn profile"
               title="LinkedIn"
             >
@@ -223,7 +286,7 @@ export default function PortfolioSectionsLive({
               href={leetcodeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-zinc-200 transition-colors"
+              className="hover:text-amber-400 transition-colors"
               aria-label="LeetCode profile"
               title="LeetCode"
             >
@@ -231,7 +294,7 @@ export default function PortfolioSectionsLive({
             </a>
             <a
               href={`mailto:${profile.email}`}
-              className="hover:text-zinc-200 transition-colors"
+              className="hover:text-rose-400 transition-colors"
               aria-label="Send email"
               title={`Email ${profile.email}`}
             >
@@ -239,7 +302,7 @@ export default function PortfolioSectionsLive({
             </a>
             <a
               href="#home"
-              className="inline-flex items-center gap-1 hover:text-zinc-200 transition-colors ml-2"
+              className="inline-flex items-center gap-1 rounded-full border border-[#22293e] bg-[#0e111b] px-2.5 py-1 hover:border-cyan-400/50 hover:text-cyan-300 transition-colors ml-1"
             >
               <span>Top</span>
               <ArrowUp className="h-3 w-3" />

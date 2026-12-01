@@ -34,6 +34,7 @@ import {
   ADMIN_SECONDARY_BTN_CLASS,
   InlineDeleteButton,
 } from '@/components/admin/AdminUi';
+import { McpConnectCard } from '@/components/admin/McpConnectCard';
 
 type AdminTab =
   | 'overview'
@@ -1861,68 +1862,72 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            {/* 7. SECURITY */}
+            {/* 7. SECURITY & MCP */}
             {activeTab === 'settings' && (
-              <div className={`${ADMIN_CARD_CLASS} max-w-md p-6 space-y-4`}>
-                <div>
-                  <h1 className="text-lg font-semibold text-zinc-100">Security &amp; Password</h1>
-                  <p className="text-xs text-zinc-400 mt-1">
-                    Updating your password revokes all active sessions and requires signing back in.
-                  </p>
+              <div className="space-y-6">
+                <div className={`${ADMIN_CARD_CLASS} max-w-md p-6 space-y-4`}>
+                  <div>
+                    <h1 className="text-lg font-semibold text-zinc-100">Security &amp; Password</h1>
+                    <p className="text-xs text-zinc-400 mt-1">
+                      Updating your password revokes all active sessions and requires signing back in.
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleChangePassword} className="space-y-4">
+                    <div>
+                      <label htmlFor="admin-current-password" className={ADMIN_LABEL_CLASS}>
+                        Current Password
+                      </label>
+                      <input
+                        id="admin-current-password"
+                        type={showPasswords ? 'text' : 'password'}
+                        required
+                        autoComplete="current-password"
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        className={ADMIN_INPUT_CLASS}
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="admin-new-password" className={ADMIN_LABEL_CLASS}>
+                        New Password (min 8 chars)
+                      </label>
+                      <input
+                        id="admin-new-password"
+                        type={showPasswords ? 'text' : 'password'}
+                        required
+                        minLength={8}
+                        autoComplete="new-password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        className={ADMIN_INPUT_CLASS}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowPasswords((prev) => !prev)}
+                        className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                      >
+                        {showPasswords ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                        <span>{showPasswords ? 'Hide passwords' : 'Show passwords'}</span>
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={saving || !currentPassword || newPassword.length < 8}
+                        className={ADMIN_PRIMARY_BTN_CLASS}
+                      >
+                        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                        <span>Update Password</span>
+                      </button>
+                    </div>
+                  </form>
                 </div>
 
-                <form onSubmit={handleChangePassword} className="space-y-4">
-                  <div>
-                    <label htmlFor="admin-current-password" className={ADMIN_LABEL_CLASS}>
-                      Current Password
-                    </label>
-                    <input
-                      id="admin-current-password"
-                      type={showPasswords ? 'text' : 'password'}
-                      required
-                      autoComplete="current-password"
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      className={ADMIN_INPUT_CLASS}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="admin-new-password" className={ADMIN_LABEL_CLASS}>
-                      New Password (min 8 chars)
-                    </label>
-                    <input
-                      id="admin-new-password"
-                      type={showPasswords ? 'text' : 'password'}
-                      required
-                      minLength={8}
-                      autoComplete="new-password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className={ADMIN_INPUT_CLASS}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setShowPasswords((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer"
-                    >
-                      {showPasswords ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                      <span>{showPasswords ? 'Hide passwords' : 'Show passwords'}</span>
-                    </button>
-
-                    <button
-                      type="submit"
-                      disabled={saving || !currentPassword || newPassword.length < 8}
-                      className={ADMIN_PRIMARY_BTN_CLASS}
-                    >
-                      {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                      <span>Update Password</span>
-                    </button>
-                  </div>
-                </form>
+                <McpConnectCard />
               </div>
             )}
           </main>

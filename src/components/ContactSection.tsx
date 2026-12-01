@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Mail,
+  Phone,
+  MapPin,
   Send,
   Copy,
   Check,
@@ -174,105 +176,117 @@ export default function ContactSection({ profile }: ContactSectionProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start border-t border-[#1e222d] pt-7">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
       {/* Direct Details */}
-      <div className="lg:col-span-5 space-y-6">
-        <p className="text-sm text-zinc-300 leading-relaxed">
-          If you are hiring for internships or 2027 entry-level software engineering or AI/ML roles, feel free to reach out directly or send a note here.
+      <div className="lg:col-span-5 space-y-5">
+        <p className="text-sm sm:text-[15px] text-zinc-300 leading-relaxed">
+          Hiring for software engineering or AI/ML internships, 2027 graduate roles, or want to collaborate on a build? Drop a note here or reach out directly.
         </p>
 
-        <dl className="space-y-4 text-sm">
-          <div>
-            <dt className="text-xs text-zinc-500">Email</dt>
-            <dd className="mt-0.5 flex items-center justify-between gap-2">
-              <a
-                href={`mailto:${profile.email}`}
-                className="text-zinc-200 hover:text-emerald-400 transition-colors truncate"
-              >
-                {profile.email}
-              </a>
-              <button
-                type="button"
-                onClick={() => copyDetail(profile.email, 'Email')}
-                aria-label="Copy email address"
-                className="p-1.5 text-zinc-500 hover:text-zinc-200 cursor-pointer shrink-0"
-                title="Copy email"
-              >
-                {copiedType === 'Email' ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </dd>
+        <div className="space-y-3 text-sm">
+          <div className="rounded-xl border border-[#20273d] bg-[#0e111b] p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 shrink-0">
+                <Mail className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <span className="text-[11px] font-mono text-zinc-400 block">Email</span>
+                <a
+                  href={`mailto:${profile.email}`}
+                  className="text-zinc-100 hover:text-cyan-300 transition-colors truncate block font-medium"
+                >
+                  {profile.email}
+                </a>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => copyDetail(profile.email, 'Email')}
+              aria-label="Copy email address"
+              className="p-2 rounded-lg border border-[#22293e] bg-[#090b12] text-zinc-400 hover:text-cyan-300 hover:border-cyan-500/40 cursor-pointer shrink-0 transition-colors"
+              title="Copy email"
+            >
+              {copiedType === 'Email' ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+            </button>
           </div>
 
-          <div>
-            <dt className="text-xs text-zinc-500">Phone</dt>
-            <dd className="mt-0.5 flex items-center justify-between gap-2">
-              <a
-                href={`tel:${profile.phone.replace(/\s+/g, '')}`}
-                className="text-zinc-200 hover:text-white transition-colors truncate"
-              >
-                {profile.phone}
-              </a>
-              <button
-                type="button"
-                onClick={() => copyDetail(profile.phone, 'Phone')}
-                aria-label="Copy phone number"
-                className="p-1.5 text-zinc-500 hover:text-zinc-200 cursor-pointer shrink-0"
-                title="Copy phone"
-              >
-                {copiedType === 'Phone' ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </dd>
+          <div className="rounded-xl border border-[#20273d] bg-[#0e111b] p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 shrink-0">
+                <Phone className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <span className="text-[11px] font-mono text-zinc-400 block">Phone</span>
+                <a
+                  href={`tel:${profile.phone.replace(/\s+/g, '')}`}
+                  className="text-zinc-100 hover:text-emerald-300 transition-colors truncate block font-medium"
+                >
+                  {profile.phone}
+                </a>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => copyDetail(profile.phone, 'Phone')}
+              aria-label="Copy phone number"
+              className="p-2 rounded-lg border border-[#22293e] bg-[#090b12] text-zinc-400 hover:text-emerald-300 hover:border-emerald-500/40 cursor-pointer shrink-0 transition-colors"
+              title="Copy phone"
+            >
+              {copiedType === 'Phone' ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+            </button>
           </div>
 
-          <div>
-            <dt className="text-xs text-zinc-500">Location</dt>
-            <dd className="mt-0.5 text-zinc-200">{profile.location} (IST · UTC+5:30)</dd>
+          <div className="rounded-xl border border-[#20273d] bg-[#0e111b] p-3.5 flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 shrink-0">
+              <MapPin className="h-4 w-4" />
+            </span>
+            <div>
+              <span className="text-[11px] font-mono text-zinc-400 block">Location</span>
+              <span className="text-zinc-100 font-medium">{profile.location} (IST · UTC+5:30)</span>
+            </div>
           </div>
+        </div>
 
-          <div>
-            <dt className="text-xs text-zinc-500">Links</dt>
-            <dd className="mt-1.5 flex flex-wrap items-center gap-4 text-sm">
-              <a
-                href={githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white underline decoration-zinc-700 underline-offset-4 transition-colors"
-              >
-                <GithubIcon className="h-4 w-4 shrink-0" />
-                <span>GitHub</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-              <a
-                href={linkedinUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-sky-400 underline decoration-zinc-700 underline-offset-4 transition-colors"
-              >
-                <LinkedinIcon className="h-4 w-4 shrink-0" />
-                <span>LinkedIn</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-emerald-400 underline decoration-zinc-700 underline-offset-4 transition-colors"
-              >
-                <WhatsappIcon className="h-4 w-4 shrink-0" />
-                <span>WhatsApp</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-            </dd>
-          </div>
-        </dl>
+        <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs">
+          <a
+            href={githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#232b42] bg-[#0e111b] hover:border-cyan-400/50 hover:text-cyan-300 px-3 py-2 text-zinc-200 transition-colors"
+          >
+            <GithubIcon className="h-4 w-4 shrink-0" />
+            <span>GitHub</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+          <a
+            href={linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#232b42] bg-[#0e111b] hover:border-sky-400/50 hover:text-sky-300 px-3 py-2 text-zinc-200 transition-colors"
+          >
+            <LinkedinIcon className="h-4 w-4 shrink-0" />
+            <span>LinkedIn</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#232b42] bg-[#0e111b] hover:border-emerald-400/50 hover:text-emerald-300 px-3 py-2 text-zinc-200 transition-colors"
+          >
+            <WhatsappIcon className="h-4 w-4 shrink-0" />
+            <span>WhatsApp</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+        </div>
       </div>
 
       {/* Contact Form */}
@@ -280,12 +294,17 @@ export default function ContactSection({ profile }: ContactSectionProps) {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="rounded-lg border border-[#1e222d] bg-[#0f1117] p-5 sm:p-6 space-y-4"
+          className="relative overflow-hidden rounded-2xl border border-[#20273d] bg-[#0d101a] card-bevel p-5 sm:p-6 space-y-5"
         >
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-rose-400 via-indigo-400 to-cyan-400"
+          />
+
           {submitStatus && (
             <div
               role={submitStatus.type === 'error' ? 'alert' : 'status'}
-              className={`rounded-md border px-3.5 py-2.5 text-xs flex items-start gap-2.5 ${
+              className={`rounded-xl border px-3.5 py-2.5 text-xs flex items-start gap-2.5 ${
                 submitStatus.type === 'success'
                   ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
                   : 'border-rose-500/35 bg-rose-500/10 text-rose-200'
@@ -316,8 +335,8 @@ export default function ContactSection({ profile }: ContactSectionProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="contact-name" className="text-xs text-zinc-300 block">
-                Your Name <span className="text-emerald-400">*</span>
+              <label htmlFor="contact-name" className="text-xs font-medium text-zinc-300 block">
+                Your Name <span className="text-rose-400">*</span>
               </label>
               <input
                 id="contact-name"
@@ -328,12 +347,12 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 value={senderName}
                 onChange={(e) => setSenderName(e.target.value)}
                 placeholder="Your full name"
-                className="w-full min-h-[40px] rounded-md border border-[#242936] bg-[#0b0c10] px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/70"
+                className="w-full min-h-[42px] rounded-xl border border-[#242c44] bg-[#080a11] px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-400/70 focus:outline-none transition-colors"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="contact-email" className="text-xs text-zinc-300 block">
+              <label htmlFor="contact-email" className="text-xs font-medium text-zinc-300 block">
                 Your Email
               </label>
               <input
@@ -343,32 +362,41 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 value={senderEmail}
                 onChange={(e) => setSenderEmail(e.target.value)}
                 placeholder="you@domain.com"
-                className="w-full min-h-[40px] rounded-md border border-[#242936] bg-[#0b0c10] px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/70"
+                className="w-full min-h-[42px] rounded-xl border border-[#242c44] bg-[#080a11] px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-400/70 focus:outline-none transition-colors"
               />
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="contact-topic" className="text-xs text-zinc-300 block">
-              Topic
-            </label>
-            <select
-              id="contact-topic"
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              className="w-full min-h-[40px] rounded-md border border-[#242936] bg-[#0b0c10] px-3 py-2 text-sm text-zinc-200 focus:border-emerald-500/70 cursor-pointer"
-            >
-              {TOPICS.map((t) => (
-                <option key={t} value={t} className="bg-zinc-900 text-zinc-200">
-                  {t}
-                </option>
-              ))}
-            </select>
+          <div className="space-y-2">
+            <span className="text-xs font-medium text-zinc-300 block">
+              What&apos;s this about?
+            </span>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Contact topic">
+              {TOPICS.map((t) => {
+                const selected = topic === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setTopic(t)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+                      selected
+                        ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200 shadow-sm'
+                        : 'border-[#232a40] bg-[#090b12] text-zinc-400 hover:text-zinc-200 hover:border-zinc-600'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-message" className="text-xs text-zinc-300 block">
-              Message <span className="text-emerald-400">*</span>
+            <label htmlFor="contact-message" className="text-xs font-medium text-zinc-300 block">
+              Message <span className="text-rose-400">*</span>
             </label>
             <textarea
               id="contact-message"
@@ -378,8 +406,8 @@ export default function ContactSection({ profile }: ContactSectionProps) {
               maxLength={1000}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Share role details, project scope, or timeline..."
-              className="w-full rounded-md border border-[#242936] bg-[#0b0c10] px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/70 resize-none"
+              placeholder="Share role details, project idea, or timeline..."
+              className="w-full rounded-xl border border-[#242c44] bg-[#080a11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-400/70 focus:outline-none resize-none transition-colors"
             />
           </div>
 
@@ -387,7 +415,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 rounded-md bg-zinc-100 hover:bg-white text-zinc-950 px-4 py-2 text-xs font-medium transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 hover:brightness-110 text-zinc-950 px-5 py-2 text-xs font-semibold shadow-[0_8px_22px_-6px_rgba(34,211,238,0.45)] transition-all cursor-pointer disabled:opacity-60"
             >
               {submitting ? (
                 <>
@@ -406,7 +434,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
               <button
                 type="button"
                 onClick={handleOpenEmailClient}
-                className="flex-1 sm:flex-initial min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-md border border-[#242936] bg-[#0b0c10] hover:border-zinc-500 px-3 py-2 text-xs text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#242c44] bg-[#090b12] hover:border-indigo-400/50 hover:text-indigo-200 px-3.5 py-2 text-xs text-zinc-300 transition-colors cursor-pointer"
               >
                 <Mail className="h-3.5 w-3.5" />
                 <span>Email App</span>
@@ -415,7 +443,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
               <button
                 type="button"
                 onClick={handleCopyMessage}
-                className="flex-1 sm:flex-initial min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-md border border-[#242936] bg-[#0b0c10] hover:border-zinc-500 px-3 py-2 text-xs text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#242c44] bg-[#090b12] hover:border-cyan-400/50 hover:text-cyan-200 px-3.5 py-2 text-xs text-zinc-300 transition-colors cursor-pointer"
               >
                 {copiedMsg ? (
                   <>
@@ -436,7 +464,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
             Messages are saved directly so Saran can follow up.{' '}
             <Link
               href="/privacy"
-              className="text-zinc-400 underline decoration-zinc-700 underline-offset-4 hover:text-emerald-400"
+              className="text-zinc-400 underline decoration-zinc-700 underline-offset-4 hover:text-cyan-300"
             >
               Privacy Policy
             </Link>

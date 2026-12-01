@@ -1,10 +1,21 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { createPortal } from 'react-dom';
 import { X, Cpu, ArrowUpRight } from 'lucide-react';
 import { Skill } from '@/lib/neon/db';
 import BrandLogo from './BrandLogo';
+
+const SkillsOrbit3D = dynamic(() => import('./SkillsOrbit3D'), {
+  ssr: false,
+  loading: () => (
+    <div
+      className="w-full h-[480px] sm:h-[520px] md:h-[600px] lg:h-[680px] xl:h-[720px]"
+      aria-hidden="true"
+    />
+  ),
+});
 
 export interface SkillItem {
   id: number | string;
@@ -86,16 +97,12 @@ export function groupSkillsByCategory(skills: SkillItem[]): Record<string, Skill
   return groups;
 }
 
-// Balanced Celestial Orbital Mechanics (880x880 stage, synchronized phase-locked orbits for zero pill overlap)
-const ORBIT_STAGE_SIZE = 880;
-const ORBIT_CENTER = ORBIT_STAGE_SIZE / 2;
-
-const CELESTIAL_ORBITS = {
-  orbit1: { radius: 120, duration: 72, offset: 12, label: 'Languages', dotClass: 'bg-cyan-400' },
-  orbit2: { radius: 208, duration: 72, offset: 12, label: 'Frameworks & Web', dotClass: 'bg-blue-400' },
-  orbit3: { radius: 296, duration: 72, offset: 10, label: 'AI & Machine Learning', dotClass: 'bg-amber-400' },
-  orbit4: { radius: 384, duration: 72, offset: 27, label: 'Cloud & Databases', dotClass: 'bg-emerald-400' },
-} as const;
+const ORBIT_OFFSETS: Record<number, number> = {
+  1: 12,
+  2: 12,
+  3: 10,
+  4: 27,
+};
 
 // Curated technical knowledge catalog with rich production contexts
 const DEFAULT_SKILLS_CATALOG: Omit<SkillItem, 'initialAngle'>[] = [
@@ -150,20 +157,14 @@ interface SkillsNucleusProps {
 
 export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
   const [viewMode, setViewMode] = useState<'orbital' | 'matrix'>('orbital');
+  const [webglFailed, setWebglFailed] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<SkillItem | null>(null);
   const [hoveredSkill, setHoveredSkill] = useState<SkillItem | null>(null);
-  const [zoomScale, setZoomScale] = useState(1);
-  const arenaRef = useRef<HTMLDivElement>(null);
-  const isPausedRef = useRef<boolean>(false);
-  const badgeRefs = useRef<Map<string | number, HTMLDivElement>>(new Map());
-  const anglesRef = useRef<{ [key: string]: number }>({});
-  const lastTimeRef = useRef<number | null>(null);
-  const animFrameIdRef = useRef<number | null>(null);
 
-  // Sync pause state with hover and modal open
-  useEffect(() => {
-    isPausedRef.current = selectedSkill !== null || hoveredSkill !== null;
-  }, [selectedSkill, hoveredSkill]);
+  const handleWebglFallback = useCallback(() => {
+    setWebglFailed(true);
+    setViewMode('matrix');
+  }, []);
 
   // Close detail modal on Escape
   useEffect(() => {
@@ -180,23 +181,20 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
     };
   }, [selectedSkill]);
 
-  // Auto-select readable Matrix view on narrow mobile screens and compute fluid orbital scale
+  // Auto-select readable Matrix view on narrow mobile screens or when WebGL is unavailable
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth < 640) {
+      if (webglFailed || window.innerWidth < 640) {
         setViewMode('matrix');
       } else {
         setViewMode('orbital');
       }
-      const arenaWidth = arenaRef.current ? arenaRef.current.clientWidth : window.innerWidth;
-      const targetScale = Math.min(0.95, Math.max(0.3, (arenaWidth - 16) / ORBIT_STAGE_SIZE));
-      setZoomScale(targetScale);
     };
 
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [webglFailed]);
 
   // Map database skills into celestial orbital bodies with intelligent categorizations
   const allSkillsList: SkillItem[] = useMemo(() => {
@@ -320,9 +318,8 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
       const idxInOrbit = orbitCurrentIndex[skill.orbit] || 0;
       orbitCurrentIndex[skill.orbit] = idxInOrbit + 1;
 
-      const orbitKey = `orbit${skill.orbit}` as keyof typeof CELESTIAL_ORBITS;
-      const orbitConfig = CELESTIAL_ORBITS[orbitKey] || CELESTIAL_ORBITS.orbit1;
-      const angle = (360 / totalInOrbit) * idxInOrbit + orbitConfig.offset;
+      const offset = ORBIT_OFFSETS[skill.orbit] ?? 12;
+      const angle = (360 / totalInOrbit) * idxInOrbit + offset;
 
       return {
         ...skill,
@@ -338,68 +335,11 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
     return groupSkillsByCategory(allSkillsList);
   }, [allSkillsList]);
 
-  // Initialize angles for each skill
-  useEffect(() => {
-    orbitalSkills.forEach((skill) => {
-      if (anglesRef.current[skill.id] === undefined) {
-        anglesRef.current[skill.id] = skill.initialAngle;
-      }
-    });
-  }, [orbitalSkills]);
-
-  // High-performance direct RAF animation loop
-  useEffect(() => {
-    if (orbitalSkills.length === 0 || viewMode !== 'orbital') return;
-
-    const prefersReduced =
-      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-
-    const animate = (timestamp: number) => {
-      if (lastTimeRef.current === null) {
-        lastTimeRef.current = timestamp;
-      }
-      const delta = (timestamp - lastTimeRef.current) / 1000;
-      lastTimeRef.current = timestamp;
-
-      if (!isPausedRef.current && delta < 0.2) {
-        orbitalSkills.forEach((skill) => {
-          const orbitKey = `orbit${skill.orbit}` as keyof typeof CELESTIAL_ORBITS;
-          const config = CELESTIAL_ORBITS[orbitKey] || CELESTIAL_ORBITS.orbit1;
-          const speed = 360 / config.duration;
-
-          let currentAngle = (anglesRef.current[skill.id] ?? skill.initialAngle) - speed * delta;
-          if (currentAngle < 0) currentAngle += 360;
-          anglesRef.current[skill.id] = currentAngle;
-
-          const el = badgeRefs.current.get(skill.id);
-          if (el) {
-            const rad = (currentAngle * Math.PI) / 180;
-            const x = Math.round(config.radius * Math.cos(rad) * 10) / 10;
-            const y = Math.round(config.radius * Math.sin(rad) * 10) / 10;
-            el.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), 0)`;
-          }
-        });
-      }
-
-      animFrameIdRef.current = requestAnimationFrame(animate);
-    };
-
-    animFrameIdRef.current = requestAnimationFrame(animate);
-
-    return () => {
-      if (animFrameIdRef.current) {
-        cancelAnimationFrame(animFrameIdRef.current);
-      }
-      lastTimeRef.current = null;
-    };
-  }, [orbitalSkills, viewMode]);
-
   if (!skills || skills.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-[#262b3a] bg-[#0c0e14]/50 p-8 sm:p-12 text-center space-y-3">
         <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-[#2b3142] bg-[#141722] text-zinc-400">
-          <Cpu className="h-5 w-5 text-emerald-400" />
+          <Cpu className="h-5 w-5 text-cyan-400" />
         </div>
         <h3 className="text-sm sm:text-base font-semibold text-zinc-200">No skills published yet</h3>
         <p className="text-xs text-zinc-400 max-w-md mx-auto">
@@ -410,224 +350,145 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
   }
 
   const activeInspected = hoveredSkill || selectedSkill;
+  const isOrbitPaused = selectedSkill !== null || hoveredSkill !== null;
 
-  const getBadgeColors = (orbit: number, isCurrent: boolean) => {
-    switch (orbit) {
-      case 1:
-        return {
-          badge: isCurrent
-            ? 'bg-cyan-950/90 border-cyan-400 shadow-[0_0_20px_rgba(56,189,248,0.65)] scale-105 z-30'
-            : 'bg-[#081226]/90 hover:bg-[#101c38] border-cyan-500/40 hover:border-cyan-400 hover:shadow-[0_0_16px_rgba(56,189,248,0.45)] z-10',
-          dot: 'bg-cyan-400 shadow-[0_0_8px_#38bdf8]',
-          text: 'group-hover:text-cyan-300',
-        };
-      case 2:
-        return {
-          badge: isCurrent
-            ? 'bg-blue-950/90 border-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.65)] scale-105 z-30'
-            : 'bg-[#0a122e]/90 hover:bg-[#121c46] border-blue-500/40 hover:border-blue-400 hover:shadow-[0_0_16px_rgba(59,130,246,0.45)] z-10',
-          dot: 'bg-blue-400 shadow-[0_0_8px_#60a5fa]',
-          text: 'group-hover:text-blue-300',
-        };
-      case 3:
-        return {
-          badge: isCurrent
-            ? 'bg-amber-950/90 border-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.55)] scale-105 z-30'
-            : 'bg-[#1a150a]/90 hover:bg-[#2a210f] border-amber-500/40 hover:border-amber-400 hover:shadow-[0_0_16px_rgba(245,158,11,0.4)] z-10',
-          dot: 'bg-amber-400 shadow-[0_0_8px_#fbbf24]',
-          text: 'group-hover:text-amber-300',
-        };
-      case 4:
-      default:
-        return {
-          badge: isCurrent
-            ? 'bg-emerald-950/90 border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.65)] scale-105 z-30'
-            : 'bg-[#081a16]/90 hover:bg-[#0f2e27] border-emerald-500/40 hover:border-emerald-400 hover:shadow-[0_0_16px_rgba(16,185,129,0.45)] z-10',
-          dot: 'bg-emerald-400 shadow-[0_0_8px_#34d399]',
-          text: 'group-hover:text-emerald-300',
-        };
+  const categoryHeadings: Record<
+    string,
+    {
+      title: string;
+      shortLabel: string;
+      color: string;
+      dot: string;
+      cardBorder: string;
+      appliedText: string;
     }
-  };
-
-  const categoryHeadings: Record<string, { title: string; shortLabel: string; color: string }> = {
-    languages: { title: 'Programming Languages', shortLabel: 'Languages', color: 'text-cyan-400' },
-    frameworks: { title: 'Frameworks & Web Runtimes', shortLabel: 'Web & Frameworks', color: 'text-blue-400' },
-    aiml: { title: 'AI & Machine Learning', shortLabel: 'AI & ML', color: 'text-amber-400' },
-    cloud: { title: 'Cloud Infrastructure & DevOps', shortLabel: 'Cloud & DevOps', color: 'text-sky-400' },
-    database: { title: 'Databases & Storage', shortLabel: 'Databases', color: 'text-emerald-400' },
-    fundamentals: { title: 'Core CS Fundamentals', shortLabel: 'CS Fundamentals', color: 'text-amber-400' },
+  > = {
+    languages: {
+      title: 'Programming Languages',
+      shortLabel: 'Languages',
+      color: 'text-cyan-300',
+      dot: 'bg-cyan-400',
+      cardBorder: 'border-cyan-500/20 hover:border-cyan-400/50',
+      appliedText: 'text-cyan-400',
+    },
+    frameworks: {
+      title: 'Frameworks & Web Runtimes',
+      shortLabel: 'Web & Frameworks',
+      color: 'text-indigo-300',
+      dot: 'bg-indigo-400',
+      cardBorder: 'border-indigo-500/20 hover:border-indigo-400/50',
+      appliedText: 'text-indigo-400',
+    },
+    aiml: {
+      title: 'AI & Machine Learning',
+      shortLabel: 'AI & ML',
+      color: 'text-amber-300',
+      dot: 'bg-amber-400',
+      cardBorder: 'border-amber-500/20 hover:border-amber-400/50',
+      appliedText: 'text-amber-400',
+    },
+    cloud: {
+      title: 'Cloud Infrastructure & DevOps',
+      shortLabel: 'Cloud & DevOps',
+      color: 'text-violet-300',
+      dot: 'bg-violet-400',
+      cardBorder: 'border-violet-500/20 hover:border-violet-400/50',
+      appliedText: 'text-violet-400',
+    },
+    database: {
+      title: 'Databases & Storage',
+      shortLabel: 'Databases',
+      color: 'text-emerald-300',
+      dot: 'bg-emerald-400',
+      cardBorder: 'border-emerald-500/20 hover:border-emerald-400/50',
+      appliedText: 'text-emerald-400',
+    },
+    fundamentals: {
+      title: 'Core CS Fundamentals',
+      shortLabel: 'CS Fundamentals',
+      color: 'text-rose-300',
+      dot: 'bg-rose-400',
+      cardBorder: 'border-rose-500/20 hover:border-rose-400/50',
+      appliedText: 'text-rose-400',
+    },
   };
 
   return (
-    <div className="relative w-full flex flex-col items-center justify-center select-none py-2">
-      {/* MODE 1: CELESTIAL ORBITAL VIEW */}
-      {viewMode === 'orbital' && (
-        <div className="w-full space-y-4">
-          <div
-            ref={arenaRef}
-            className="relative w-full flex items-center justify-center py-4"
-            style={{
-              height: `${Math.round(ORBIT_STAGE_SIZE * zoomScale + 32)}px`,
-              minHeight: '340px',
-            }}
-          >
-            {/* Ambient Radial Glowing Nebulae */}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full bg-blue-600/10 blur-[100px] pointer-events-none" />
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[260px] h-[260px] rounded-full bg-cyan-500/15 blur-[70px] pointer-events-none" />
-
-            {/* Scaled Orbit System */}
-            <div
-              className="relative shrink-0 flex items-center justify-center origin-center transition-transform duration-200"
-              style={{
-                width: `${ORBIT_STAGE_SIZE}px`,
-                height: `${ORBIT_STAGE_SIZE}px`,
-                transform: `scale(${zoomScale})`,
-              }}
-            >
-              {/* SVG Concentric Orbit Track Paths */}
-              <svg
-                className="absolute inset-0 w-full h-full pointer-events-none select-none"
-                viewBox={`0 0 ${ORBIT_STAGE_SIZE} ${ORBIT_STAGE_SIZE}`}
-              >
-                <line
-                  x1={ORBIT_CENTER}
-                  y1="30"
-                  x2={ORBIT_CENTER}
-                  y2={ORBIT_STAGE_SIZE - 30}
-                  stroke="rgba(255,255,255,0.03)"
-                  strokeDasharray="4 8"
-                />
-                <line
-                  x1="30"
-                  y1={ORBIT_CENTER}
-                  x2={ORBIT_STAGE_SIZE - 30}
-                  y2={ORBIT_CENTER}
-                  stroke="rgba(255,255,255,0.03)"
-                  strokeDasharray="4 8"
-                />
-
-                <circle cx={ORBIT_CENTER} cy={ORBIT_CENTER} r={CELESTIAL_ORBITS.orbit1.radius} fill="none" stroke="rgba(56, 189, 248, 0.25)" strokeWidth="1.5" strokeDasharray="4 6" />
-                <circle cx={ORBIT_CENTER} cy={ORBIT_CENTER} r={CELESTIAL_ORBITS.orbit2.radius} fill="none" stroke="rgba(59, 130, 246, 0.25)" strokeWidth="1.5" strokeDasharray="5 7" />
-                <circle cx={ORBIT_CENTER} cy={ORBIT_CENTER} r={CELESTIAL_ORBITS.orbit3.radius} fill="none" stroke="rgba(245, 158, 11, 0.25)" strokeWidth="1.5" strokeDasharray="6 8" />
-                <circle cx={ORBIT_CENTER} cy={ORBIT_CENTER} r={CELESTIAL_ORBITS.orbit4.radius} fill="none" stroke="rgba(16, 185, 129, 0.25)" strokeWidth="1.5" strokeDasharray="6 10" />
-              </svg>
-
-              {/* Tech Nucleus */}
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 select-none pointer-events-none">
-                <div className="relative w-26 h-26 rounded-full flex flex-col items-center justify-center p-2 text-center border-2 border-cyan-400/60 bg-gradient-to-b from-[#0b162c] via-[#091024] to-[#04060c] shadow-[0_0_28px_rgba(16,185,129,0.28),0_0_48px_rgba(56,189,248,0.22),inset_0_0_16px_rgba(56,189,248,0.3)] transition-all duration-300 animate-nucleus-pulse">
-                  {activeInspected ? (
-                    <>
-                      <div className="text-xs font-bold text-white tracking-tight line-clamp-1 px-1">
-                        {activeInspected.name}
-                      </div>
-                      <div className="text-[10px] font-mono text-cyan-300 uppercase tracking-wider mt-0.5 line-clamp-1 px-1">
-                        {activeInspected.categoryLabel}
-                      </div>
-                      <div className="mt-1 px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-mono text-cyan-300">
-                        {activeInspected.proficiency || 'Active'}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="font-mono font-black text-base tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-white to-blue-300 whitespace-nowrap">
-                        Tech Stack
-                      </div>
-                      <div className="text-[10px] font-mono font-bold tracking-widest text-cyan-300 uppercase mt-0.5 leading-tight">
-                        Orbits
-                      </div>
-                      <div className="text-[10px] font-mono text-zinc-400 mt-0.5">Click for details</div>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Orbiting Badges */}
-              {orbitalSkills.map((skill) => {
-                const isCurrent = activeInspected?.name === skill.name;
-                const colors = getBadgeColors(skill.orbit, isCurrent);
-
-                const orbitKey = `orbit${skill.orbit}` as keyof typeof CELESTIAL_ORBITS;
-                const config = CELESTIAL_ORBITS[orbitKey] || CELESTIAL_ORBITS.orbit1;
-                const initialRad = (skill.initialAngle * Math.PI) / 180;
-                const initialX = Math.round(config.radius * Math.cos(initialRad) * 10) / 10;
-                const initialY = Math.round(config.radius * Math.sin(initialRad) * 10) / 10;
-
-                return (
-                  <div
-                    key={skill.id}
-                    ref={(el) => {
-                      if (el) badgeRefs.current.set(skill.id, el);
-                      else badgeRefs.current.delete(skill.id);
-                    }}
-                    className="absolute left-1/2 top-1/2 pointer-events-auto will-change-transform"
-                    style={{
-                      transform: `translate3d(calc(-50% + ${initialX}px), calc(-50% + ${initialY}px), 0)`,
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onMouseEnter={() => {
-                        setHoveredSkill(skill);
-                        isPausedRef.current = true;
-                      }}
-                      onMouseLeave={() => {
-                        setHoveredSkill(null);
-                        isPausedRef.current = selectedSkill !== null;
-                      }}
-                      onClick={() => setSelectedSkill(skill)}
-                      className="group relative flex flex-col items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 rounded-xl"
-                    >
-                      <span
-                        className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-200 shadow-lg group-hover:scale-110 group-active:scale-95 ${colors.badge} backdrop-blur-xl`}
-                      >
-                        <BrandLogo name={skill.name} size={22} badgeVariant="none" showGlow={isCurrent} />
-                        <span
-                          className={`absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full border border-[#090a0f] ${colors.dot}`}
-                        />
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-md border border-[#1d2230] bg-[#0c0e15]/95 text-[10px] font-semibold font-mono leading-none tracking-tight text-zinc-200 whitespace-nowrap shadow-sm transition-colors ${colors.text}`}
-                      >
-                        {skill.name}
-                      </span>
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+    <div className="relative isolate z-0 w-full flex flex-col items-center justify-center select-none">
+      {/* MODE 1: THREE.JS 3D FLOATING ORBITAL VIEW */}
+      {viewMode === 'orbital' && !webglFailed && (
+        <div className="w-full overflow-visible">
+          <SkillsOrbit3D
+            skills={orbitalSkills}
+            activeSkillName={activeInspected?.name ?? null}
+            isPaused={isOrbitPaused}
+            onHoverSkill={setHoveredSkill}
+            onSelectSkill={setSelectedSkill}
+            onWebglFallback={handleWebglFallback}
+          />
         </div>
       )}
 
-      {/* MODE 2: RECRUITER SKILLS MATRIX VIEW */}
-      {viewMode === 'matrix' && (
-        <div className="w-full space-y-6 pt-1">
+      {/* Accessible & crawlable semantic skill summary when orbital view is active */}
+      {viewMode === 'orbital' && (
+        <div className="sr-only">
+          <h3>Complete Technical Skills Directory</h3>
           {Object.entries(groupedSkills)
             .filter(([, catSkills]) => catSkills.length > 0)
             .map(([catKey, catSkills]) => {
-              const heading = categoryHeadings[catKey] || { title: catKey, color: 'text-zinc-200' };
+              const heading = categoryHeadings[catKey] || { title: catKey };
+              return (
+                <div key={`sr-${catKey}`}>
+                  <h4>{heading.title}</h4>
+                  <ul>
+                    {catSkills.map((skill) => (
+                      <li key={`sr-skill-${skill.id}`}>
+                        {skill.name} ({skill.proficiency || 'Proficient'}): {skill.context}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+        </div>
+      )}
+
+      {/* MODE 2: COLORFUL SKILLS MATRIX VIEW */}
+      {viewMode === 'matrix' && (
+        <div className="w-full space-y-7 pt-1">
+          {Object.entries(groupedSkills)
+            .filter(([, catSkills]) => catSkills.length > 0)
+            .map(([catKey, catSkills]) => {
+              const heading = categoryHeadings[catKey] || {
+                title: catKey,
+                color: 'text-zinc-200',
+                dot: 'bg-zinc-400',
+                cardBorder: 'border-[#22293e] hover:border-zinc-500',
+                appliedText: 'text-emerald-400',
+              };
               return (
                 <div key={catKey} className="space-y-3">
                   <div className="flex items-center gap-2">
+                    <span className={`h-2 w-2 rounded-full ${heading.dot}`} aria-hidden="true" />
                     <span className={`text-xs font-mono font-semibold uppercase tracking-wider ${heading.color}`}>
                       {heading.title}
                     </span>
-                    <span className="text-[10px] font-mono text-zinc-500">({catSkills.length})</span>
+                    <span className="text-[11px] font-mono text-zinc-500">({catSkills.length})</span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     {catSkills.map((skill) => (
                       <button
                         key={skill.id}
                         type="button"
                         onClick={() => setSelectedSkill(skill)}
-                        className="group text-left flex flex-col justify-between rounded-xl border border-[#1f2432] bg-[#0f1118] card-bevel p-4 hover:border-[#2e364d] hover:bg-[#131620] transition-all cursor-pointer shadow-sm"
+                        className={`group text-left flex flex-col justify-between rounded-xl border bg-[#0e111b] card-bevel p-4 hover:bg-[#131726] transition-all cursor-pointer ${heading.cardBorder}`}
                       >
                         <div className="flex items-start justify-between gap-3 w-full">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <BrandLogo name={skill.name} size={24} badgeVariant="glass" />
+                            <BrandLogo name={skill.name} size={26} badgeVariant="glass" showGlow />
                             <div className="min-w-0">
-                              <h3 className="text-sm font-bold text-zinc-100 group-hover:text-emerald-400 transition-colors truncate">
+                              <h3 className="text-sm font-bold text-zinc-100 group-hover:text-white transition-colors truncate">
                                 {skill.name}
                               </h3>
                               <span className="text-[10px] font-mono text-zinc-400 block">
@@ -636,7 +497,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                             </div>
                           </div>
 
-                          <ArrowUpRight className="h-3.5 w-3.5 text-zinc-600 group-hover:text-zinc-300 transition-colors shrink-0" />
+                          <ArrowUpRight className="h-3.5 w-3.5 text-zinc-600 group-hover:text-zinc-200 transition-colors shrink-0" />
                         </div>
 
                         <p className="mt-2.5 text-xs text-zinc-400 leading-relaxed">
@@ -644,8 +505,8 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                         </p>
 
                         {skill.projects && skill.projects.length > 0 && (
-                          <div className="mt-3 pt-2 border-t border-[#1b1f2b] flex items-center gap-1.5 text-[10px] font-mono text-zinc-500 w-full">
-                            <span className="text-emerald-400 font-semibold shrink-0">Applied in:</span>
+                          <div className="mt-3 pt-2.5 border-t border-[#1c2235] flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 w-full">
+                            <span className={`font-semibold shrink-0 ${heading.appliedText}`}>Used in:</span>
                             <span className="truncate">{skill.projects[0]}</span>
                           </div>
                         )}
@@ -671,10 +532,10 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-md rounded-2xl border border-[#262d40] bg-[#0c0e16] card-bevel p-6 shadow-2xl max-h-[88vh] overflow-y-auto"
+              className="relative w-full max-w-md rounded-2xl border border-[#262d40] bg-[#0c0e16] card-bevel p-4 sm:p-6 shadow-2xl max-h-[88vh] overflow-y-auto"
             >
-              <div className="flex items-start justify-between border-b border-white/[0.08] pb-4">
-                <div className="flex items-center gap-3">
+              <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
+                <div className="flex items-center gap-3 min-w-0">
                   <BrandLogo
                     name={selectedSkill.name}
                     size={46}
@@ -682,11 +543,11 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                     showGlow
                     className="shrink-0"
                   />
-                  <div>
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-semibold block">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-semibold block truncate">
                       {selectedSkill.categoryLabel}
                     </span>
-                    <h3 className="text-xl font-bold text-white tracking-tight mt-0.5">
+                    <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight mt-0.5 break-words">
                       {selectedSkill.name}
                     </h3>
                   </div>
@@ -695,7 +556,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                   type="button"
                   onClick={() => setSelectedSkill(null)}
                   aria-label="Close skill modal"
-                  className="p-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                  className="shrink-0 p-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white transition-colors cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
