@@ -189,7 +189,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
         setViewMode('orbital');
       }
       const arenaWidth = arenaRef.current ? arenaRef.current.clientWidth : window.innerWidth;
-      const targetScale = Math.min(0.88, Math.max(0.3, (arenaWidth - 16) / ORBIT_STAGE_SIZE));
+      const targetScale = Math.min(0.95, Math.max(0.3, (arenaWidth - 16) / ORBIT_STAGE_SIZE));
       setZoomScale(targetScale);
     };
 

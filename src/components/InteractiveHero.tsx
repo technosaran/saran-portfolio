@@ -7,7 +7,7 @@ import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 
 const RobotCanvas = dynamic(() => import('./RobotCanvas'), {
   ssr: false,
-  loading: () => <div className="w-full h-[260px] sm:h-[300px] md:h-[320px]" aria-hidden="true" />,
+  loading: () => <div className="w-full h-[300px] sm:h-[340px] lg:h-[380px]" aria-hidden="true" />,
 });
 
 interface InteractiveHeroProps {
@@ -32,9 +32,9 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
 
   return (
     <section id="home" className="pt-12 pb-10 sm:pt-16 sm:pb-14 border-b border-[#1e222d]">
-      <div className="mx-auto max-w-4xl px-5 sm:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-          <div className="md:col-span-7 flex items-start gap-5">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-7 flex items-start gap-5">
             {/* Intentional personal monogram — no placeholder image */}
             <div
               aria-hidden="true"
@@ -43,9 +43,9 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
               SR
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-4 max-w-2xl">
               <div className="space-y-1.5">
-                <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-50">
+                <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-semibold tracking-tight text-zinc-50">
                   {displayName}
                 </h1>
                 <p className="text-sm sm:text-base text-zinc-300 font-normal">
@@ -108,7 +108,7 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
             </div>
           </div>
 
-          <div className="md:col-span-5">
+          <div className="lg:col-span-5">
             <RobotCanvas />
           </div>
         </div>

@@ -93,28 +93,57 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
   }
 
   return (
-    <div className="divide-y divide-[#1e222d] border-t border-[#1e222d]">
-      {projects.map((project, index) => {
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 border-t border-[#1e222d] pt-7">
+      {projects.map((project) => {
         const domainTag = getProjectDomainTag(project).split(' · ')[0];
         const githubHref = sanitizeExternalUrl(project.github_url);
         const liveHref = sanitizeExternalUrl(project.live_url);
         const copy = getEditorialProjectCopy(project);
-        const isFirst = index === 0;
 
         return (
-          <article key={project.id} className={isFirst ? 'py-8' : 'py-7'}>
-            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+          <article
+            key={project.id}
+            className="flex flex-col justify-between rounded-lg border border-[#1e222d] bg-[#0f1117] p-6"
+          >
+            <div className="space-y-4">
               <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-zinc-100">
-                    {project.title}
-                  </h3>
-                  <span className="text-xs text-zinc-500">· {domainTag}</span>
-                </div>
+                <div className="text-xs font-mono text-zinc-500">{domainTag}</div>
+                <h3 className="text-lg font-semibold tracking-tight text-zinc-100 leading-snug">
+                  {project.title}
+                </h3>
               </div>
 
+              <p className="text-sm text-zinc-300 leading-relaxed">
+                <span className="text-zinc-400 font-medium">Problem: </span>
+                {copy.problem}
+              </p>
+
+              {copy.implementation.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Implementation
+                  </p>
+                  <ul className="space-y-1.5 text-sm text-zinc-300 leading-relaxed">
+                    {copy.implementation.map((item, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="text-zinc-500 mt-0.5 shrink-0">-</span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-5 mt-5 border-t border-[#1a1e28] space-y-3">
+              {project.tech_stack && project.tech_stack.length > 0 && (
+                <p className="text-xs text-zinc-400 font-mono">
+                  {project.tech_stack.join(' · ')}
+                </p>
+              )}
+
               {(githubHref || liveHref) && (
-                <div className="flex items-center gap-4 text-xs sm:text-sm shrink-0 pt-1 sm:pt-0">
+                <div className="flex items-center gap-4 text-xs sm:text-sm">
                   {liveHref && (
                     <a
                       href={liveHref}
@@ -139,35 +168,6 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                     </a>
                   )}
                 </div>
-              )}
-            </div>
-
-            <div className="mt-4 space-y-3 max-w-2xl">
-              <p className="text-sm text-zinc-300 leading-relaxed">
-                <span className="text-zinc-400 font-medium">Problem: </span>
-                {copy.problem}
-              </p>
-
-              {copy.implementation.length > 0 && (
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Implementation &amp; Contribution
-                  </p>
-                  <ul className="space-y-1.5 text-sm text-zinc-300 leading-relaxed">
-                    {copy.implementation.map((item, i) => (
-                      <li key={i} className="flex items-start gap-2.5">
-                        <span className="text-zinc-500 mt-0.5 shrink-0">-</span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {project.tech_stack && project.tech_stack.length > 0 && (
-                <p className="pt-1 text-xs text-zinc-400 font-mono">
-                  {project.tech_stack.join(' · ')}
-                </p>
               )}
             </div>
           </article>

@@ -18,20 +18,20 @@ export default function CertificatesShowcase({ certificates }: CertificatesShowc
   }
 
   return (
-    <div className="divide-y divide-[#1a1e28] border-t border-[#1e222d]">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 border-t border-[#1e222d] pt-7">
       {certificates.map((cert) => {
         const href = sanitizeExternalUrl(cert.url);
         return (
           <div
             key={cert.id}
-            className="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5"
+            className="rounded-lg border border-[#1e222d] bg-[#0f1117] p-5 flex flex-col justify-between gap-3"
           >
             <div>
-              <h3 className="text-sm font-medium text-zinc-100">{cert.title}</h3>
-              <p className="text-xs sm:text-sm text-zinc-400 mt-0.5">{cert.provider}</p>
+              <h3 className="text-sm font-medium text-zinc-100 leading-snug">{cert.title}</h3>
+              <p className="text-xs text-zinc-400 mt-1.5">{cert.provider}</p>
             </div>
 
-            <div className="flex items-center gap-4 text-xs font-mono text-zinc-400 shrink-0">
+            <div className="pt-3 border-t border-[#1a1e28] flex items-center justify-between text-xs font-mono text-zinc-500">
               <span>{cert.issue_date || '2025'}</span>
               {href && (
                 <a

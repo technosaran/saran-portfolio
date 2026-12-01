@@ -89,7 +89,7 @@ export default function Navbar() {
 
   return (
     <header className="fixed top-0 inset-x-0 z-50 w-full border-b border-[#1e222d] bg-[#0b0c10]/95 backdrop-blur-sm">
-      <div className="mx-auto max-w-4xl px-5 sm:px-8 h-14 flex items-center justify-between gap-4">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 h-14 flex items-center justify-between gap-4">
         <a
           href="#home"
           className="text-sm font-semibold tracking-tight text-zinc-100 hover:text-white transition-colors"

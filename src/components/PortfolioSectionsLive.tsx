@@ -56,28 +56,49 @@ export default function PortfolioSectionsLive({
 
       {/* About */}
       <section id="about" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8 space-y-6">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
             About
           </h2>
 
-          <div className="space-y-4 max-w-2xl text-sm sm:text-[15px] text-zinc-300 leading-relaxed">
-            <p>
-              I study Artificial Intelligence &amp; Machine Learning (B.Tech, 2023–2027) at Panimalar Engineering College in Chennai, alongside core computer science coursework in data structures, object-oriented programming in Java, databases, and operating systems.
-            </p>
-            <p>
-              Day to day, I work with Java for problem solving and object-oriented code, TypeScript, React, Next.js, and PostgreSQL for web applications, and Python (PyTorch, OpenCV, Scikit-Learn, and SpaCy) for computer vision and NLP coursework projects.
-            </p>
-            <p>
-              Right now I am iterating on arthaX, a personal financial tracking web app backed by PostgreSQL with Row Level Security, while practicing algorithmic problem solving and SQL queries. I am looking for entry-level Software Engineer, Java Developer, Full-Stack Developer, or AI/ML internships and 2027 graduate roles.
-            </p>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            <div className="lg:col-span-8 space-y-4 text-sm sm:text-[15px] text-zinc-300 leading-relaxed">
+              <p>
+                I study Artificial Intelligence &amp; Machine Learning (B.Tech, 2023–2027) at Panimalar Engineering College in Chennai, alongside core computer science coursework in data structures, object-oriented programming in Java, databases, and operating systems.
+              </p>
+              <p>
+                Day to day, I work with Java for problem solving and object-oriented code, TypeScript, React, Next.js, and PostgreSQL for web applications, and Python (PyTorch, OpenCV, Scikit-Learn, and SpaCy) for computer vision and NLP coursework projects.
+              </p>
+              <p>
+                Right now I am iterating on arthaX, a personal financial tracking web app backed by PostgreSQL with Row Level Security, while practicing algorithmic problem solving and SQL queries. I am looking for entry-level Software Engineer, Java Developer, Full-Stack Developer, or AI/ML internships and 2027 graduate roles.
+              </p>
+            </div>
+
+            <dl className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#1e222d] pt-5 lg:pt-0 lg:pl-8 space-y-3 text-sm">
+              <div>
+                <dt className="text-xs text-zinc-500">Degree</dt>
+                <dd className="text-zinc-200 mt-0.5">{profile.degree}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-zinc-500">College</dt>
+                <dd className="text-zinc-200 mt-0.5">{profile.college} ({profile.graduation_year})</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-zinc-500">Focus Areas</dt>
+                <dd className="text-zinc-200 mt-0.5">Java, Full-Stack Web (Next.js / PostgreSQL), Applied ML</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-zinc-500">Looking For</dt>
+                <dd className="text-zinc-200 mt-0.5">SWE / Java / Full-Stack / AI-ML Internships &amp; 2027 Roles</dd>
+              </div>
+            </dl>
           </div>
         </div>
       </section>
 
       {/* Projects — Primary Visual Focus */}
       <section id="projects" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8 space-y-6">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
           <div className="space-y-1">
             <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
               Projects
@@ -93,7 +114,7 @@ export default function PortfolioSectionsLive({
 
       {/* Skills */}
       <section id="skills" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8 space-y-6">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
             Skills
           </h2>
@@ -104,7 +125,7 @@ export default function PortfolioSectionsLive({
 
       {/* Experience & Education */}
       <section id="experience" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8 space-y-6">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
             Experience &amp; Education
           </h2>
@@ -119,7 +140,7 @@ export default function PortfolioSectionsLive({
 
       {/* Certifications */}
       <section id="certifications" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8 space-y-6">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
           <div className="space-y-1">
             <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
               Certifications
@@ -135,7 +156,7 @@ export default function PortfolioSectionsLive({
 
       {/* GitHub & LeetCode Activity — Placed below Projects, Skills, and Experience */}
       <section id="activity" className="py-12 sm:py-16 border-b border-[#1e222d]">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8 space-y-6">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
             GitHub &amp; LeetCode
           </h2>
@@ -149,7 +170,7 @@ export default function PortfolioSectionsLive({
 
       {/* Contact */}
       <section id="contact" className="py-12 sm:py-16">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8 space-y-6">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 space-y-6">
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
             Contact
           </h2>
@@ -160,7 +181,7 @@ export default function PortfolioSectionsLive({
 
       {/* Minimal Footer */}
       <footer className="border-t border-[#1e222d] py-8 text-xs text-zinc-500">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
             <span>© {new Date().getFullYear()} Saran R</span>
             <span aria-hidden="true">·</span>

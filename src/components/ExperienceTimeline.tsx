@@ -35,9 +35,9 @@ export default function ExperienceTimeline({
   displayedCoursework,
 }: ExperienceTimelineProps) {
   return (
-    <div className="space-y-10 border-t border-[#1e222d] pt-7">
-      {/* Internships */}
-      <div className="space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 border-t border-[#1e222d] pt-7 items-start">
+      {/* Left: Internships */}
+      <div className="lg:col-span-7 space-y-5">
         <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-500">
           Internships
         </h3>
@@ -45,11 +45,14 @@ export default function ExperienceTimeline({
         {experience.length === 0 ? (
           <p className="text-sm text-zinc-400">No internship records published yet.</p>
         ) : (
-          <div className="divide-y divide-[#1a1e28]">
-            {experience.map((exp, idx) => {
+          <div className="space-y-4">
+            {experience.map((exp) => {
               const bullets = getFactualBullets(exp);
               return (
-                <div key={exp.id} className={idx === 0 ? 'pb-6' : 'py-6 last:pb-0'}>
+                <div
+                  key={exp.id}
+                  className="rounded-lg border border-[#1e222d] bg-[#0f1117] p-5 space-y-3"
+                >
                   <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
                     <div>
                       <h4 className="text-base font-semibold text-zinc-100">{exp.role}</h4>
@@ -61,7 +64,7 @@ export default function ExperienceTimeline({
                   </div>
 
                   {bullets.length > 0 && (
-                    <ul className="mt-3 space-y-1.5 text-sm text-zinc-300 leading-relaxed max-w-2xl">
+                    <ul className="space-y-1.5 text-sm text-zinc-300 leading-relaxed">
                       {bullets.map((item, itemIdx) => (
                         <li key={itemIdx} className="flex items-start gap-2.5">
                           <span className="text-zinc-500 mt-0.5 shrink-0">-</span>
@@ -77,26 +80,28 @@ export default function ExperienceTimeline({
         )}
       </div>
 
-      {/* Education */}
-      <div className="border-t border-[#1e222d] pt-7 space-y-3 max-w-2xl">
+      {/* Right: Education */}
+      <div className="lg:col-span-5 space-y-5">
         <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-500">
           Education
         </h3>
 
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+        <div className="rounded-lg border border-[#1e222d] bg-[#0f1117] p-5 space-y-4">
           <div>
             <h4 className="text-base font-semibold text-zinc-100">{profile.degree}</h4>
-            <p className="text-sm text-zinc-300 mt-0.5">{profile.college}</p>
+            <p className="text-sm text-zinc-300 mt-1">{profile.college}</p>
+            <p className="text-xs text-zinc-400 font-mono mt-1">
+              {profile.graduation_year} · {profile.location || 'Chennai, Tamil Nadu'}
+            </p>
           </div>
-          <div className="text-xs text-zinc-400 font-mono shrink-0">
-            {profile.graduation_year} · {profile.location || 'Chennai, Tamil Nadu'}
+
+          <div className="pt-3 border-t border-[#1a1e28]">
+            <p className="text-xs font-medium text-zinc-400 mb-1.5">Relevant coursework</p>
+            <p className="text-sm text-zinc-300 leading-relaxed">
+              {displayedCoursework.join(', ')}.
+            </p>
           </div>
         </div>
-
-        <p className="text-sm text-zinc-400 leading-relaxed">
-          <span className="text-zinc-300 font-medium">Relevant coursework: </span>
-          {displayedCoursework.join(', ')}.
-        </p>
       </div>
     </div>
   );
