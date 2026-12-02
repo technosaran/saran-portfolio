@@ -36,6 +36,12 @@ export interface GitHubLanguageItem {
   usage: string;
 }
 
+export interface ActivityCalendarDay {
+  date: string;
+  count: number;
+  level: number;
+}
+
 export interface GitHubActivityData {
   username: string;
   name: string;
@@ -47,11 +53,26 @@ export interface GitHubActivityData {
   repos: GitHubRepoItem[];
   commits: GitHubCommitItem[];
   totalContributions: number;
+  calendar?: ActivityCalendarDay[];
   source?: 'live' | 'fallback';
   fetchedAt?: string;
 }
 
-const FALLBACK_GITHUB_DATA: GitHubActivityData = {
+const FALLBACK_GITHUB_CALENDAR: ActivityCalendarDay[] = [
+  { date: '2026-06-30', count: 2, level: 2 },
+  { date: '2026-08-02', count: 1, level: 1 },
+  { date: '2026-10-03', count: 1, level: 1 },
+  { date: '2026-11-11', count: 9, level: 4 },
+  { date: '2026-11-12', count: 4, level: 4 },
+  { date: '2026-11-13', count: 14, level: 4 },
+  { date: '2026-11-14', count: 22, level: 4 },
+  { date: '2026-11-15', count: 4, level: 4 },
+  { date: '2026-11-16', count: 4, level: 4 },
+  { date: '2026-11-17', count: 3, level: 3 },
+  { date: '2026-11-18', count: 3, level: 3 },
+];
+
+export const FALLBACK_GITHUB_DATA: GitHubActivityData = {
   username: 'technosaran',
   name: 'SARAN',
   avatarUrl: 'https://avatars.githubusercontent.com/u/130437013?v=4',
@@ -59,6 +80,7 @@ const FALLBACK_GITHUB_DATA: GitHubActivityData = {
   followers: 5,
   following: 5,
   totalContributions: 67,
+  calendar: FALLBACK_GITHUB_CALENDAR,
   source: 'fallback',
   fetchedAt: '2026-11-18T00:00:00.000Z',
   languages: [
@@ -372,8 +394,9 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
       // Use fallback commits
     }
 
-    // 5. Total Contributions count
+    // 5. Total Contributions & daily calendar
     let totalContribs = 0;
+    let calendarDays: ActivityCalendarDay[] = FALLBACK_GITHUB_CALENDAR;
     try {
       const contribRes = await fetch(`https://github-contributions-api.jogruber.de/v4/${username}?y=last`, {
         next: { revalidate: 3600 },
@@ -383,6 +406,16 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
         const cData = await contribRes.json();
         if (typeof cData?.total?.lastYear === 'number') {
           totalContribs = cData.total.lastYear;
+        }
+        if (Array.isArray(cData?.contributions)) {
+          calendarDays = cData.contributions.slice(-380).map((item: unknown) => {
+            const entry = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+            return {
+              date: typeof entry.date === 'string' ? entry.date.slice(0, 10) : '',
+              count: Number(entry.count) || 0,
+              level: Math.min(4, Math.max(0, Number(entry.level) || 0)),
+            };
+          });
         }
       }
     } catch {
@@ -397,6 +430,7 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
       followers: userData.followers ?? 0,
       following: userData.following ?? 0,
       totalContributions: totalContribs,
+      calendar: calendarDays,
       languages: calculatedLanguages,
       repos: reposList,
       commits: commitList,

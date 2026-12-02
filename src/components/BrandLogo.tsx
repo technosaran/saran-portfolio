@@ -13,6 +13,44 @@ export interface BrandLogoProps {
   alt?: string;
 }
 
+function BrandLogoContent({
+  name,
+  size = 28,
+  alt,
+  padding,
+}: {
+  name: string;
+  size: number;
+  alt?: string;
+  padding: number;
+}) {
+  const [candidateIndex, setCandidateIndex] = useState(0);
+  const candidateUrls = React.useMemo(() => getCandidateLogoUrls(name, size), [name, size]);
+  const activeUrl = candidateIndex < candidateUrls.length ? candidateUrls[candidateIndex] : null;
+  const FallbackSvg = getSkillLogo(name);
+
+  if (activeUrl) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        key={activeUrl}
+        src={activeUrl}
+        alt={alt || `${name} logo`}
+        onError={() => setCandidateIndex((prev) => prev + 1)}
+        className="w-full h-full object-contain"
+        style={{ padding: `${padding}px` }}
+        loading="lazy"
+      />
+    );
+  }
+
+  return (
+    <div className="flex items-center justify-center w-full h-full p-0.5">
+      {React.createElement(FallbackSvg, { className: 'w-full h-full object-contain' })}
+    </div>
+  );
+}
+
 export default function BrandLogo({
   name,
   size = 28,
@@ -21,20 +59,8 @@ export default function BrandLogo({
   showGlow = false,
   alt,
 }: BrandLogoProps) {
-  const [candidateIndex, setCandidateIndex] = useState(0);
-
   const info = getEntityInfo(name);
-  const candidateUrls = React.useMemo(() => getCandidateLogoUrls(name, size), [name, size]);
 
-  const activeUrl = candidateIndex < candidateUrls.length ? candidateUrls[candidateIndex] : null;
-
-  const handleImageError = () => {
-    setCandidateIndex((prev) => prev + 1);
-  };
-
-  const FallbackSvg = getSkillLogo(name);
-
-  // Badge styles
   const getBadgeStyle = () => {
     switch (badgeVariant) {
       case 'white':
@@ -49,7 +75,6 @@ export default function BrandLogo({
     }
   };
 
-  // Border radius proportional to size
   const borderRadius = Math.max(6, Math.floor(size * 0.26));
   const padding = badgeVariant === 'none' ? 0 : Math.max(2, Math.floor(size * 0.12));
 
@@ -64,22 +89,7 @@ export default function BrandLogo({
       }}
       title={name}
     >
-      {activeUrl ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          key={activeUrl}
-          src={activeUrl}
-          alt={alt || `${name} logo`}
-          onError={handleImageError}
-          className="w-full h-full object-contain"
-          style={{ padding: `${padding}px` }}
-          loading="lazy"
-        />
-      ) : (
-        <div className="flex items-center justify-center w-full h-full p-0.5">
-          {React.createElement(FallbackSvg, { className: 'w-full h-full object-contain' })}
-        </div>
-      )}
+      <BrandLogoContent key={`${name}:${size}`} name={name} size={size} alt={alt} padding={padding} />
     </div>
   );
 }

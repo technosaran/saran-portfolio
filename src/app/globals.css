@@ -18,7 +18,7 @@
     --border-subtle: #1e2436;
     --border-default: #2b334b;
     --accent-cyan: #22d3ee;
-    --accent-indigo: #818cf8;
+    --accent-sky: #38bdf8;
     --accent-emerald: #34d399;
     --accent-amber: #fbbf24;
     --accent-coral: #fb7185;
@@ -33,7 +33,7 @@
     background-color: #08090f;
     background-image:
       radial-gradient(ellipse 80% 50% at 15% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
-      radial-gradient(ellipse 70% 45% at 88% 8%, rgba(139, 92, 246, 0.09), transparent 55%),
+      radial-gradient(ellipse 70% 45% at 88% 8%, rgba(56, 189, 248, 0.08), transparent 55%),
       radial-gradient(ellipse 65% 45% at 50% 100%, rgba(16, 185, 129, 0.05), transparent 60%);
     color: #e6e9f2;
     font-family: var(--font-sans);
@@ -45,7 +45,8 @@
     min-height: 100dvh;
   }
 
-  body.menu-open {
+  body.menu-open,
+  body.modal-open {
     overflow: hidden;
     overscroll-behavior: none;
   }
@@ -104,7 +105,7 @@
 }
 
 .gradient-ink {
-  background: linear-gradient(120deg, #67e8f9 0%, #818cf8 45%, #34d399 100%);
+  background: linear-gradient(120deg, #67e8f9 0%, #38bdf8 48%, #34d399 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

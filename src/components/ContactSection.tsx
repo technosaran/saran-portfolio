@@ -245,7 +245,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
           </div>
 
           <div className="rounded-xl border border-[#20273d] bg-[#0e111b] p-3.5 flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 shrink-0">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-300 shrink-0">
               <MapPin className="h-4 w-4" />
             </span>
             <div>
@@ -298,7 +298,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
         >
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-rose-400 via-indigo-400 to-cyan-400"
+            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-rose-400 via-sky-400 to-cyan-400"
           />
 
           {submitStatus && (
@@ -434,7 +434,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
               <button
                 type="button"
                 onClick={handleOpenEmailClient}
-                className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#242c44] bg-[#090b12] hover:border-indigo-400/50 hover:text-indigo-200 px-3.5 py-2 text-xs text-zinc-300 transition-colors cursor-pointer"
+                className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#242c44] bg-[#090b12] hover:border-sky-400/50 hover:text-sky-200 px-3.5 py-2 text-xs text-zinc-300 transition-colors cursor-pointer"
               >
                 <Mail className="h-3.5 w-3.5" />
                 <span>Email App</span>

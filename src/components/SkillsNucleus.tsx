@@ -1,19 +1,19 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { createPortal } from 'react-dom';
 import { X, Cpu, ArrowUpRight } from 'lucide-react';
 import { Skill } from '@/lib/neon/db';
 import BrandLogo from './BrandLogo';
+import { useAccessibleModal } from '@/lib/hooks/useAccessibleModal';
 
 const SkillsOrbit3D = dynamic(() => import('./SkillsOrbit3D'), {
   ssr: false,
   loading: () => (
-    <div
-      className="w-full h-[480px] sm:h-[520px] md:h-[600px] lg:h-[680px] xl:h-[720px]"
-      aria-hidden="true"
-    />
+    <div className="w-full h-[360px] sm:h-[430px] md:h-[490px] lg:h-[540px] flex items-center justify-center rounded-2xl border border-[#1a2033] bg-[#0a0c14]/60 text-xs font-mono text-zinc-400">
+      Loading interactive 3D skills constellation...
+    </div>
   ),
 });
 
@@ -97,6 +97,62 @@ export function groupSkillsByCategory(skills: SkillItem[]): Record<string, Skill
   return groups;
 }
 
+export interface OrbitLayout {
+  activeOrbits: number[];
+  radii: Record<number, number>;
+  maxRadius: number;
+  isCompact: boolean;
+  heightClass: string;
+}
+
+/**
+ * Computes compact orbital ring radii and container height based on active
+ * categories and total orbital skill count so small skill sets stay tight.
+ */
+export function computeOrbitLayout(skills: SkillItem[]): OrbitLayout {
+  const orbitSet = new Set<number>();
+  for (const s of skills) {
+    if (s.orbit >= 1 && s.orbit <= 4) {
+      orbitSet.add(s.orbit);
+    }
+  }
+  const activeOrbits = Array.from(orbitSet).sort((a, b) => a - b);
+  if (activeOrbits.length === 0) {
+    activeOrbits.push(1);
+  }
+
+  const skillCount = skills.length;
+  const orbitCount = activeOrbits.length;
+  const isCompact = orbitCount < 4 || skillCount <= 16;
+
+  const baseRadius = isCompact ? 1.95 : 2.15;
+  const radiusStep = orbitCount <= 2 ? 1.05 : isCompact ? 1.08 : 1.32;
+
+  const radii: Record<number, number> = {};
+  activeOrbits.forEach((orbitNum, idx) => {
+    radii[orbitNum] = Number((baseRadius + idx * radiusStep).toFixed(2));
+  });
+
+  const maxRadius = radii[activeOrbits[activeOrbits.length - 1]] ?? baseRadius;
+
+  let heightClass = 'h-[420px] sm:h-[520px] md:h-[600px] lg:h-[680px] xl:h-[720px]';
+  if (orbitCount === 1 || skillCount <= 5) {
+    heightClass = 'h-[300px] sm:h-[340px] md:h-[380px] lg:h-[410px]';
+  } else if (orbitCount === 2 || skillCount <= 9) {
+    heightClass = 'h-[330px] sm:h-[380px] md:h-[430px] lg:h-[460px]';
+  } else if (orbitCount === 3 || skillCount <= 16) {
+    heightClass = 'h-[360px] sm:h-[430px] md:h-[490px] lg:h-[540px]';
+  }
+
+  return {
+    activeOrbits,
+    radii,
+    maxRadius,
+    isCompact,
+    heightClass,
+  };
+}
+
 const ORBIT_OFFSETS: Record<number, number> = {
   1: 12,
   2: 12,
@@ -156,45 +212,63 @@ interface SkillsNucleusProps {
 }
 
 export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
-  const [viewMode, setViewMode] = useState<'orbital' | 'matrix'>('orbital');
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [shouldMountOrbit, setShouldMountOrbit] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<SkillItem | null>(null);
   const [hoveredSkill, setHoveredSkill] = useState<SkillItem | null>(null);
 
+  const viewMode: 'orbital' | 'matrix' = webglFailed || isMobileViewport ? 'matrix' : 'orbital';
+
   const handleWebglFallback = useCallback(() => {
     setWebglFailed(true);
-    setViewMode('matrix');
   }, []);
 
-  // Close detail modal on Escape
-  useEffect(() => {
-    if (!selectedSkill) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedSkill(null);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [selectedSkill]);
+  const handleSelectSkill = useCallback((skill: SkillItem) => {
+    setHoveredSkill(null);
+    setSelectedSkill(skill);
+  }, []);
 
-  // Auto-select readable Matrix view on narrow mobile screens or when WebGL is unavailable
-  useEffect(() => {
-    const handleResize = () => {
-      if (webglFailed || window.innerWidth < 640) {
-        setViewMode('matrix');
-      } else {
-        setViewMode('orbital');
-      }
-    };
+  const handleCloseModal = useCallback(() => {
+    setHoveredSkill(null);
+    setSelectedSkill(null);
+  }, []);
 
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [webglFailed]);
+  useAccessibleModal(selectedSkill !== null, dialogRef, handleCloseModal);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const syncViewport = () => setIsMobileViewport(mq.matches);
+    syncViewport();
+    mq.addEventListener?.('change', syncViewport);
+    return () => mq.removeEventListener?.('change', syncViewport);
+  }, []);
+
+  // Defer mounting Three.js orbital canvas until the skills section is near the viewport
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || shouldMountOrbit) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      const t = setTimeout(() => setShouldMountOrbit(true), 0);
+      return () => clearTimeout(t);
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldMountOrbit(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldMountOrbit]);
 
   // Map database skills into celestial orbital bodies with intelligent categorizations
   const allSkillsList: SkillItem[] = useMemo(() => {
@@ -329,11 +403,15 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
   }, [skills]);
 
   const orbitalSkills = useMemo(() => allSkillsList.filter((s) => s.orbit >= 1 && s.orbit <= 4), [allSkillsList]);
+  const orbitLayout = useMemo(() => computeOrbitLayout(orbitalSkills), [orbitalSkills]);
 
   // Grouped skills for the matrix view
   const groupedSkills = useMemo(() => {
     return groupSkillsByCategory(allSkillsList);
   }, [allSkillsList]);
+
+  const effectiveViewMode: 'orbital' | 'matrix' =
+    viewMode === 'orbital' && orbitalSkills.length > 0 ? 'orbital' : 'matrix';
 
   if (!skills || skills.length === 0) {
     return (
@@ -374,10 +452,10 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
     frameworks: {
       title: 'Frameworks & Web Runtimes',
       shortLabel: 'Web & Frameworks',
-      color: 'text-indigo-300',
-      dot: 'bg-indigo-400',
-      cardBorder: 'border-indigo-500/20 hover:border-indigo-400/50',
-      appliedText: 'text-indigo-400',
+      color: 'text-sky-300',
+      dot: 'bg-sky-400',
+      cardBorder: 'border-sky-500/20 hover:border-sky-400/50',
+      appliedText: 'text-sky-400',
     },
     aiml: {
       title: 'AI & Machine Learning',
@@ -390,10 +468,10 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
     cloud: {
       title: 'Cloud Infrastructure & DevOps',
       shortLabel: 'Cloud & DevOps',
-      color: 'text-violet-300',
-      dot: 'bg-violet-400',
-      cardBorder: 'border-violet-500/20 hover:border-violet-400/50',
-      appliedText: 'text-violet-400',
+      color: 'text-teal-300',
+      dot: 'bg-teal-400',
+      cardBorder: 'border-teal-500/20 hover:border-teal-400/50',
+      appliedText: 'text-teal-400',
     },
     database: {
       title: 'Databases & Storage',
@@ -414,23 +492,52 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
   };
 
   return (
-    <div className="relative isolate z-0 w-full flex flex-col items-center justify-center select-none">
+    <div ref={sectionRef} className="relative isolate z-0 w-full flex flex-col items-center justify-center select-none">
       {/* MODE 1: THREE.JS 3D FLOATING ORBITAL VIEW */}
-      {viewMode === 'orbital' && !webglFailed && (
-        <div className="w-full overflow-visible">
-          <SkillsOrbit3D
-            skills={orbitalSkills}
-            activeSkillName={activeInspected?.name ?? null}
-            isPaused={isOrbitPaused}
-            onHoverSkill={setHoveredSkill}
-            onSelectSkill={setSelectedSkill}
-            onWebglFallback={handleWebglFallback}
-          />
+      {effectiveViewMode === 'orbital' && !webglFailed && (
+        <div className="w-full overflow-visible space-y-5">
+          {shouldMountOrbit ? (
+            <SkillsOrbit3D
+              skills={orbitalSkills}
+              activeSkillName={activeInspected?.name ?? null}
+              isPaused={isOrbitPaused}
+              onHoverSkill={setHoveredSkill}
+              onSelectSkill={handleSelectSkill}
+              onWebglFallback={handleWebglFallback}
+            />
+          ) : (
+            <div className={`w-full ${orbitLayout.heightClass} flex items-center justify-center rounded-2xl border border-[#1a2033] bg-[#0a0c14]/60 text-xs font-mono text-zinc-400`}>
+              Preparing interactive 3D skills constellation...
+            </div>
+          )}
+
+          {groupedSkills.fundamentals.length > 0 && (
+            <div className="rounded-xl border border-[#1e2438] bg-[#0b0e17]/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="h-2 w-2 rounded-full bg-rose-400" aria-hidden="true" />
+                <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-rose-300">
+                  Core CS Fundamentals
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {groupedSkills.fundamentals.map((skill) => (
+                  <button
+                    key={skill.id}
+                    type="button"
+                    onClick={() => handleSelectSkill(skill)}
+                    className="inline-flex items-center gap-1.5 min-h-[34px] rounded-lg border border-rose-500/25 bg-rose-500/10 hover:border-rose-400/50 hover:text-white px-2.5 py-1 text-xs font-mono text-rose-200 transition-colors cursor-pointer"
+                  >
+                    <span>{skill.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* Accessible & crawlable semantic skill summary when orbital view is active */}
-      {viewMode === 'orbital' && (
+      {effectiveViewMode === 'orbital' && (
         <div className="sr-only">
           <h3>Complete Technical Skills Directory</h3>
           {Object.entries(groupedSkills)
@@ -454,7 +561,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
       )}
 
       {/* MODE 2: COLORFUL SKILLS MATRIX VIEW */}
-      {viewMode === 'matrix' && (
+      {effectiveViewMode === 'matrix' && (
         <div className="w-full space-y-7 pt-1">
           {Object.entries(groupedSkills)
             .filter(([, catSkills]) => catSkills.length > 0)
@@ -481,7 +588,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                       <button
                         key={skill.id}
                         type="button"
-                        onClick={() => setSelectedSkill(skill)}
+                        onClick={() => handleSelectSkill(skill)}
                         className={`group text-left flex flex-col justify-between rounded-xl border bg-[#0e111b] card-bevel p-4 hover:bg-[#131726] transition-all cursor-pointer ${heading.cardBorder}`}
                       >
                         <div className="flex items-start justify-between gap-3 w-full">
@@ -527,12 +634,14 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
             role="dialog"
             aria-modal="true"
             aria-label={`${selectedSkill.name} skill dossier`}
-            onClick={() => setSelectedSkill(null)}
+            onClick={handleCloseModal}
             className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-in fade-in"
           >
             <div
+              ref={dialogRef}
+              tabIndex={-1}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-md rounded-2xl border border-[#262d40] bg-[#0c0e16] card-bevel p-4 sm:p-6 shadow-2xl max-h-[88vh] overflow-y-auto"
+              className="relative w-full max-w-md rounded-2xl border border-[#262d40] bg-[#0c0e16] card-bevel p-4 sm:p-6 shadow-2xl max-h-[88vh] overflow-y-auto focus:outline-none"
             >
               <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
                 <div className="flex items-center gap-3 min-w-0">
@@ -554,7 +663,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSelectedSkill(null)}
+                  onClick={handleCloseModal}
                   aria-label="Close skill modal"
                   className="shrink-0 p-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white transition-colors cursor-pointer"
                 >
@@ -595,7 +704,7 @@ export default function SkillsNucleus({ skills = [] }: SkillsNucleusProps) {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setSelectedSkill(null)}
+                    onClick={handleCloseModal}
                     className="px-4 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-white text-xs font-medium transition-colors cursor-pointer"
                   >
                     Close

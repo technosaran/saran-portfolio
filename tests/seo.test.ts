@@ -67,6 +67,7 @@ describe('SEO & Metadata specifications', () => {
     expect(pathnames).toContain('/resume.pdf');
     expect(pathnames).toContain('/privacy');
     expect(pathnames).toContain('/terms');
+    expect(pathnames.some((p) => p.startsWith('/projects/'))).toBe(true);
 
     const homeEntry = entries.find((entry) => new URL(entry.url).pathname === '/');
     expect(homeEntry?.images?.[0]).toContain('/opengraph-image');

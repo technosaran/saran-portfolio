@@ -14,9 +14,9 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-[#0b0c10] flex flex-col items-center justify-center px-5 text-center text-zinc-100">
+    <div className="min-h-screen bg-[#08090f] flex flex-col items-center justify-center px-5 text-center text-zinc-100">
       <div className="max-w-md space-y-4">
-        <p className="text-xs font-mono text-zinc-500">404</p>
+        <p className="text-xs font-mono text-cyan-400">404 · Not Found</p>
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
           Page not found
         </h1>
@@ -24,17 +24,17 @@ export default function NotFound() {
           The page you requested does not exist or has moved.
         </p>
 
-        <div className="pt-2 flex flex-wrap items-center justify-center gap-5 text-sm">
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-sm">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 hover:bg-white text-zinc-950 px-3.5 py-2 text-xs font-medium transition-colors"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-zinc-950 px-4 py-2 text-xs font-semibold transition-all"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to home</span>
           </Link>
           <a
             href="mailto:iamsaran.ai@gmail.com"
-            className="text-xs sm:text-sm text-zinc-300 hover:text-emerald-400 underline decoration-zinc-700 underline-offset-4"
+            className="inline-flex min-h-[44px] items-center px-2 text-xs sm:text-sm text-zinc-300 hover:text-emerald-400 underline decoration-zinc-700 underline-offset-4"
           >
             Contact Saran
           </a>

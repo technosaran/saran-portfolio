@@ -1,70 +1,33 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ArrowUpRight, Flame, GitCommitHorizontal, FolderGit2 } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { GithubIcon, LeetCodeIcon } from './SocialIcons';
-import { GitHubActivityData, GitHubRepoItem } from '@/services/github.service';
-import { LeetCodeActivityData } from '@/services/leetcode.service';
+import type { GitHubActivityData, GitHubRepoItem } from '@/services/github.service';
+import type { LeetCodeActivityData } from '@/services/leetcode.service';
+import {
+  FALLBACK_GITHUB_SUMMARY,
+  FALLBACK_LEETCODE_SUMMARY,
+} from '@/lib/activity-fallback';
 import { sanitizeExternalUrl } from '@/lib/security/sanitize';
+import ActivityHeatmap from './ActivityHeatmap';
 
 interface ActivityShowcaseProps {
   initialGithubData?: GitHubActivityData;
   initialLeetcodeData?: LeetCodeActivityData;
 }
 
-const FALLBACK_GITHUB_SUMMARY: GitHubActivityData = {
-  username: 'technosaran',
-  name: 'SARAN',
-  avatarUrl: 'https://avatars.githubusercontent.com/u/130437013?v=4',
-  publicRepos: 3,
-  followers: 0,
-  following: 0,
-  totalContributions: 0,
-  languages: [],
-  commits: [],
-  repos: [],
-  source: 'fallback',
-  fetchedAt: '2026-11-18T00:00:00.000Z',
-};
-
-const FALLBACK_LEETCODE_SUMMARY: LeetCodeActivityData = {
-  username: 'Saran-R',
-  ranking: 0,
-  totalSolved: 0,
-  totalQuestions: 0,
-  easySolved: 0,
-  totalEasy: 0,
-  mediumSolved: 0,
-  totalMedium: 0,
-  hardSolved: 0,
-  totalHard: 0,
-  totalSubmissions: 0,
-  acceptedSubmissions: 0,
-  acceptanceRate: 0,
-  streak: 0,
-  totalActiveDays: 0,
-  languages: [],
-  topics: [],
-  recentSubmissions: [],
-  solutions: [],
-  source: 'fallback',
-  fetchedAt: '2026-11-18T00:00:00.000Z',
-};
-
-const LANG_COLORS: Record<string, string> = {
-  typescript: '#3178c6',
-  javascript: '#f7df1e',
-  python: '#3776ab',
-  java: '#f89820',
-  css: '#38bdf8',
-  html: '#f97316',
-  sql: '#34d399',
-};
-
 function getLangColor(langName?: string): string {
   if (!langName) return '#22d3ee';
   const key = langName.toLowerCase().trim();
-  return LANG_COLORS[key] || '#818cf8';
+  if (key.includes('typescript')) return '#38bdf8';
+  if (key.includes('python')) return '#34d399';
+  if (key.includes('sql') || key.includes('plpgsql')) return '#fb7185';
+  if (key.includes('javascript')) return '#fbbf24';
+  if (key.includes('java')) return '#f97316';
+  if (key.includes('css')) return '#2dd4bf';
+  if (key.includes('html')) return '#fb923c';
+  return '#22d3ee';
 }
 
 export default function ActivityShowcase({
@@ -77,22 +40,36 @@ export default function ActivityShowcase({
   const [leetcodeData, setLeetcodeData] = useState<LeetCodeActivityData>(
     initialLeetcodeData || FALLBACK_LEETCODE_SUMMARY
   );
+  const [githubTab, setGithubTab] = useState<'repos' | 'commits'>('repos');
+  const [leetcodeTab, setLeetcodeTab] = useState<'topics' | 'recent'>('topics');
 
   useEffect(() => {
-    fetch('/api/activity/github')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d) setGithubData(d);
-      })
-      .catch(() => {});
+    const needsGithubRefresh =
+      !initialGithubData ||
+      initialGithubData.source === 'fallback' ||
+      !initialGithubData.calendar?.length;
+    if (needsGithubRefresh) {
+      fetch('/api/activity/github')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d) setGithubData(d);
+        })
+        .catch(() => {});
+    }
 
-    fetch('/api/activity/leetcode')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d) setLeetcodeData(d);
-      })
-      .catch(() => {});
-  }, []);
+    const needsLeetcodeRefresh =
+      !initialLeetcodeData ||
+      initialLeetcodeData.source === 'fallback' ||
+      !initialLeetcodeData.calendar?.length;
+    if (needsLeetcodeRefresh) {
+      fetch('/api/activity/leetcode')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d) setLeetcodeData(d);
+        })
+        .catch(() => {});
+    }
+  }, [initialGithubData, initialLeetcodeData]);
 
   const githubUrl =
     sanitizeExternalUrl(`https://github.com/${encodeURIComponent(githubData.username)}`) ||
@@ -100,6 +77,12 @@ export default function ActivityShowcase({
   const leetcodeUrl =
     sanitizeExternalUrl(`https://leetcode.com/u/${encodeURIComponent(leetcodeData.username)}/`) ||
     'https://leetcode.com/u/Saran-R/';
+
+  const topLangs = (githubData.languages || []).slice(0, 4);
+  const totalLangShare = Math.max(
+    1,
+    topLangs.reduce((sum, lang) => sum + Math.max(1, lang.share), 0)
+  );
 
   const totalSolvedSafe = Math.max(
     1,
@@ -109,25 +92,28 @@ export default function ActivityShowcase({
   const mediumPct = (leetcodeData.mediumSolved / totalSolvedSafe) * 100;
   const hardPct = (leetcodeData.hardSolved / totalSolvedSafe) * 100;
 
+  const hasCommits = Boolean(githubData.commits && githubData.commits.length > 0);
+  const hasRecentSubs = Boolean(
+    leetcodeData.recentSubmissions && leetcodeData.recentSubmissions.length > 0
+  );
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
       {/* Left: GitHub Card */}
-      <div className="relative overflow-hidden min-w-0 rounded-2xl border border-[#20273d] bg-[#0d101a] card-bevel p-5 sm:p-6 space-y-5">
+      <article className="relative overflow-hidden min-w-0 h-full flex flex-col rounded-2xl border border-[#20273d] bg-[#0c0f19] card-bevel p-5 sm:p-6 gap-4">
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400"
+          className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400"
         />
 
+        {/* Header */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 shrink-0">
               <GithubIcon className="h-4 w-4" />
             </span>
             <div className="min-w-0">
               <h3 className="text-base font-bold text-white leading-tight">GitHub</h3>
-              <span className="text-xs font-mono text-cyan-300/90 truncate block">
-                @{githubData.username}
-              </span>
             </div>
           </div>
 
@@ -135,41 +121,44 @@ export default function ActivityShowcase({
             href={githubUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#242c44] bg-[#0a0c14] hover:border-cyan-400/50 hover:text-cyan-200 px-3 py-1.5 text-xs text-zinc-300 transition-colors shrink-0"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#242c44] bg-[#090c14] hover:border-cyan-400/50 hover:text-cyan-200 px-3 py-1.5 text-xs text-zinc-300 transition-colors shrink-0"
           >
             <span>Profile</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
           </a>
         </div>
 
-        {/* Stat Pills */}
-        <div className="flex flex-wrap gap-2.5 text-xs">
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/20 bg-cyan-500/8 px-3 py-1.5">
-            <GitCommitHorizontal className="h-3.5 w-3.5 text-cyan-400" />
-            <span className="font-mono font-bold text-white tabular-nums">
+        {/* Clean Segmented Stat Strip */}
+        <dl className="grid grid-cols-3 divide-x divide-[#1b2236] rounded-xl border border-[#1c2337] bg-[#090c14]">
+          <div className="px-3 py-2.5">
+            <dt className="text-[11px] font-mono text-zinc-400">Contributions</dt>
+            <dd className="mt-0.5 text-base font-mono font-bold text-white tabular-nums">
               {githubData.totalContributions}
-            </span>
-            <span className="text-zinc-400">contributions</span>
+            </dd>
           </div>
-
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/20 bg-indigo-500/8 px-3 py-1.5">
-            <FolderGit2 className="h-3.5 w-3.5 text-indigo-400" />
-            <span className="font-mono font-bold text-white tabular-nums">
+          <div className="px-3 py-2.5">
+            <dt className="text-[11px] font-mono text-zinc-400">Repositories</dt>
+            <dd className="mt-0.5 text-base font-mono font-bold text-white tabular-nums">
               {githubData.publicRepos}
-            </span>
-            <span className="text-zinc-400">repositories</span>
+            </dd>
           </div>
-        </div>
+          <div className="px-3 py-2.5 min-w-0">
+            <dt className="text-[11px] font-mono text-zinc-400">Top Language</dt>
+            <dd className="mt-0.5 text-sm sm:text-base font-mono font-bold text-cyan-300 truncate">
+              {topLangs[0]?.name || 'TypeScript'}
+            </dd>
+          </div>
+        </dl>
 
-        {/* Multi-color Language Composition Bar */}
-        {githubData.languages.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#151a28]">
-              {githubData.languages.slice(0, 4).map((lang) => (
+        {/* Language Composition Bar */}
+        {topLangs.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#151a28] gap-[2px]">
+              {topLangs.map((lang) => (
                 <div
                   key={lang.name}
                   style={{
-                    width: `${Math.max(4, lang.share)}%`,
+                    width: `${(Math.max(1, lang.share) / totalLangShare) * 100}%`,
                     backgroundColor: getLangColor(lang.name),
                   }}
                   title={`${lang.name}: ${lang.share}%`}
@@ -177,7 +166,7 @@ export default function ActivityShowcase({
               ))}
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono text-zinc-300">
-              {githubData.languages.slice(0, 4).map((lang) => (
+              {topLangs.map((lang) => (
                 <span key={lang.name} className="inline-flex items-center gap-1.5">
                   <span
                     className="h-2 w-2 rounded-full"
@@ -185,77 +174,125 @@ export default function ActivityShowcase({
                     aria-hidden="true"
                   />
                   <span>{lang.name}</span>
-                  <span className="text-zinc-500">{lang.share}%</span>
+                  <span className="text-zinc-400 tabular-nums">{lang.share}%</span>
                 </span>
               ))}
             </div>
           </div>
         )}
 
-        <div className="rounded-xl border border-[#1d2336] bg-[#080a11] p-3.5 sm:p-4 overflow-hidden">
-          <div className="overflow-x-auto">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/api/github-chart"
-              alt={`Contribution Heatmap for ${githubData.username}`}
-              width={749}
-              height={137}
-              decoding="async"
-              className="w-full min-w-[400px] sm:min-w-0 h-auto select-none"
-              loading="lazy"
-            />
+        {/* 6M Scrollable Heatmap */}
+        <ActivityHeatmap
+          title="Contributions"
+          unitSingular="contribution"
+          unitPlural="contributions"
+          days={githubData.calendar || FALLBACK_GITHUB_SUMMARY.calendar || []}
+          theme="cyan"
+          defaultBadge={`${githubData.totalContributions} total`}
+        />
+
+        {/* Repositories / Recent Commits */}
+        <div className="space-y-2.5 flex-1 flex flex-col">
+          <div className="flex items-center justify-between">
+            <div
+              role="tablist"
+              aria-label="GitHub activity views"
+              className="inline-flex items-center gap-1 text-xs font-mono"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={githubTab === 'repos'}
+                onClick={() => setGithubTab('repos')}
+                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                  githubTab === 'repos'
+                    ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/35'
+                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                }`}
+              >
+                Repositories
+              </button>
+              {hasCommits && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={githubTab === 'commits'}
+                  onClick={() => setGithubTab('commits')}
+                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                    githubTab === 'commits'
+                      ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/35'
+                      : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                  }`}
+                >
+                  Recent Commits
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#1c2337] bg-[#090c14] divide-y divide-[#161c2d] overflow-hidden flex-1">
+            {githubTab === 'repos' || !hasCommits
+              ? (githubData.repos || []).slice(0, 3).map((repo: GitHubRepoItem) => (
+                  <a
+                    key={repo.name}
+                    href={sanitizeExternalUrl(repo.url) || githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group block px-4 py-3 hover:bg-white/[0.02] transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-mono font-semibold text-zinc-100 group-hover:text-cyan-300 transition-colors truncate">
+                        {repo.name}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-300 shrink-0">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: getLangColor(repo.lang) }}
+                          aria-hidden="true"
+                        />
+                        {repo.lang}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-400 mt-1 line-clamp-2 leading-relaxed">
+                      {repo.desc}
+                    </p>
+                  </a>
+                ))
+              : githubData.commits.slice(0, 3).map((commit) => (
+                  <div
+                    key={`${commit.hash}-${commit.message}`}
+                    className="px-4 py-3 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                      <span className="rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 text-cyan-300">
+                        {commit.hash}
+                      </span>
+                      <span className="text-zinc-400 truncate">{commit.scope}</span>
+                    </div>
+                    <p className="text-xs text-zinc-200 line-clamp-2 leading-relaxed">
+                      {commit.message}
+                    </p>
+                  </div>
+                ))}
           </div>
         </div>
-
-        {githubData.repos && githubData.repos.length > 0 && (
-          <div className="grid grid-cols-1 gap-3 pt-1">
-            {githubData.repos.slice(0, 3).map((repo: GitHubRepoItem) => (
-              <a
-                key={repo.name}
-                href={sanitizeExternalUrl(repo.url) || githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group block rounded-xl border border-[#1d2438] bg-[#0a0c15] hover:border-cyan-400/40 p-3.5 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-mono font-semibold text-zinc-100 group-hover:text-cyan-300 transition-colors truncate">
-                    {repo.name}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-400 shrink-0">
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: getLangColor(repo.lang) }}
-                      aria-hidden="true"
-                    />
-                    {repo.lang}
-                  </span>
-                </div>
-                <p className="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">
-                  {repo.desc}
-                </p>
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
+      </article>
 
       {/* Right: LeetCode Card */}
-      <div className="relative overflow-hidden min-w-0 rounded-2xl border border-[#20273d] bg-[#0d101a] card-bevel p-5 sm:p-6 space-y-5">
+      <article className="relative overflow-hidden min-w-0 h-full flex flex-col rounded-2xl border border-[#20273d] bg-[#0c0f19] card-bevel p-5 sm:p-6 gap-4">
         <div
           aria-hidden="true"
           className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400"
         />
 
+        {/* Header */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 shrink-0">
               <LeetCodeIcon className="h-4 w-4" />
             </span>
             <div className="min-w-0">
               <h3 className="text-base font-bold text-white leading-tight">LeetCode</h3>
-              <span className="text-xs font-mono text-amber-300/90 truncate block">
-                u/{leetcodeData.username}
-              </span>
             </div>
           </div>
 
@@ -263,43 +300,38 @@ export default function ActivityShowcase({
             href={leetcodeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#242c44] bg-[#0a0c14] hover:border-amber-400/50 hover:text-amber-200 px-3 py-1.5 text-xs text-zinc-300 transition-colors shrink-0"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#242c44] bg-[#090c14] hover:border-amber-400/50 hover:text-amber-200 px-3 py-1.5 text-xs text-zinc-300 transition-colors shrink-0"
           >
             <span>Profile</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
           </a>
         </div>
 
-        {/* Stat Pills */}
-        <div className="flex flex-wrap gap-2.5 text-xs">
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/20 bg-amber-500/8 px-3 py-1.5">
-            <span className="font-mono font-bold text-white tabular-nums">
+        {/* Clean Segmented Stat Strip */}
+        <dl className="grid grid-cols-3 divide-x divide-[#1b2236] rounded-xl border border-[#1c2337] bg-[#090c14]">
+          <div className="px-3 py-2.5">
+            <dt className="text-[11px] font-mono text-zinc-400">Solved</dt>
+            <dd className="mt-0.5 text-base font-mono font-bold text-white tabular-nums">
               {leetcodeData.totalSolved}
-            </span>
-            <span className="text-zinc-400">problems solved</span>
+            </dd>
           </div>
-
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-orange-500/20 bg-orange-500/8 px-3 py-1.5">
-            <Flame className="h-3.5 w-3.5 text-orange-400" />
-            <span className="font-mono font-bold text-white tabular-nums">
+          <div className="px-3 py-2.5">
+            <dt className="text-[11px] font-mono text-zinc-400">Active Days</dt>
+            <dd className="mt-0.5 text-base font-mono font-bold text-white tabular-nums">
               {leetcodeData.totalActiveDays}
-            </span>
-            <span className="text-zinc-400">active days</span>
+            </dd>
           </div>
-
-          {leetcodeData.languages && leetcodeData.languages.length > 0 && (
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#242c44] bg-[#0a0c14] px-3 py-1.5 font-mono text-zinc-300">
-              {leetcodeData.languages
-                .slice(0, 2)
-                .map((l) => l.languageName)
-                .join(' · ')}
-            </div>
-          )}
-        </div>
+          <div className="px-3 py-2.5">
+            <dt className="text-[11px] font-mono text-zinc-400">Acceptance</dt>
+            <dd className="mt-0.5 text-base font-mono font-bold text-amber-300 tabular-nums">
+              {leetcodeData.acceptanceRate > 0 ? `${leetcodeData.acceptanceRate}%` : `${leetcodeData.streak}d`}
+            </dd>
+          </div>
+        </dl>
 
         {/* Easy / Medium / Hard Visual Breakdown */}
-        <div className="space-y-2">
-          <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#151a28]">
+        <div className="space-y-1.5">
+          <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#151a28] gap-[2px]">
             {easyPct > 0 && (
               <div style={{ width: `${easyPct}%` }} className="bg-emerald-400" title="Easy" />
             )}
@@ -310,60 +342,127 @@ export default function ActivityShowcase({
               <div style={{ width: `${hardPct}%` }} className="bg-rose-400" title="Hard" />
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono">
-            <span className="inline-flex items-center gap-1.5 text-emerald-300">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
-              Easy {leetcodeData.easySolved}
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-amber-300">
-              <span className="h-2 w-2 rounded-full bg-amber-400" aria-hidden="true" />
-              Medium {leetcodeData.mediumSolved}
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-rose-300">
-              <span className="h-2 w-2 rounded-full bg-rose-400" aria-hidden="true" />
-              Hard {leetcodeData.hardSolved}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+                Easy {leetcodeData.easySolved}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-amber-300">
+                <span className="h-2 w-2 rounded-full bg-amber-400" aria-hidden="true" />
+                Medium {leetcodeData.mediumSolved}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-rose-300">
+                <span className="h-2 w-2 rounded-full bg-rose-400" aria-hidden="true" />
+                Hard {leetcodeData.hardSolved}
+              </span>
+            </div>
+
+            {leetcodeData.languages && leetcodeData.languages.length > 0 && (
+              <span className="text-zinc-400">
+                {leetcodeData.languages
+                  .slice(0, 2)
+                  .map((l) => l.languageName)
+                  .join(' · ')}
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#1d2336] bg-[#080a11] p-3.5 sm:p-4 overflow-hidden">
-          <div className="overflow-x-auto">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/api/leetcode-chart"
-              alt={`LeetCode Submission Heatmap for ${leetcodeData.username}`}
-              width={678}
-              height={126}
-              decoding="async"
-              className="w-full min-w-[400px] sm:min-w-0 h-auto select-none"
-              loading="lazy"
-            />
-          </div>
-        </div>
+        {/* 6M Scrollable Heatmap */}
+        <ActivityHeatmap
+          title="Submissions"
+          unitSingular="submission"
+          unitPlural="submissions"
+          days={leetcodeData.calendar || FALLBACK_LEETCODE_SUMMARY.calendar || []}
+          theme="amber"
+          defaultBadge={
+            leetcodeData.streak > 0
+              ? `${leetcodeData.streak}d max streak`
+              : `${leetcodeData.totalActiveDays} active days`
+          }
+        />
 
-        {leetcodeData.topics && leetcodeData.topics.length > 0 && (
-          <div className="grid grid-cols-1 gap-3 pt-1">
-            {leetcodeData.topics.slice(0, 3).map((topic) => (
-              <div
-                key={topic.title}
-                className="rounded-xl border border-[#1d2438] bg-[#0a0c15] p-3.5"
+        {/* Top Topics / Recent Accepted */}
+        <div className="space-y-2.5 flex-1 flex flex-col">
+          <div className="flex items-center justify-between">
+            <div
+              role="tablist"
+              aria-label="LeetCode activity views"
+              className="inline-flex items-center gap-1 text-xs font-mono"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={leetcodeTab === 'topics'}
+                onClick={() => setLeetcodeTab('topics')}
+                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                  leetcodeTab === 'topics'
+                    ? 'bg-amber-500/15 text-amber-200 border border-amber-500/35'
+                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-zinc-100 truncate">
-                    {topic.title}
-                  </span>
-                  <span className="rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-mono text-amber-300 shrink-0 tabular-nums">
-                    {topic.count} solved
-                  </span>
-                </div>
-                <p className="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">
-                  {topic.desc}
-                </p>
-              </div>
-            ))}
+                Top Topics
+              </button>
+              {hasRecentSubs && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={leetcodeTab === 'recent'}
+                  onClick={() => setLeetcodeTab('recent')}
+                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                    leetcodeTab === 'recent'
+                      ? 'bg-amber-500/15 text-amber-200 border border-amber-500/35'
+                      : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                  }`}
+                >
+                  Recent Accepted
+                </button>
+              )}
+            </div>
           </div>
-        )}
-      </div>
+
+          <div className="rounded-xl border border-[#1c2337] bg-[#090c14] divide-y divide-[#161c2d] overflow-hidden flex-1">
+            {leetcodeTab === 'topics' || !hasRecentSubs
+              ? (leetcodeData.topics || []).slice(0, 3).map((topic) => (
+                  <div key={topic.title} className="px-4 py-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-zinc-100 truncate">
+                        {topic.title}
+                      </span>
+                      <span className="rounded border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-mono text-amber-300 shrink-0 tabular-nums">
+                        {topic.count} solved
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-400 mt-1 line-clamp-2 leading-relaxed">
+                      {topic.desc}
+                    </p>
+                  </div>
+                ))
+              : leetcodeData.recentSubmissions.slice(0, 3).map((sub) => (
+                  <a
+                    key={`${sub.titleSlug}-${sub.timestamp}`}
+                    href={`https://leetcode.com/problems/${encodeURIComponent(sub.titleSlug)}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group block px-4 py-3 hover:bg-white/[0.02] transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-zinc-100 group-hover:text-amber-200 transition-colors truncate">
+                        {sub.title}
+                      </span>
+                      <span className="rounded border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-mono text-emerald-300 shrink-0">
+                        {sub.statusDisplay}
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-mono text-zinc-400 mt-1">
+                      Language: {sub.lang}
+                    </p>
+                  </a>
+                ))}
+          </div>
+        </div>
+      </article>
     </div>
   );
 }

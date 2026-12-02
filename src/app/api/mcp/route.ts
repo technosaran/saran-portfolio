@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { authenticateMcpRequest } from '@/mcp/auth';
 import { createPortfolioMcpServer, MCP_SERVER_INFO } from '@/mcp/server';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { checkDistributedRateLimit } from '@/lib/security/rate-limit';
 import { getClientIp } from '@/lib/security/sanitize';
 
 export const dynamic = 'force-dynamic';
@@ -37,13 +37,13 @@ function mcpJson(body: unknown, status = 200): NextResponse {
   });
 }
 
-function authorizeOrReject(req: NextRequest): NextResponse | null {
+async function authorizeOrReject(req: NextRequest): Promise<NextResponse | null> {
   const ip = getClientIp(req);
   const auth = authenticateMcpRequest(req);
 
   if (!auth.authorized) {
     if (auth.status === 401) {
-      const limit = checkRateLimit({
+      const limit = await checkDistributedRateLimit({
         key: `mcp-auth-fail:${ip}`,
         max: 20,
         windowMs: 15 * 60 * 1000,
@@ -126,7 +126,7 @@ export async function OPTIONS() {
 }
 
 export async function GET(req: NextRequest) {
-  const rejected = authorizeOrReject(req);
+  const rejected = await authorizeOrReject(req);
   if (rejected) {
     return rejected;
   }
@@ -146,7 +146,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const rejected = authorizeOrReject(req);
+  const rejected = await authorizeOrReject(req);
   if (rejected) {
     return rejected;
   }
@@ -156,7 +156,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const rejected = authorizeOrReject(req);
+  const rejected = await authorizeOrReject(req);
   if (rejected) {
     return rejected;
   }

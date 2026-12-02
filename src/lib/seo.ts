@@ -3,6 +3,7 @@ import { getSiteUrl } from '@/lib/site';
 
 export const DEFAULT_TWITTER_HANDLE = '@technosaran';
 export const DEFAULT_SITE_LOCALE = 'en_US';
+export const DEFAULT_CONTENT_LAST_MODIFIED = '2026-12-01T00:00:00.000Z';
 export const DEFAULT_ROLE_TITLE = 'AI & ML Engineering Student | Java & Full-Stack Developer';
 export const DEFAULT_DESCRIPTION =
   'Developer portfolio of Saran R, B.Tech AI & ML student at Panimalar Engineering College (2023-2027) building Next.js, PostgreSQL, Java, and applied ML systems.';
@@ -143,7 +144,7 @@ export function buildPortfolioJsonLd({
   const sameAs = getCanonicalSameAs(profile);
   const lastModified = profile.updated_at
     ? new Date(profile.updated_at).toISOString()
-    : new Date().toISOString();
+    : DEFAULT_CONTENT_LAST_MODIFIED;
 
   const skillNames =
     skills.length > 0

@@ -1,30 +1,28 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { ArrowUpRight, Sparkles, Terminal, Layers } from 'lucide-react';
+import { ArrowUpRight, Cpu, Terminal, Layers } from 'lucide-react';
 import { GithubIcon, LinkedinIcon, LeetCodeIcon } from './SocialIcons';
+import RobotInstantPreview from './RobotInstantPreview';
 import { Profile } from '@/lib/neon/db';
 import { sanitizeExternalUrl } from '@/lib/security/sanitize';
+import { normalizeDashes, normalizeDisplayName } from '@/lib/seo';
 
 const RobotCanvas = dynamic(() => import('./RobotCanvas'), {
   ssr: false,
-  loading: () => <div className="w-full h-[300px] sm:h-[340px] lg:h-[380px]" aria-hidden="true" />,
+  loading: () => (
+    <div className="relative w-full h-[300px] sm:h-[350px] lg:h-[400px] select-none flex items-center justify-center">
+      <RobotInstantPreview />
+    </div>
+  ),
 });
 
 interface InteractiveHeroProps {
   profile: Profile;
 }
 
-function formatDisplayName(name?: string | null): string {
-  const trimmed = name?.trim();
-  if (!trimmed || trimmed.toUpperCase() === 'SARAN R') {
-    return 'Saran R';
-  }
-  return trimmed;
-}
-
 export default function InteractiveHero({ profile }: InteractiveHeroProps) {
-  const displayName = formatDisplayName(profile.full_name);
+  const displayName = normalizeDisplayName(profile.full_name);
   const githubUrl = sanitizeExternalUrl(profile.github_url) || 'https://github.com/technosaran';
   const linkedinUrl =
     sanitizeExternalUrl(profile.linkedin_url) || 'https://linkedin.com/in/saran-r-b2b1a5275';
@@ -44,21 +42,13 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute top-16 right-8 h-80 w-80 rounded-full bg-violet-500/12 blur-3xl"
+        className="pointer-events-none absolute top-16 right-8 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl"
         aria-hidden="true"
       />
 
       <div className="relative mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <div className="lg:col-span-7 space-y-6">
-            {/* Human status pill */}
-            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#232b42] bg-[#0e121e]/90 px-3.5 py-1.5 text-xs text-zinc-300 shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-              <span className="font-medium text-emerald-300">Open to Internships &amp; 2027 SWE / AI-ML Roles</span>
-              <span className="text-zinc-600" aria-hidden="true">·</span>
-              <span className="text-zinc-400 font-mono text-[11px]">{profile.location || 'Chennai, IN'}</span>
-            </div>
-
             <div className="space-y-3 max-w-2xl">
               <h1
                 id="hero-heading"
@@ -71,11 +61,17 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
                 AI &amp; ML Engineering undergrad building{' '}
                 <span className="text-cyan-300">full-stack web apps</span>,{' '}
                 <span className="text-amber-300">Java systems</span>, and{' '}
-                <span className="text-violet-300">applied ML pipelines</span>.
+                <span className="text-emerald-300">applied ML pipelines</span>.
               </p>
 
               <p className="text-sm sm:text-[15px] text-zinc-400 leading-relaxed pt-1">
-                Studying B.Tech in AI &amp; ML at {profile.college || 'Panimalar Engineering College'} ({profile.graduation_year || '2023–2027'}). I like taking ideas all the way from relational PostgreSQL schemas and backend APIs to clean, responsive interfaces and real-time computer vision models.
+                Studying {normalizeDashes(profile.degree || 'B.Tech in AI & ML')} at{' '}
+                {normalizeDashes(profile.college || 'Panimalar Engineering College')} (
+                {normalizeDashes(profile.graduation_year || '2023 - 2027')}).{' '}
+                {normalizeDashes(
+                  profile.bio ||
+                    'I take ideas from relational PostgreSQL schemas and backend APIs to responsive interfaces and real-time computer vision models.'
+                )}
               </p>
             </div>
 
@@ -89,8 +85,8 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
                 <Layers className="h-3.5 w-3.5 text-cyan-400" />
                 Next.js · TypeScript · Postgres
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/25 bg-violet-500/10 px-2.5 py-1 text-violet-200 font-mono">
-                <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-200 font-mono">
+                <Cpu className="h-3.5 w-3.5 text-emerald-400" />
                 PyTorch · OpenCV · SpaCy
               </span>
             </div>
@@ -103,7 +99,7 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="View Saran R Resume (PDF)"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 hover:brightness-110 text-zinc-950 px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-[0_8px_24px_-6px_rgba(34,211,238,0.45)] transition-all"
+                className="inline-flex items-center gap-1.5 min-h-[42px] rounded-lg bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 hover:brightness-110 text-zinc-950 px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-[0_8px_24px_-6px_rgba(34,211,238,0.45)] transition-all"
               >
                 <span>View Resume</span>
                 <ArrowUpRight className="h-4 w-4" />
@@ -111,7 +107,7 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
 
               <a
                 href="#contact"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/35 bg-indigo-500/12 hover:bg-indigo-500/20 text-indigo-200 px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-[42px] rounded-lg border border-sky-400/35 bg-sky-500/12 hover:bg-sky-500/20 text-sky-200 px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors"
               >
                 <span>Get in Touch</span>
               </a>
@@ -123,7 +119,7 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
                   rel="noopener noreferrer"
                   aria-label="GitHub"
                   title="GitHub"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#232a3e] bg-[#0e121d] hover:border-cyan-400/50 hover:text-cyan-300 px-3 py-2 text-xs text-zinc-300 transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] rounded-lg border border-[#232a3e] bg-[#0e121d] hover:border-cyan-400/50 hover:text-cyan-300 px-3 py-2 text-xs text-zinc-300 transition-colors"
                 >
                   <GithubIcon className="h-4 w-4" />
                   <span className="hidden sm:inline">GitHub</span>
@@ -135,7 +131,7 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
                   rel="noopener noreferrer"
                   aria-label="LinkedIn"
                   title="LinkedIn"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#232a3e] bg-[#0e121d] hover:border-sky-400/50 hover:text-sky-300 px-3 py-2 text-xs text-zinc-300 transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] rounded-lg border border-[#232a3e] bg-[#0e121d] hover:border-sky-400/50 hover:text-sky-300 px-3 py-2 text-xs text-zinc-300 transition-colors"
                 >
                   <LinkedinIcon className="h-4 w-4" />
                   <span className="hidden sm:inline">LinkedIn</span>
@@ -147,7 +143,7 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
                   rel="noopener noreferrer"
                   aria-label="LeetCode"
                   title="LeetCode"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#232a3e] bg-[#0e121d] hover:border-amber-400/50 hover:text-amber-300 px-3 py-2 text-xs text-zinc-300 transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] rounded-lg border border-[#232a3e] bg-[#0e121d] hover:border-amber-400/50 hover:text-amber-300 px-3 py-2 text-xs text-zinc-300 transition-colors"
                 >
                   <LeetCodeIcon className="h-4 w-4" />
                   <span className="hidden sm:inline">LeetCode</span>
@@ -163,7 +159,7 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute bottom-4 right-6 h-44 w-44 rounded-full bg-fuchsia-500/12 blur-3xl"
+              className="pointer-events-none absolute bottom-4 right-6 h-44 w-44 rounded-full bg-emerald-500/12 blur-3xl"
               aria-hidden="true"
             />
             <RobotCanvas />

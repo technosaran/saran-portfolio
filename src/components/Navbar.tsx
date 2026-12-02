@@ -5,11 +5,11 @@ import { Menu, X } from 'lucide-react';
 
 const NAV_LINKS = [
   { label: 'Home', href: '#home', id: 'home', dotClass: 'bg-cyan-400' },
-  { label: 'About', href: '#about', id: 'about', dotClass: 'bg-indigo-400' },
+  { label: 'About', href: '#about', id: 'about', dotClass: 'bg-sky-400' },
   { label: 'Projects', href: '#projects', id: 'projects', dotClass: 'bg-emerald-400' },
-  { label: 'Skills', href: '#skills', id: 'skills', dotClass: 'bg-sky-400' },
+  { label: 'Skills', href: '#skills', id: 'skills', dotClass: 'bg-teal-400' },
   { label: 'Experience', href: '#experience', id: 'experience', dotClass: 'bg-amber-400' },
-  { label: 'Certifications', href: '#certifications', id: 'certifications', dotClass: 'bg-violet-400' },
+  { label: 'Certifications', href: '#certifications', id: 'certifications', dotClass: 'bg-cyan-300' },
   { label: 'Activity', href: '#activity', id: 'activity', dotClass: 'bg-orange-400' },
   { label: 'Contact', href: '#contact', id: 'contact', dotClass: 'bg-rose-400' },
 ] as const;
@@ -97,7 +97,7 @@ export default function Navbar() {
         >
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400/20 via-indigo-500/20 to-emerald-400/20 border border-cyan-400/35 text-sm font-mono font-bold text-cyan-200 group-hover:border-cyan-300/70 transition-colors"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400/20 via-sky-500/20 to-emerald-400/20 border border-cyan-400/35 text-sm font-mono font-bold text-cyan-200 group-hover:border-cyan-300/70 transition-colors"
           >
             SR
           </span>
@@ -109,7 +109,7 @@ export default function Navbar() {
         {/* Centered Desktop Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex justify-self-center items-center gap-0.5 lg:gap-1.5 rounded-full border border-[#1f263a] bg-[#0e111b]/90 px-2 lg:px-3 py-1.5 text-[13px] lg:text-[15px] font-medium text-zinc-400 shadow-lg shadow-black/25"
+          className="hidden md:flex justify-self-center items-center gap-0.5 lg:gap-1 rounded-xl border border-[#1f263a] bg-[#0e111b]/90 px-2 lg:px-2.5 py-1.5 text-[13px] lg:text-[14px] font-medium text-zinc-400 shadow-lg shadow-black/25"
         >
           {NAV_LINKS.map((link) => {
             const isActive = activeSection === link.id;
@@ -118,7 +118,7 @@ export default function Navbar() {
                 key={link.id}
                 href={link.href}
                 aria-current={isActive ? 'true' : undefined}
-                className={`inline-flex items-center gap-2 rounded-full px-2.5 lg:px-4 py-2 whitespace-nowrap transition-all ${
+                className={`inline-flex items-center gap-2 rounded-lg px-2.5 lg:px-3.5 py-2 whitespace-nowrap transition-all ${
                   isActive
                     ? 'bg-[#171d2e] text-white shadow-sm ring-1 ring-white/10'
                     : 'hover:text-zinc-100 hover:bg-white/[0.03]'
@@ -142,7 +142,7 @@ export default function Navbar() {
         <button
           type="button"
           onClick={() => toggleMobileMenu(!mobileMenuOpen)}
-          className="md:hidden text-zinc-300 hover:text-white p-2 min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer rounded-lg border border-[#252d42] bg-[#101420] transition-colors"
+          className="md:hidden text-zinc-300 hover:text-white p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer rounded-lg border border-[#252d42] bg-[#101420] transition-colors"
           aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={mobileMenuOpen}
           aria-controls="mobile-nav-drawer"

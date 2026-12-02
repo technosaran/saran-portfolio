@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import BrandLogo from './BrandLogo';
-import type { SkillItem } from './SkillsNucleus';
+import { computeOrbitLayout, type SkillItem } from './SkillsNucleus';
 
 interface OrbitConfig {
   radius: number;
@@ -167,9 +167,15 @@ export default function SkillsOrbit3D({
   const [focusedOrbit, setFocusedOrbit] = useState<number | null>(null);
   const [lockedOrbit, setLockedOrbit] = useState<number | null>(null);
   const focusedOrbitRef = useRef<number | null>(null);
+  const onWebglFallbackRef = useRef(onWebglFallback);
   const [webglFailed, setWebglFailed] = useState(false);
 
+  const orbitLayout = useMemo(() => computeOrbitLayout(skills), [skills]);
   const effectiveOrbit = focusedOrbit ?? lockedOrbit;
+  const activeOrbitFilter =
+    effectiveOrbit !== null && orbitLayout.activeOrbits.includes(effectiveOrbit)
+      ? effectiveOrbit
+      : null;
 
   useEffect(() => {
     isPausedRef.current = isPaused;
@@ -180,8 +186,12 @@ export default function SkillsOrbit3D({
   }, [activeSkillName]);
 
   useEffect(() => {
-    focusedOrbitRef.current = effectiveOrbit;
-  }, [effectiveOrbit]);
+    focusedOrbitRef.current = activeOrbitFilter;
+  }, [activeOrbitFilter]);
+
+  useEffect(() => {
+    onWebglFallbackRef.current = onWebglFallback;
+  }, [onWebglFallback]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -193,12 +203,12 @@ export default function SkillsOrbit3D({
       renderer = new THREE.WebGLRenderer({
         alpha: true,
         antialias: true,
-        powerPreference: 'high-performance',
+        powerPreference: 'default',
       });
     } catch {
       requestAnimationFrame(() => {
         setWebglFailed(true);
-        onWebglFallback?.();
+        onWebglFallbackRef.current?.();
       });
       return;
     }
@@ -206,9 +216,10 @@ export default function SkillsOrbit3D({
     let width = Math.max(1, container.clientWidth || 900);
     let height = Math.max(1, container.clientHeight || 700);
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 640 ? 1.5 : 2));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.style.touchAction = 'pan-y';
 
     canvasHost.innerHTML = '';
     canvasHost.appendChild(renderer.domElement);
@@ -220,10 +231,10 @@ export default function SkillsOrbit3D({
       const aspect = Math.max(0.5, w / Math.max(1, h));
       const halfFovV = THREE.MathUtils.degToRad(camera.fov / 2);
       const halfFovH = Math.atan(Math.tan(halfFovV) * aspect);
-      const outerRadius = ORBIT_CONFIGS[4].radius;
+      const outerRadius = orbitLayout.maxRadius;
       const distV = (outerRadius * 0.88 + 0.85) / Math.tan(halfFovV);
       const distH = (outerRadius + 0.95) / Math.tan(halfFovH);
-      return Math.max(distV, distH);
+      return Math.max(distV, distH, 7.5);
     };
 
     const initialDist = computeCameraDistance(width, height);
@@ -238,6 +249,9 @@ export default function SkillsOrbit3D({
     controls.maxPolarAngle = Math.PI * 0.38;
     controls.target.set(0, 0, 0);
     controls.update();
+
+    // Ensure vertical touch page scrolling works smoothly on mobile over the canvas
+    renderer.domElement.style.touchAction = 'pan-y';
 
     // Scene lighting
     const ambientLight = new THREE.AmbientLight(0xcffafe, 0.95);
@@ -254,6 +268,7 @@ export default function SkillsOrbit3D({
 
     // 3D Center Equation (E = mc²)
     const coreGroup = new THREE.Group();
+    coreGroup.scale.setScalar(orbitLayout.maxRadius <= 3.1 ? 0.84 : 1);
     systemRoot.add(coreGroup);
 
     const glowTexture = createCoreGlowTexture();
@@ -310,8 +325,10 @@ export default function SkillsOrbit3D({
     // Tilted 3D Orbital Rings (primary + subtle outer echo)
     const orbitGroups = new Map<number, THREE.Group>();
     const orbitRingMaterials = new Map<number, THREE.MeshBasicMaterial>();
-    [1, 2, 3, 4].forEach((orbitNum) => {
+    orbitLayout.activeOrbits.forEach((orbitNum) => {
       const cfg = ORBIT_CONFIGS[orbitNum];
+      if (!cfg) return;
+      const orbitRadius = orbitLayout.radii[orbitNum] ?? cfg.radius;
       const group = new THREE.Group();
       group.rotation.set(cfg.tiltX, 0, cfg.tiltZ);
 
@@ -320,7 +337,7 @@ export default function SkillsOrbit3D({
         transparent: true,
         opacity: 0.24,
       });
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(cfg.radius, 0.014, 10, 144), ringMat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(orbitRadius, 0.014, 10, 144), ringMat);
       ring.rotation.x = Math.PI / 2;
       group.add(ring);
 
@@ -329,9 +346,9 @@ export default function SkillsOrbit3D({
       const tickPositions = new Float32Array(tickCount * 3);
       for (let t = 0; t < tickCount; t++) {
         const a = (t / tickCount) * Math.PI * 2;
-        tickPositions[t * 3] = (cfg.radius + 0.07) * Math.cos(a);
+        tickPositions[t * 3] = (orbitRadius + 0.07) * Math.cos(a);
         tickPositions[t * 3 + 1] = 0;
-        tickPositions[t * 3 + 2] = (cfg.radius + 0.07) * Math.sin(a);
+        tickPositions[t * 3 + 2] = (orbitRadius + 0.07) * Math.sin(a);
       }
       const tickGeo = new THREE.BufferGeometry();
       tickGeo.setAttribute('position', new THREE.BufferAttribute(tickPositions, 3));
@@ -376,7 +393,7 @@ export default function SkillsOrbit3D({
     ];
 
     for (let i = 0; i < particleCount; i++) {
-      const r = 2.2 + Math.random() * 5.8;
+      const r = (orbitLayout.isCompact ? 1.5 : 2.2) + Math.random() * Math.max(2.5, orbitLayout.maxRadius * 0.95);
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       particlePositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
@@ -414,15 +431,25 @@ export default function SkillsOrbit3D({
     const projVec = new THREE.Vector3();
     const coreWorldPos = new THREE.Vector3();
 
+    const motionQuery =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+    let prefersReducedMotion = Boolean(motionQuery?.matches);
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      prefersReducedMotion = e.matches;
+    };
+    motionQuery?.addEventListener?.('change', handleMotionChange);
+
     const updateBadgeProjections = (elapsed: number) => {
       if (width <= 1 || height <= 1) return;
       systemRoot.updateMatrixWorld(true);
       camera.updateMatrixWorld();
 
       const centerDist = camera.position.length();
-      const responsiveScale = width < 768 ? 0.84 : width < 1024 ? 0.94 : 1;
-      const edgePadX = Math.min(64, Math.max(40, width * 0.08));
-      const edgePadY = Math.min(44, Math.max(32, height * 0.07));
+      const responsiveScale = width < 480 ? 0.72 : width < 768 ? 0.84 : width < 1024 ? 0.94 : 1;
+      const edgePadX = width < 480 ? Math.max(36, width * 0.1) : Math.min(64, Math.max(40, width * 0.08));
+      const edgePadY = width < 480 ? 28 : Math.min(44, Math.max(32, height * 0.07));
 
       let activeSkillOrbit: number | null = focusedOrbitRef.current;
       let hoveredWorldPos: THREE.Vector3 | null = null;
@@ -433,12 +460,13 @@ export default function SkillsOrbit3D({
         if (!el) continue;
 
         const cfg = ORBIT_CONFIGS[state.skill.orbit] || ORBIT_CONFIGS[1];
+        const orbitRadius = orbitLayout.radii[state.skill.orbit] ?? cfg.radius;
         const orbitGroup = orbitGroups.get(state.skill.orbit);
         if (!orbitGroup) continue;
 
-        const radialPulse = Math.cos(elapsed * 0.8 + state.floatPhase) * 0.04;
-        const yFloat = Math.sin(elapsed * state.floatSpeed + state.floatPhase) * 0.14;
-        const r = cfg.radius + radialPulse;
+        const radialPulse = prefersReducedMotion ? 0 : Math.cos(elapsed * 0.8 + state.floatPhase) * 0.04;
+        const yFloat = prefersReducedMotion ? 0 : Math.sin(elapsed * state.floatSpeed + state.floatPhase) * 0.14;
+        const r = orbitRadius + radialPulse;
 
         localVec.set(r * Math.cos(state.angle), yFloat, r * Math.sin(state.angle));
         worldVec.copy(localVec).applyMatrix4(orbitGroup.matrixWorld);
@@ -450,7 +478,8 @@ export default function SkillsOrbit3D({
         const py = THREE.MathUtils.clamp(rawPy, edgePadY, Math.max(edgePadY, height - edgePadY));
 
         const skillDist = worldVec.distanceTo(camera.position);
-        const depthNorm = THREE.MathUtils.clamp(((centerDist - skillDist) / 6.1 + 1) * 0.5, 0, 1);
+        const depthSpan = Math.max(1, orbitLayout.maxRadius);
+        const depthNorm = THREE.MathUtils.clamp(((centerDist - skillDist) / depthSpan + 1) * 0.5, 0, 1);
 
         const isCurrent = activeNameRef.current === state.skill.name;
         if (isCurrent) {
@@ -491,14 +520,12 @@ export default function SkillsOrbit3D({
       }
     };
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     let disposed = false;
+    let isVisible = true;
+    let isContextLost = false;
     let animFrameId: number | null = null;
     let animTime = 0;
-    const clock = new THREE.Clock();
+    let lastTime = performance.now();
 
     const resizeObserver = new ResizeObserver((entries) => {
       if (disposed || !renderer) return;
@@ -511,6 +538,7 @@ export default function SkillsOrbit3D({
       height = nextHeight;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 640 ? 1.5 : 2));
       renderer.setSize(width, height);
 
       const nextDist = computeCameraDistance(width, height);
@@ -520,59 +548,101 @@ export default function SkillsOrbit3D({
       }
       controls.update();
       updateBadgeProjections(animTime);
-      renderer.render(scene, camera);
+      if (!isContextLost) {
+        renderer.render(scene, camera);
+      }
     });
     resizeObserver.observe(container);
 
-    const handleControlChange = () => {
-      if (disposed || !renderer) return;
-      if (prefersReducedMotion) {
-        updateBadgeProjections(animTime);
-        renderer.render(scene, camera);
+    const animate = (now: number) => {
+      if (disposed || !renderer || !isVisible || isContextLost) {
+        animFrameId = null;
+        return;
       }
-    };
-    controls.addEventListener('change', handleControlChange);
-
-    const animate = () => {
-      if (disposed || !renderer) return;
       animFrameId = requestAnimationFrame(animate);
 
-      const delta = Math.min(clock.getDelta(), 0.1);
+      const rawDelta = Math.max(0, (now - lastTime) / 1000);
+      lastTime = now;
+      const delta = Math.min(rawDelta, 0.05);
+      const motionScale = prefersReducedMotion ? 0.6 : 1;
+      const stepDelta = delta * motionScale;
 
       if (!isPausedRef.current) {
-        animTime += delta;
+        animTime += stepDelta;
         for (const state of skillStates) {
           const cfg = ORBIT_CONFIGS[state.skill.orbit] || ORBIT_CONFIGS[1];
-          state.angle += cfg.speed * delta;
+          state.angle += cfg.speed * stepDelta;
         }
-        systemRoot.position.y = Math.sin(animTime * 0.85) * 0.12;
-        gyroRingA.rotation.z += delta * 0.45;
-        gyroRingB.rotation.z -= delta * 0.35;
-        gyroRingC.rotation.y += delta * 0.28;
-        particles.rotation.y += delta * 0.035;
+        systemRoot.position.y = prefersReducedMotion ? 0 : Math.sin(animTime * 0.85) * 0.12;
+        gyroRingA.rotation.z += stepDelta * 0.45;
+        gyroRingB.rotation.z -= stepDelta * 0.35;
+        gyroRingC.rotation.y += stepDelta * 0.28;
+        particles.rotation.y += stepDelta * 0.035;
       }
 
-      coreGroup.rotation.y += delta * 0.28;
+      coreGroup.rotation.y += stepDelta * 0.28;
       if (equationSprite) {
-        equationSprite.position.y = Math.sin(animTime * 1.4) * 0.04;
+        equationSprite.position.y = prefersReducedMotion ? 0 : Math.sin(animTime * 1.4) * 0.04;
       }
       controls.update();
       updateBadgeProjections(animTime);
       renderer.render(scene, camera);
     };
 
-    updateBadgeProjections(0);
-    if (prefersReducedMotion) {
-      renderer.render(scene, camera);
-    } else {
-      animate();
+    const startLoop = () => {
+      if (disposed || animFrameId !== null || !isVisible || isContextLost) return;
+      lastTime = performance.now();
+      animFrameId = requestAnimationFrame(animate);
+    };
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      isContextLost = true;
+      if (animFrameId !== null) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+    };
+
+    const handleContextRestored = () => {
+      isContextLost = false;
+      startLoop();
+    };
+
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
+
+    let intersectionObserver: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          isVisible = entry.isIntersecting;
+          if (isVisible) {
+            startLoop();
+          } else if (animFrameId !== null) {
+            cancelAnimationFrame(animFrameId);
+            animFrameId = null;
+          }
+        },
+        { rootMargin: '250px' }
+      );
+      intersectionObserver.observe(container);
     }
+
+    updateBadgeProjections(0);
+    renderer.render(scene, camera);
+    startLoop();
 
     return () => {
       disposed = true;
       if (animFrameId !== null) cancelAnimationFrame(animFrameId);
+      intersectionObserver?.disconnect();
       resizeObserver.disconnect();
-      controls.removeEventListener('change', handleControlChange);
+      motionQuery?.removeEventListener?.('change', handleMotionChange);
+      renderer?.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer?.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
       controls.dispose();
       glowTexture?.dispose();
       equationTexture?.dispose();
@@ -595,7 +665,7 @@ export default function SkillsOrbit3D({
         canvasHost.removeChild(renderer.domElement);
       }
     };
-  }, [skills, onWebglFallback]);
+  }, [skills, orbitLayout]);
 
   if (webglFailed) {
     return null;
@@ -605,11 +675,23 @@ export default function SkillsOrbit3D({
     <div className="w-full space-y-3">
       <div
         ref={containerRef}
-        className="relative isolate z-0 w-full h-[480px] sm:h-[520px] md:h-[600px] lg:h-[680px] xl:h-[720px] select-none overflow-x-clip overflow-y-visible"
+        className={`relative isolate z-0 w-full ${orbitLayout.heightClass} select-none overflow-x-clip overflow-y-visible`}
       >
         {/* Subtle ambient backdrop behind 3D canvas */}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[260px] h-[260px] sm:w-[360px] sm:h-[360px] lg:w-[460px] lg:h-[460px] rounded-full bg-blue-600/10 blur-[100px] pointer-events-none" />
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[160px] h-[160px] sm:w-[220px] sm:h-[220px] lg:w-[280px] lg:h-[280px] rounded-full bg-cyan-500/15 blur-[70px] pointer-events-none" />
+        <div
+          className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600/10 blur-[100px] pointer-events-none ${
+            orbitLayout.isCompact
+              ? 'w-[180px] h-[180px] sm:w-[260px] sm:h-[260px] lg:w-[320px] lg:h-[320px]'
+              : 'w-[240px] h-[240px] sm:w-[360px] sm:h-[360px] lg:w-[460px] lg:h-[460px]'
+          }`}
+        />
+        <div
+          className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-500/15 blur-[70px] pointer-events-none ${
+            orbitLayout.isCompact
+              ? 'w-[120px] h-[120px] sm:w-[170px] sm:h-[170px] lg:w-[210px] lg:h-[210px]'
+              : 'w-[150px] h-[150px] sm:w-[220px] sm:h-[220px] lg:w-[280px] lg:h-[280px]'
+          }`}
+        />
 
         {/* Three.js interactive WebGL canvas */}
         <div
@@ -635,13 +717,21 @@ export default function SkillsOrbit3D({
               >
                 <button
                   type="button"
-                  onMouseEnter={() => onHoverSkill(skill)}
-                  onMouseLeave={() => onHoverSkill(null)}
-                  onClick={() => onSelectSkill(skill)}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType !== 'touch') onHoverSkill(skill);
+                  }}
+                  onPointerLeave={(e) => {
+                    if (e.pointerType !== 'touch') onHoverSkill(null);
+                  }}
+                  onPointerCancel={() => onHoverSkill(null)}
+                  onClick={() => {
+                    onHoverSkill(null);
+                    onSelectSkill(skill);
+                  }}
                   className="group relative flex flex-col items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 rounded-xl"
                 >
                   <span
-                    className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-200 shadow-lg group-hover:scale-110 group-active:scale-95 backdrop-blur-xl ${
+                    className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-200 shadow-lg group-hover:scale-110 group-active:scale-95 ${
                       isCurrent ? cfg.badgeActive : cfg.badge
                     }`}
                   >
@@ -664,18 +754,23 @@ export default function SkillsOrbit3D({
 
       {/* Minimal category ring highlights */}
       <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-1">
-        {[1, 2, 3, 4].map((orbitNum) => {
+        {orbitLayout.activeOrbits.map((orbitNum) => {
           const cfg = ORBIT_CONFIGS[orbitNum];
-          const isSelected = lockedOrbit === orbitNum;
+          if (!cfg) return null;
+          const isSelected = activeOrbitFilter === orbitNum;
           return (
             <button
               key={orbitNum}
               type="button"
-              onMouseEnter={() => setFocusedOrbit(orbitNum)}
-              onMouseLeave={() => setFocusedOrbit(null)}
+              onPointerEnter={(e) => {
+                if (e.pointerType !== 'touch') setFocusedOrbit(orbitNum);
+              }}
+              onPointerLeave={(e) => {
+                if (e.pointerType !== 'touch') setFocusedOrbit(null);
+              }}
               onClick={() => setLockedOrbit((prev) => (prev === orbitNum ? null : orbitNum))}
               aria-pressed={isSelected}
-              className={`inline-flex items-center gap-2 min-h-[36px] rounded-full border px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-2 min-h-[38px] rounded-lg border px-3 py-1.5 text-[11px] sm:text-xs transition-colors cursor-pointer ${
                 isSelected
                   ? 'border-zinc-500 bg-[#161923] text-zinc-100'
                   : 'border-[#1e222d] bg-[#0f1117] text-zinc-400 hover:border-[#2e3446] hover:text-zinc-200'

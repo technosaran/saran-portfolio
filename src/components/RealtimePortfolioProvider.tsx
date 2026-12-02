@@ -69,8 +69,12 @@ export default function RealtimePortfolioProvider({
 
   const signatureRef = useRef<string>(buildDataSignature(initialData));
   const initialProfileRef = useRef<Profile>(initialData.profile);
+  const initialSourceRef = useRef<'database' | 'fallback'>(
+    initialData.dataSource || 'fallback'
+  );
   const isRefreshingRef = useRef<boolean>(false);
   const pendingRefreshRef = useRef<boolean>(false);
+  const lastSyncAtRef = useRef<number>(0);
 
   // Pull latest data from un-cached live API, coalescing concurrent triggers
   const refreshNow = useCallback(async () => {
@@ -89,6 +93,7 @@ export default function RealtimePortfolioProvider({
         });
         if (!res.ok) continue;
         const json = await res.json();
+        lastSyncAtRef.current = Date.now();
         if (json.success && json.data) {
           if (json.source === 'database' || json.source === 'fallback') {
             setDataSource(json.source);
@@ -116,21 +121,28 @@ export default function RealtimePortfolioProvider({
     }
   }, []);
 
-  // Immediate mount sync (async callback) to bypass any stale ISR/CDN HTML snapshot
+  // Only sync immediately on mount if SSR had to serve fallback data
   useEffect(() => {
+    if (initialSourceRef.current !== 'fallback') return;
     const timer = setTimeout(() => {
       void refreshNow();
     }, 0);
     return () => clearTimeout(timer);
   }, [refreshNow]);
 
-  // Real-time SSE stream + BroadcastChannel + visibility/focus sync
+  // Real-time SSE stream + BroadcastChannel + throttled visibility sync
   useEffect(() => {
+    if (lastSyncAtRef.current === 0) {
+      lastSyncAtRef.current = Date.now();
+    }
     let eventSource: EventSource | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let broadcastChannel: BroadcastChannel | null = null;
     let disposed = false;
     let hasConnectedOnce = false;
+    let reconnectAttempts = 0;
+    const MAX_RECONNECT_ATTEMPTS = 3;
+    const MIN_VISIBILITY_SYNC_MS = 60_000;
 
     const connectSse = () => {
       if (disposed || typeof EventSource === 'undefined') return;
@@ -139,6 +151,7 @@ export default function RealtimePortfolioProvider({
 
         eventSource.onopen = () => {
           setSseConnected(true);
+          reconnectAttempts = 0;
           if (hasConnectedOnce) {
             void refreshNow();
           }
@@ -163,11 +176,13 @@ export default function RealtimePortfolioProvider({
           if (eventSource && eventSource.readyState === EventSource.CLOSED && !disposed) {
             eventSource.close();
             eventSource = null;
-            if (!reconnectTimer) {
+            if (!reconnectTimer && reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+              reconnectAttempts += 1;
+              const delayMs = 10_000 * reconnectAttempts;
               reconnectTimer = setTimeout(() => {
                 reconnectTimer = null;
                 connectSse();
-              }, 3_000);
+              }, delayMs);
             }
           }
         };
@@ -193,38 +208,24 @@ export default function RealtimePortfolioProvider({
     }
 
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
+      if (
+        document.visibilityState === 'visible' &&
+        Date.now() - lastSyncAtRef.current >= MIN_VISIBILITY_SYNC_MS
+      ) {
         void refreshNow();
       }
     };
-    const handleFocus = () => {
-      void refreshNow();
-    };
 
-    window.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
       disposed = true;
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (eventSource) eventSource.close();
       if (broadcastChannel) broadcastChannel.close();
-      window.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [refreshNow]);
-
-  // Adaptive backup poll while tab is visible (fast when SSE is down, gentle safety net when connected)
-  useEffect(() => {
-    const intervalMs = sseConnected ? 15_000 : 4_000;
-    const pollInterval = setInterval(() => {
-      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
-        void refreshNow();
-      }
-    }, intervalMs);
-
-    return () => clearInterval(pollInterval);
-  }, [sseConnected, refreshNow]);
 
   const isRealtimeConnected = dataSource === 'database' && sseConnected;
 

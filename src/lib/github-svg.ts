@@ -26,10 +26,10 @@ export function generateContributionSvg(
 
   // Modern Cyber Cyan / Obsidian Palette
   const themeColors = [
-    '#111422', // Level 0: dark obsidian empty cell
-    '#0f2d42', // Level 1: subtle cyan-slate
-    '#0369a1', // Level 2: deep cyber cyan
-    '#0284c7', // Level 3: radiant sky
+    '#151a2a', // Level 0: visible obsidian empty cell
+    '#0e3a56', // Level 1: subtle cyan-slate
+    '#0284c7', // Level 2: deep cyber cyan
+    '#0ea5e9', // Level 3: radiant sky
     '#38bdf8', // Level 4: high-voltage cyan
   ];
 
@@ -91,7 +91,7 @@ export function generateContributionSvg(
   const monthLabelsSvg = monthLabelsList
     .map(
       (item) =>
-        `<text x="${item.x}" y="14" fill="#71717a" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', monospace" font-size="9">${escapeXml(item.text)}</text>`
+        `<text x="${item.x}" y="14" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', monospace" font-size="10" font-weight="500">${escapeXml(item.text)}</text>`
     )
     .join('\n');
 
@@ -104,7 +104,7 @@ export function generateContributionSvg(
   const dayLabelsSvg = dayLabels
     .map(
       (d) =>
-        `<text x="6" y="${d.y}" fill="#71717a" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', monospace" font-size="8">${escapeXml(d.label)}</text>`
+        `<text x="4" y="${d.y}" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', monospace" font-size="9">${escapeXml(d.label)}</text>`
     )
     .join('\n');
 
@@ -135,18 +135,18 @@ export function generateContributionSvg(
   }
 
   // Legend
-  const legendX = svgWidth - 110;
-  const legendY = svgHeight - 10;
+  const legendX = svgWidth - 114;
+  const legendY = svgHeight - 11;
   const legendSvg = `
-    <text x="${legendX - 28}" y="${legendY + 7}" fill="#71717a" font-family="monospace" font-size="8">Less</text>
+    <text x="${legendX - 30}" y="${legendY + 7}" fill="#94a3b8" font-family="monospace" font-size="9">Less</text>
     ${themeColors.map((c, i) => `<rect x="${legendX + i * 11}" y="${legendY}" width="8" height="8" rx="1.5" fill="${c}"/>`).join('')}
-    <text x="${legendX + 5 * 11 + 4}" y="${legendY + 7}" fill="#71717a" font-family="monospace" font-size="8">More</text>
+    <text x="${legendX + 5 * 11 + 5}" y="${legendY + 7}" fill="#94a3b8" font-family="monospace" font-size="9">More</text>
   `;
 
   // Summary header / footer
   const summaryY = svgHeight - 8;
   const summarySvg = `
-    <text x="${leftPadding}" y="${summaryY}" fill="#94a3b8" font-family="monospace" font-size="9" font-weight="bold">
+    <text x="${leftPadding}" y="${summaryY}" fill="#cbd5e1" font-family="monospace" font-size="10" font-weight="bold">
       ${escapeXml(safeTotal)} contributions in the last year
     </text>
   `;

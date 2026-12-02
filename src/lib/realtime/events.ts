@@ -16,7 +16,7 @@ if (!global.__portfolio_event_emitter) {
 
 export const portfolioEvents = global.__portfolio_event_emitter;
 
-const DB_WATCH_INTERVAL_MS = 2_000;
+const DB_WATCH_INTERVAL_MS = 15_000;
 const LOCAL_NOTIFY_DEDUP_MS = 2_500;
 
 export function notifyDataChanged(detail?: { table?: string; action?: string }): void {

@@ -98,7 +98,7 @@ const getCachedExternalActivityInner = unstable_cache(
 
     return { githubData, leetcodeData };
   },
-  ['external-activity-v1'],
+  ['external-activity-v2'],
   {
     tags: ['external-activity'],
     revalidate: 1800,

@@ -82,18 +82,18 @@ function generateCalendarSvg(submissionMap: Record<string, number>): string {
       const m = current.getMonth();
       if (m !== lastMonth && w - lastLabelWeek >= 3 && w < 50) {
         monthLabels.push(
-          `<text style="fill:#71717a;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:10px;" x="${x}" y="10">${escapeXml(months[m])}</text>`
+          `<text style="fill:#94a3b8;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:10px;font-weight:500;" x="${x}" y="11">${escapeXml(months[m])}</text>`
         );
         lastMonth = m;
         lastLabelWeek = w;
       }
 
-      let fill = '#161b22';
+      let fill = '#151a2a';
       if (count > 0) {
-        if (count >= 15) fill = '#f59e0b';
-        else if (count >= 8) fill = '#d97706';
-        else if (count >= 4) fill = '#b45309';
-        else fill = '#78350f';
+        if (count >= 15) fill = '#fbbf24';
+        else if (count >= 8) fill = '#f59e0b';
+        else if (count >= 4) fill = '#d97706';
+        else fill = '#92400e';
       }
 
       const safeCount = escapeXml(count);
@@ -109,18 +109,18 @@ function generateCalendarSvg(submissionMap: Record<string, number>): string {
 
   const svgWidth = 678;
   const svgHeight = 126;
-  const legendX = svgWidth - 116;
+  const legendX = svgWidth - 118;
   const legendY = svgHeight - 12;
-  const leetColors = ['#161b22', '#78350f', '#b45309', '#d97706', '#f59e0b'];
+  const leetColors = ['#151a2a', '#92400e', '#d97706', '#f59e0b', '#fbbf24'];
 
   const legendSvg = `
-    <text x="${legendX - 28}" y="${legendY + 7}" fill="#71717a" font-family="monospace" font-size="8">Less</text>
+    <text x="${legendX - 30}" y="${legendY + 7}" fill="#94a3b8" font-family="monospace" font-size="9">Less</text>
     ${leetColors.map((c, i) => `<rect x="${legendX + i * 11}" y="${legendY}" width="8" height="8" rx="1.5" fill="${c}"/>`).join('')}
-    <text x="${legendX + 5 * 11 + 4}" y="${legendY + 7}" fill="#71717a" font-family="monospace" font-size="8">More</text>
+    <text x="${legendX + 5 * 11 + 5}" y="${legendY + 7}" fill="#94a3b8" font-family="monospace" font-size="9">More</text>
   `;
 
   const summarySvg = `
-    <text x="27" y="${legendY + 7}" fill="#a1a1aa" font-family="monospace" font-size="9" font-weight="bold">
+    <text x="27" y="${legendY + 7}" fill="#cbd5e1" font-family="monospace" font-size="10" font-weight="bold">
       ${escapeXml(totalSubmissions)} submissions in the last year
     </text>
   `;
@@ -130,12 +130,12 @@ function generateCalendarSvg(submissionMap: Record<string, number>): string {
 <svg version="1.1" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LeetCode submission chart for ${escapeXml(LOCKED_LEETCODE_USERNAME)}" width="100%" height="100%" viewBox="0 0 ${svgWidth} ${svgHeight}">
   <style>
     rect { transition: transform 0.15s ease, opacity 0.15s ease; }
-    rect:hover { opacity: 0.8; stroke: #fcd34d; stroke-width: 1px; }
+    rect:hover { opacity: 0.85; stroke: #fcd34d; stroke-width: 1px; }
   </style>
   <rect width="100%" height="100%" fill="transparent"/>
-  <text style="fill:#71717a;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:9px;" x="0" y="40">Mon</text>
-  <text style="fill:#71717a;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:9px;" x="0" y="64">Wed</text>
-  <text style="fill:#71717a;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:9px;" x="0" y="89">Fri</text>
+  <text style="fill:#94a3b8;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:9.5px;" x="0" y="40">Mon</text>
+  <text style="fill:#94a3b8;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:9.5px;" x="0" y="64">Wed</text>
+  <text style="fill:#94a3b8;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:9.5px;" x="0" y="89">Fri</text>
   ${monthLabels.join('\n  ')}
   ${rects.join('\n  ')}
   ${summarySvg}

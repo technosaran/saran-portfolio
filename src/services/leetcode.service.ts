@@ -48,6 +48,8 @@ export interface LeetCodeSolutionItem {
   explanation: string;
 }
 
+import type { ActivityCalendarDay } from './github.service';
+
 export interface LeetCodeActivityData {
   username: string;
   ranking: number;
@@ -68,13 +70,51 @@ export interface LeetCodeActivityData {
   topics: LeetCodeTopicStat[];
   recentSubmissions: LeetCodeRecentSubmission[];
   solutions: LeetCodeSolutionItem[];
+  calendar?: ActivityCalendarDay[];
   source?: 'live' | 'fallback';
   fetchedAt?: string;
+}
+
+const FALLBACK_SUBMISSION_TIMESTAMPS: Record<string, number> = {
+  '1788048000': 29,
+  '1788134400': 2,
+  '1788220800': 12,
+  '1788307200': 11,
+  '1788393600': 2,
+  '1788480000': 4,
+  '1788566400': 7,
+  '1788652800': 8,
+  '1788739200': 2,
+  '1788912000': 3,
+  '1792627200': 13,
+  '1793664000': 17,
+  '1794268800': 25,
+  '1794787200': 1,
+};
+
+function parseSubmissionCalendarToDays(rawMap: Record<string, number>): ActivityCalendarDay[] {
+  const byDate = new Map<string, number>();
+  for (const [ts, count] of Object.entries(rawMap)) {
+    if (!/^\d+$/.test(ts)) continue;
+    const sec = Number.parseInt(ts, 10);
+    if (!Number.isFinite(sec) || sec <= 0) continue;
+    const d = new Date(sec * 1000);
+    if (Number.isNaN(d.getTime())) continue;
+    const key = d.toISOString().slice(0, 10);
+    const safeCount = Math.max(0, Math.floor(Number(count) || 0));
+    byDate.set(key, (byDate.get(key) || 0) + safeCount);
+  }
+  return Array.from(byDate.entries()).map(([date, count]) => ({
+    date,
+    count,
+    level: count >= 15 ? 4 : count >= 8 ? 3 : count >= 4 ? 2 : count > 0 ? 1 : 0,
+  }));
 }
 
 export const FALLBACK_LEETCODE_DATA: LeetCodeActivityData = {
   username: 'Saran-R',
   ranking: 1871936,
+  calendar: parseSubmissionCalendarToDays(FALLBACK_SUBMISSION_TIMESTAMPS),
   source: 'fallback',
   fetchedAt: '2026-11-18T00:00:00.000Z',
   totalSolved: 90,
@@ -344,6 +384,7 @@ export async function fetchLeetCodeData(username = 'Saran-R'): Promise<LeetCodeA
           userCalendar {
             streak
             totalActiveDays
+            submissionCalendar
           }
         }
       }
@@ -460,6 +501,19 @@ export async function fetchLeetCodeData(username = 'Saran-R'): Promise<LeetCodeA
           // Use verified fallback
         }
 
+        let calendarDays = FALLBACK_LEETCODE_DATA.calendar;
+        const calendarStr = matchedUser.userCalendar?.submissionCalendar;
+        if (typeof calendarStr === 'string' && calendarStr.length > 0) {
+          try {
+            const parsed = JSON.parse(calendarStr);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              calendarDays = parseSubmissionCalendarToDays(parsed as Record<string, number>);
+            }
+          } catch {
+            calendarDays = FALLBACK_LEETCODE_DATA.calendar;
+          }
+        }
+
         return {
           username,
           ranking: matchedUser.profile?.ranking ?? 0,
@@ -476,6 +530,7 @@ export async function fetchLeetCodeData(username = 'Saran-R'): Promise<LeetCodeA
           acceptanceRate,
           streak: matchedUser.userCalendar?.streak ?? 0,
           totalActiveDays: matchedUser.userCalendar?.totalActiveDays ?? 0,
+          calendar: calendarDays,
           languages: languages.length > 0 ? languages : FALLBACK_LEETCODE_DATA.languages,
           topics: topics.length > 0 ? topics : FALLBACK_LEETCODE_DATA.topics,
           recentSubmissions: recentSubs,

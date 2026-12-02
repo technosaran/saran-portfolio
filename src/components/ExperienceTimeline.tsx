@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Experience, Profile } from '@/lib/neon/db';
+import { normalizeDashes } from '@/lib/seo';
 import BrandLogo from './BrandLogo';
 import { MapPin, Calendar } from 'lucide-react';
 
@@ -11,32 +12,12 @@ interface ExperienceTimelineProps {
   displayedCoursework: string[];
 }
 
-function getFactualBullets(exp: Experience): string[] {
-  const haystack = `${exp.intern_id} ${exp.company} ${exp.role}`.toLowerCase();
-
-  if (haystack.includes('edunet') || haystack.includes('ibm')) {
-    return [
-      'Built classification and regression workflows in Python using Scikit-Learn during a 6-week IBM SkillsBuild program.',
-      'Completed an applied ML capstone covering dataset cleaning, feature preparation, and model evaluation.',
-    ];
-  }
-
-  if (haystack.includes('codtech')) {
-    return [
-      'Containerized sample web applications with Docker and practiced deploying workloads on AWS.',
-      'Worked through deployment configuration, basic access controls, and environment setup workflows.',
-    ];
-  }
-
-  return exp.description || [];
-}
-
 const COURSEWORK_PILLS = [
   'border-cyan-500/25 bg-cyan-500/10 text-cyan-200',
-  'border-indigo-500/25 bg-indigo-500/10 text-indigo-200',
+  'border-sky-500/25 bg-sky-500/10 text-sky-200',
   'border-emerald-500/25 bg-emerald-500/10 text-emerald-200',
   'border-amber-500/25 bg-amber-500/10 text-amber-200',
-  'border-violet-500/25 bg-violet-500/10 text-violet-200',
+  'border-teal-500/25 bg-teal-500/10 text-teal-200',
   'border-rose-500/25 bg-rose-500/10 text-rose-200',
 ];
 
@@ -61,7 +42,7 @@ export default function ExperienceTimeline({
         ) : (
           <div className="relative pl-6 space-y-5 before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-[2px] before:bg-gradient-to-b before:from-amber-400/70 before:via-cyan-400/50 before:to-transparent">
             {experience.map((exp, idx) => {
-              const bullets = getFactualBullets(exp);
+              const bullets = (exp.description || []).map(normalizeDashes);
               const isAiRole = `${exp.role} ${exp.company}`.toLowerCase().includes('ai');
               const dotColor = idx === 0 ? 'bg-amber-400 ring-amber-400/25' : 'bg-cyan-400 ring-cyan-400/25';
               const companyTint = isAiRole ? 'text-amber-300' : 'text-cyan-300';
@@ -85,19 +66,19 @@ export default function ExperienceTimeline({
                           className="mt-0.5"
                         />
                         <div>
-                          <h4 className="text-base font-bold text-white">{exp.role}</h4>
-                          <p className={`text-sm font-medium mt-0.5 ${companyTint}`}>{exp.company}</p>
+                          <h4 className="text-base font-bold text-white">{normalizeDashes(exp.role)}</h4>
+                          <p className={`text-sm font-medium mt-0.5 ${companyTint}`}>{normalizeDashes(exp.company)}</p>
                         </div>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-zinc-300 shrink-0">
                         <span className="inline-flex items-center gap-1 rounded-md border border-[#252d44] bg-[#0a0c14] px-2.5 py-1">
                           <Calendar className="h-3 w-3 text-zinc-400" />
-                          {exp.period}
+                          {normalizeDashes(exp.period)}
                         </span>
                         <span className="inline-flex items-center gap-1 rounded-md border border-[#252d44] bg-[#0a0c14] px-2.5 py-1 text-zinc-400">
                           <MapPin className="h-3 w-3" />
-                          {exp.location || 'Remote'}
+                          {normalizeDashes(exp.location || 'Remote')}
                         </span>
                       </div>
                     </div>
@@ -126,8 +107,8 @@ export default function ExperienceTimeline({
       {/* Right: Education */}
       <div className="lg:col-span-5 space-y-5">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-indigo-400" aria-hidden="true" />
-          <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-300">
+          <span className="h-2 w-2 rounded-full bg-sky-400" aria-hidden="true" />
+          <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-sky-300">
             Education
           </h3>
         </div>
@@ -135,7 +116,7 @@ export default function ExperienceTimeline({
         <div className="relative overflow-hidden rounded-2xl border border-[#222940] bg-gradient-to-b from-[#111525] to-[#0c0f19] card-bevel p-5 sm:p-6 space-y-5">
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-indigo-400 via-cyan-400 to-emerald-400"
+            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400"
           />
 
           <div className="flex items-start gap-3.5">
@@ -147,10 +128,10 @@ export default function ExperienceTimeline({
               className="mt-0.5"
             />
             <div>
-              <h4 className="text-base font-bold text-white leading-snug">{profile.degree}</h4>
-              <p className="text-sm text-indigo-300 font-medium mt-1">{profile.college}</p>
+              <h4 className="text-base font-bold text-white leading-snug">{normalizeDashes(profile.degree)}</h4>
+              <p className="text-sm text-sky-300 font-medium mt-1">{normalizeDashes(profile.college)}</p>
               <p className="text-xs text-zinc-400 font-mono mt-1.5">
-                {profile.graduation_year} · {profile.location || 'Chennai, Tamil Nadu'}
+                {normalizeDashes(profile.graduation_year)} · {normalizeDashes(profile.location || 'Chennai, Tamil Nadu')}
               </p>
             </div>
           </div>
