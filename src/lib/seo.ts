@@ -23,7 +23,7 @@ export const CORE_SEO_KEYWORDS = [
   'Applied Machine Learning',
   'Computer Vision PyTorch',
   'NLP SpaCy',
-  'Saran-R LeetCode',
+  'techno_saran LeetCode',
 ];
 
 export function normalizeDisplayName(name?: string | null): string {
@@ -243,7 +243,7 @@ export function buildPortfolioJsonLd({
         '@type': 'Person',
         '@id': `${siteUrl}/#person`,
         name: displayName,
-        alternateName: ['SARAN R', 'technosaran', 'Saran-R'],
+        alternateName: ['SARAN R', 'technosaran', 'techno_saran'],
         givenName: 'Saran',
         familyName: 'R',
         additionalName: 'technosaran',

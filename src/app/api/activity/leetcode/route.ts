@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchLeetCodeData } from '@/services/leetcode.service';
+import { fetchLeetCodeData, LEETCODE_USERNAME } from '@/services/leetcode.service';
 import { checkDistributedRateLimit } from '@/lib/security/rate-limit';
 import { getClientIp } from '@/lib/security/sanitize';
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
 
 export async function GET(req?: NextRequest) {
   const ip = req ? getClientIp(req) : 'unknown';
@@ -21,11 +21,11 @@ export async function GET(req?: NextRequest) {
   }
 
   try {
-    const data = await fetchLeetCodeData('Saran-R');
+    const data = await fetchLeetCodeData(LEETCODE_USERNAME);
     return NextResponse.json(data, {
       status: 200,
       headers: {
-        'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
       },
     });
   } catch (err) {

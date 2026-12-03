@@ -164,14 +164,14 @@ describe('API, Proxy & SVG Security Hardening', () => {
       }
     });
 
-    it('locks /api/leetcode-chart username to Saran-R and applies strict SVG CSP', async () => {
+    it('locks /api/leetcode-chart username to techno_saran and applies strict SVG CSP', async () => {
       const fetchMock = vi.fn().mockResolvedValueOnce(
         new Response(
           JSON.stringify({
             data: {
               matchedUser: {
                 userCalendar: {
-                  submissionCalendar: JSON.stringify({ '1794268800': 5 }),
+                  submissionCalendar: JSON.stringify({ '1796256000': 3 }),
                 },
               },
             },
@@ -193,7 +193,7 @@ describe('API, Proxy & SVG Security Hardening', () => {
       expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
 
       const fetchCallBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
-      expect(fetchCallBody.variables).toEqual({ username: 'Saran-R' });
+      expect(fetchCallBody.variables).toEqual({ username: 'techno_saran' });
     });
   });
 

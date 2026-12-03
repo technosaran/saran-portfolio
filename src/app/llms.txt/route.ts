@@ -42,7 +42,7 @@ export async function GET() {
     `- [Resume (PDF)](${siteUrl}/resume.pdf)`,
     ...(profile.github_url ? [`- [GitHub (@technosaran)](${profile.github_url})`] : []),
     ...(profile.linkedin_url ? [`- [LinkedIn](${profile.linkedin_url})`] : []),
-    ...(profile.leetcode_url ? [`- [LeetCode (Saran-R)](${profile.leetcode_url})`] : []),
+    ...(profile.leetcode_url ? [`- [LeetCode (techno_saran)](${profile.leetcode_url})`] : []),
     `- [Privacy Policy](${siteUrl}/privacy)`,
     `- [Terms and Conditions](${siteUrl}/terms)`,
     '',

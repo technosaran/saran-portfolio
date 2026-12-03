@@ -49,7 +49,7 @@ export default function PortfolioSectionsLive({
   const linkedinUrl =
     sanitizeExternalUrl(profile.linkedin_url) || 'https://linkedin.com/in/saran-r-b2b1a5275';
   const leetcodeUrl =
-    sanitizeExternalUrl(profile.leetcode_url) || 'https://leetcode.com/u/Saran-R/';
+    sanitizeExternalUrl(profile.leetcode_url) || 'https://leetcode.com/u/techno_saran/';
 
   return (
     <>

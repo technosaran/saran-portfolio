@@ -93,15 +93,15 @@ const getCachedExternalActivityInner = unstable_cache(
   async (): Promise<CachedExternalActivity> => {
     const [githubData, leetcodeData] = await Promise.all([
       fetchGitHubData('technosaran'),
-      fetchLeetCodeData('Saran-R'),
+      fetchLeetCodeData('techno_saran', { revalidate: 60 }),
     ]);
 
     return { githubData, leetcodeData };
   },
-  ['external-activity-v2'],
+  ['external-activity-v3'],
   {
     tags: ['external-activity'],
-    revalidate: 1800,
+    revalidate: 60,
   }
 );
 
@@ -115,7 +115,7 @@ export const getCachedExternalActivity = cache(async (): Promise<CachedExternalA
     );
     const [githubData, leetcodeData] = await Promise.all([
       fetchGitHubData('technosaran'),
-      fetchLeetCodeData('Saran-R'),
+      fetchLeetCodeData('techno_saran', { revalidate: 60 }),
     ]);
     return { githubData, leetcodeData };
   }

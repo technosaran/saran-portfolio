@@ -134,7 +134,7 @@ export default function PrivacyPage() {
             </h2>
             <p className="text-sm leading-relaxed text-zinc-300">
               The portfolio activity section fetches publicly available profile statistics,
-              repositories, and problem-solving counts for Saran R from GitHub (<code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">technosaran</code>) and LeetCode (<code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">Saran-R</code>). These read-only requests do not access visitor accounts or private credentials.
+              repositories, and problem-solving counts for Saran R from GitHub (<code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">technosaran</code>) and LeetCode (<code className="rounded bg-[#141720] px-1.5 py-0.5 font-mono text-xs text-zinc-200">techno_saran</code>). These read-only requests do not access visitor accounts or private credentials.
             </p>
           </section>
 

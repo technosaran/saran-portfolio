@@ -65,7 +65,7 @@ async function loadData() {
       graduation_year: '2023 - 2027',
       github_url: 'https://github.com/technosaran',
       linkedin_url: 'https://linkedin.com/in/saran-r-b2b1a5275',
-      leetcode_url: 'https://leetcode.com/u/Saran-R/',
+      leetcode_url: 'https://leetcode.com/u/techno_saran/',
     },
     projects: [
       {
@@ -183,7 +183,7 @@ function buildPdfBuffer(data) {
   ops.push('0 -12 Td');
   ops.push('(Databases & Storage: Neon Serverless PostgreSQL, Supabase RLS, Database Pooling, Drizzle ORM) Tj');
   ops.push('0 -12 Td');
-  ops.push('(Algorithmic Problem Solving: Data Structures & Algorithms, SQL, and Pandas Practice on LeetCode (Saran-R)) Tj');
+  ops.push('(Algorithmic Problem Solving: Data Structures & Algorithms, SQL, and Pandas Practice on LeetCode (techno_saran)) Tj');
 
   // PROJECTS
   ops.push('/F2 11 Tf');

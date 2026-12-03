@@ -57,7 +57,7 @@ async function seedData() {
           profileItem.github_url,
           profileItem.linkedin_url,
           profileItem.website_url,
-          profileItem.leetcode_url || 'https://leetcode.com/u/Saran-R/'
+          profileItem.leetcode_url || 'https://leetcode.com/u/techno_saran/'
         ]);
         console.log('Inserted profile record.');
       } else {
@@ -79,7 +79,7 @@ async function seedData() {
           profileItem.github_url,
           profileItem.linkedin_url,
           profileItem.website_url,
-          profileItem.leetcode_url || 'https://leetcode.com/u/Saran-R/',
+          profileItem.leetcode_url || 'https://leetcode.com/u/techno_saran/',
           existingProfile.rows[0].id
         ]);
         console.log('Updated existing profile record.');

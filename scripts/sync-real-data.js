@@ -10,7 +10,7 @@ async function syncRealData() {
     // 1. Update Profile with real LeetCode URL
     const profRes = await pool.query(`
       UPDATE profile
-      SET leetcode_url = 'https://leetcode.com/u/Saran-R/',
+      SET leetcode_url = 'https://leetcode.com/u/techno_saran/',
           updated_at = NOW()
       WHERE id = 1
       RETURNING *;

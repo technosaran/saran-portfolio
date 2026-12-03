@@ -476,51 +476,86 @@ describe('Task 3: Contact API, Admin Inbox, Caching, LeetCode & Logos', () => {
       global.fetch = vi.fn().mockRejectedValue(new Error('offline')) as unknown as typeof fetch;
       const activity = await getCachedExternalActivity();
       expect(activity.githubData.username).toBe('technosaran');
-      expect(activity.leetcodeData.username).toBe('Saran-R');
+      expect(activity.leetcodeData.username).toBe('techno_saran');
     });
   });
 
   describe('LeetCode Dynamic totalSubmissionNum & acceptanceRate', () => {
-    it('computes totalSubmissions and acceptanceRate dynamically from totalSubmissionNum All', async () => {
+    it('computes totalSubmissions, acceptanceRate, allQuestionsCount and recentAcSubmissionList cleanly without fallback leakage', async () => {
       const fetchMock = vi
         .fn()
         .mockResolvedValueOnce(
           new Response(
             JSON.stringify({
               data: {
+                allQuestionsCount: [
+                  { difficulty: 'All', count: 4129 },
+                  { difficulty: 'Easy', count: 978 },
+                  { difficulty: 'Medium', count: 2155 },
+                  { difficulty: 'Hard', count: 996 },
+                ],
                 matchedUser: {
-                  username: 'Saran-R',
-                  profile: { ranking: 1500000 },
+                  username: 'techno_saran',
+                  profile: { ranking: 5000001, realName: 'SARAN R', reputation: 0 },
                   submitStatsGlobal: {
                     acSubmissionNum: [
-                      { difficulty: 'All', count: 100, submissions: 320 },
-                      { difficulty: 'Easy', count: 85, submissions: 290 },
-                      { difficulty: 'Medium', count: 15, submissions: 30 },
+                      { difficulty: 'All', count: 1, submissions: 1 },
+                      { difficulty: 'Easy', count: 1, submissions: 1 },
+                      { difficulty: 'Medium', count: 0, submissions: 0 },
                       { difficulty: 'Hard', count: 0, submissions: 0 },
                     ],
                     totalSubmissionNum: [
-                      { difficulty: 'All', count: 110, submissions: 500 },
+                      { difficulty: 'All', count: 1, submissions: 3 },
                     ],
                   },
-                  languageProblemCount: [{ languageName: 'Python3', problemsSolved: 100 }],
-                  tagProblemCounts: { fundamental: [], intermediate: [], advanced: [] },
-                  userCalendar: { streak: 12, totalActiveDays: 20 },
+                  languageProblemCount: [{ languageName: 'Java', problemsSolved: 1 }],
+                  tagProblemCounts: {
+                    fundamental: [{ tagName: 'Array', tagSlug: 'array', problemsSolved: 1 }],
+                    intermediate: [{ tagName: 'Hash Table', tagSlug: 'hash-table', problemsSolved: 1 }],
+                    advanced: [],
+                  },
+                  userCalendar: {
+                    streak: 1,
+                    totalActiveDays: 1,
+                    submissionCalendar: JSON.stringify({ '1796256000': 3 }),
+                  },
                 },
+                recentAcSubmissionList: [
+                  {
+                    id: '2208289531',
+                    title: 'Two Sum',
+                    titleSlug: 'two-sum',
+                    timestamp: '1796265363',
+                    lang: 'java',
+                    langName: 'Java',
+                    statusDisplay: 'Accepted',
+                  },
+                ],
               },
             }),
             { status: 200, headers: { 'Content-Type': 'application/json' } }
           )
-        )
-        .mockResolvedValueOnce(new Response(JSON.stringify({ recentSubmissions: [] }), { status: 200 }));
+        );
 
       global.fetch = fetchMock as unknown as typeof fetch;
 
-      const data = await fetchLeetCodeData('Saran-R');
-      expect(data.totalSolved).toBe(100);
+      const data = await fetchLeetCodeData('techno_saran');
+      expect(data.source).toBe('live');
+      expect(data.username).toBe('techno_saran');
+      expect(data.totalSolved).toBe(1);
+      expect(data.easySolved).toBe(1);
+      expect(data.mediumSolved).toBe(0);
       expect(data.hardSolved).toBe(0);
-      expect(data.acceptedSubmissions).toBe(320);
-      expect(data.totalSubmissions).toBe(500);
-      expect(data.acceptanceRate).toBe(64);
+      expect(data.totalQuestions).toBe(4129);
+      expect(data.acceptedSubmissions).toBe(1);
+      expect(data.totalSubmissions).toBe(3);
+      expect(data.acceptanceRate).toBe(33.3);
+      expect(data.languages.map((l) => l.languageName)).toEqual(['Java']);
+      expect(data.topics.map((t) => t.tagSlug)).toEqual(['array', 'hash-table']);
+      expect(data.recentSubmissions).toHaveLength(1);
+      expect(data.recentSubmissions[0]?.title).toBe('Two Sum');
+      expect(data.recentSubmissions[0]?.lang).toBe('Java');
+      expect(data.calendar).toEqual([{ date: '2026-12-03', count: 3, level: 1 }]);
     });
   });
 });

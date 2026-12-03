@@ -9,27 +9,14 @@ try {
   // Ignore
 }
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
 
-const LOCKED_LEETCODE_USERNAME = 'Saran-R';
+const LOCKED_LEETCODE_USERNAME = 'techno_saran';
 
 const SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 
 const FALLBACK_SUBMISSIONS: Record<string, number> = {
-  '1788048000': 29,
-  '1788134400': 2,
-  '1788220800': 12,
-  '1788307200': 11,
-  '1788393600': 2,
-  '1788480000': 4,
-  '1788566400': 7,
-  '1788652800': 8,
-  '1788739200': 2,
-  '1788912000': 3,
-  '1792627200': 13,
-  '1793664000': 17,
-  '1794268800': 25,
-  '1794787200': 1,
+  '1796256000': 3,
 };
 
 function generateCalendarSvg(submissionMap: Record<string, number>): string {
@@ -165,8 +152,10 @@ export async function GET(req?: NextRequest) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Referer: 'https://leetcode.com',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+        Accept: 'application/json',
+        Origin: 'https://leetcode.com',
+        Referer: `https://leetcode.com/u/${username}/`,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
       },
       body: JSON.stringify({
         query: `
@@ -182,7 +171,7 @@ export async function GET(req?: NextRequest) {
         `,
         variables: { username },
       }),
-      next: { revalidate: 3600 },
+      cache: 'no-store',
       signal: AbortSignal.timeout(6000),
     });
 
@@ -211,7 +200,7 @@ export async function GET(req?: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': 'image/svg+xml',
-        'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
         'Content-Security-Policy': SVG_CSP,
         'X-Content-Type-Options': 'nosniff',
       },

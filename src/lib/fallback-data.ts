@@ -15,7 +15,7 @@ export const FALLBACK_PROFILE: Profile = {
   github_url: 'https://github.com/technosaran',
   linkedin_url: 'https://linkedin.com/in/saran-r-b2b1a5275',
   website_url: 'https://technosaran.me',
-  leetcode_url: 'https://leetcode.com/u/Saran-R/',
+  leetcode_url: 'https://leetcode.com/u/techno_saran/',
 };
 
 export const FALLBACK_PROJECTS: Project[] = [

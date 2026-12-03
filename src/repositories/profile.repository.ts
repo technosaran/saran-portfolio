@@ -25,7 +25,7 @@ export class ProfileRepository {
         github_url: data.github_url || 'https://github.com/technosaran',
         linkedin_url: data.linkedin_url || 'https://linkedin.com/in/saran-r-b2b1a5275',
         website_url: data.website_url || 'https://technosaran.me',
-        leetcode_url: data.leetcode_url || 'https://leetcode.com/u/Saran-R/',
+        leetcode_url: data.leetcode_url || 'https://leetcode.com/u/techno_saran/',
       }).returning();
       return inserted[0];
     }

@@ -39,22 +39,19 @@ describe('External Activity Services (Real Data & Graceful Fallbacks)', () => {
     expect(topLang.share).toBeGreaterThan(50);
   }, 20000);
 
-  it('fetchLeetCodeData returns valid real metrics, languages and topics for Saran-R', async () => {
-    const data = await fetchLeetCodeData('Saran-R');
-    expect(data.username).toBe('Saran-R');
-    expect(data.totalSolved).toBeGreaterThanOrEqual(90);
-    expect(data.easySolved).toBeGreaterThanOrEqual(81);
-    expect(data.mediumSolved).toBeGreaterThanOrEqual(9);
+  it('fetchLeetCodeData returns valid real metrics, languages and topics for techno_saran', async () => {
+    const data = await fetchLeetCodeData('techno_saran');
+    expect(data.username).toBe('techno_saran');
+    expect(data.source).toBe('live');
+    expect(data.totalSolved).toBeGreaterThanOrEqual(1);
+    expect(data.easySolved).toBeGreaterThanOrEqual(1);
     expect(data.ranking).toBeGreaterThan(0);
     expect(data.languages.length).toBeGreaterThan(0);
     expect(data.topics.length).toBeGreaterThan(0);
     expect(data.recentSubmissions.length).toBeGreaterThan(0);
-    expect(data.solutions.length).toBeGreaterThan(0);
+    expect(data.calendar?.length).toBeGreaterThan(0);
 
-    // Verify top languages solved include Pandas / Python and SQL
-    const langNames = data.languages.map(l => l.languageName);
-    expect(langNames).toContain('Pandas');
-    expect(langNames).toContain('Python3');
-    expect(langNames).toContain('PostgreSQL');
+    const langNames = data.languages.map((l) => l.languageName);
+    expect(langNames).toContain('Java');
   }, 20000);
 });
