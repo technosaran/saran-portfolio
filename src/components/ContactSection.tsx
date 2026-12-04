@@ -372,7 +372,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
               What&apos;s this about?
             </span>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Contact topic">
-              {TOPICS.map((t) => {
+              {TOPICS.map((t, idx) => {
                 const selected = topic === t;
                 return (
                   <button
@@ -381,6 +381,21 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setTopic(t)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        const next = TOPICS[(idx + 1) % TOPICS.length];
+                        setTopic(next);
+                        const nextBtn = e.currentTarget.parentElement?.children[(idx + 1) % TOPICS.length] as HTMLElement | undefined;
+                        nextBtn?.focus();
+                      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        const prevIdx = (idx - 1 + TOPICS.length) % TOPICS.length;
+                        setTopic(TOPICS[prevIdx]);
+                        const prevBtn = e.currentTarget.parentElement?.children[prevIdx] as HTMLElement | undefined;
+                        prevBtn?.focus();
+                      }
+                    }}
                     className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
                       selected
                         ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200 shadow-sm'
@@ -395,9 +410,14 @@ export default function ContactSection({ profile }: ContactSectionProps) {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-message" className="text-xs font-medium text-zinc-300 block">
-              Message <span className="text-rose-400">*</span>
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="contact-message" className="text-xs font-medium text-zinc-300 block">
+                Message <span className="text-rose-400">*</span>
+              </label>
+              <span className="text-[11px] font-mono text-zinc-500 tabular-nums">
+                {message.length}/1000
+              </span>
+            </div>
             <textarea
               id="contact-message"
               rows={4}

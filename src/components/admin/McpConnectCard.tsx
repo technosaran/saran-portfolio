@@ -17,6 +17,7 @@ interface McpStatusResponse {
 
 export function McpConnectCard() {
   const [configured, setConfigured] = useState<boolean | null>(null);
+  const [statusError, setStatusError] = useState(false);
   const [endpoint, setEndpoint] = useState('https://technosaran.me/api/mcp');
   const [generatedKey, setGeneratedKey] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -24,9 +25,13 @@ export function McpConnectCard() {
   useEffect(() => {
     let active = true;
     fetch('/api/admin/mcp-status', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((data: McpStatusResponse) => {
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return (await res.json()) as McpStatusResponse;
+      })
+      .then((data) => {
         if (!active) return;
+        setStatusError(false);
         if (typeof data.configured === 'boolean') {
           setConfigured(data.configured);
         }
@@ -35,7 +40,10 @@ export function McpConnectCard() {
         }
       })
       .catch(() => {
-        if (active) setConfigured(null);
+        if (active) {
+          setConfigured(null);
+          setStatusError(true);
+        }
       });
     return () => {
       active = false;
@@ -118,7 +126,9 @@ export function McpConnectCard() {
             ? 'MCP_API_KEY Active'
             : configured === false
               ? 'Set MCP_API_KEY in Env'
-              : 'Checking status...'}
+              : statusError
+                ? 'Status Unavailable'
+                : 'Checking status...'}
         </span>
       </div>
 
@@ -141,9 +151,12 @@ export function McpConnectCard() {
         <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-medium text-zinc-200">Generate a Secure `MCP_API_KEY`</div>
+              <div className="text-xs font-medium text-zinc-200">
+                Generate a Secure <code className="font-mono text-emerald-300">MCP_API_KEY</code>
+              </div>
               <div className="text-[11px] text-zinc-400">
-                Add this key as `MCP_API_KEY` in Vercel &amp; `.env.local` (min 24 chars).
+                Add this key as <code className="font-mono text-zinc-300">MCP_API_KEY</code> in Vercel &amp;{' '}
+                <code className="font-mono text-zinc-300">.env.local</code> (min 24 chars).
               </div>
             </div>
             <button type="button" onClick={handleGenerateKey} className={ADMIN_PRIMARY_BTN_CLASS}>

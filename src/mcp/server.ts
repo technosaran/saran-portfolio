@@ -8,6 +8,7 @@ import { experienceService } from '@/services/experience.service';
 import { certificatesService } from '@/services/certificates.service';
 import { messagesService } from '@/services/messages.service';
 import { sanitizePlainText } from '@/lib/security/sanitize';
+import { getPostgresErrorCode } from '@/lib/security/admin-http';
 import {
   profileUpdateSchema,
   projectCreateSchema,
@@ -30,6 +31,7 @@ export const RECOMMENDED_SKILL_CATEGORIES = [
   'Programming Languages',
   'Web & Backend Frameworks',
   'AI/ML & Cloud',
+  'Cloud & DevOps',
   'Databases & Developer Tools',
   'Core CS Fundamentals',
 ] as const;
@@ -68,12 +70,15 @@ function formatZodIssue(error: z.ZodError): string {
 
 function sanitizeToolError(err: unknown, context: string, fallback: string): string {
   console.error(context, err);
+  const pgCode = getPostgresErrorCode(err);
+  if (pgCode === '23505') {
+    return 'A record with this unique value already exists.';
+  }
+  if (pgCode === '22P02' || pgCode === '22021') {
+    return 'Invalid input value for database field.';
+  }
   if (err instanceof Error) {
-    const pgCode = (err as { code?: string }).code;
-    if (pgCode === '23505' || /already exists/i.test(err.message)) {
-      return err.message;
-    }
-    if (/not found/i.test(err.message)) {
+    if (/already exists/i.test(err.message) || /not found/i.test(err.message)) {
       return err.message;
     }
     if (/DATABASE_URL is not set/i.test(err.message)) {
@@ -696,6 +701,7 @@ export function createPortfolioMcpServer(): McpServer {
       inputSchema: {
         name: z.string().describe('Sender name'),
         email: z.string().nullable().optional().describe('Sender email (optional)'),
+        topic: z.string().optional().describe('Optional subject or inquiry topic'),
         message: z.string().describe('Message body (5-1000 chars)'),
       },
     },
@@ -706,6 +712,7 @@ export function createPortfolioMcpServer(): McpServer {
           return errorResult(formatZodIssue(validation.error));
         }
         const cleanName = sanitizePlainText(validation.data.name, 100);
+        const cleanTopic = validation.data.topic ? sanitizePlainText(validation.data.topic, 120) : '';
         const cleanMessage = sanitizePlainText(validation.data.message, 1000);
         if (cleanName.length < 2) {
           return errorResult('Name must be at least 2 characters');
@@ -713,10 +720,13 @@ export function createPortfolioMcpServer(): McpServer {
         if (cleanMessage.length < 5) {
           return errorResult('Message must be at least 5 characters');
         }
+        const formattedMessage = (
+          cleanTopic ? `[${cleanTopic}] ${cleanMessage}` : cleanMessage
+        ).slice(0, 1000);
         const created = await messagesService.createMessage({
           name: cleanName,
           email: validation.data.email ?? null,
-          message: cleanMessage,
+          message: formattedMessage,
         });
         return jsonResult({ success: true, message: created });
       })
@@ -761,6 +771,19 @@ export function createPortfolioMcpServer(): McpServer {
     },
     async ({ profile, projects, skills, experience, certificates }) =>
       runTool('[MCP sync_portfolio_batch]', 'Failed to sync portfolio batch', async () => {
+        const hasAnyInput =
+          Boolean(profile && Object.keys(stripUndefined(profile)).length > 0) ||
+          Boolean(projects?.length) ||
+          Boolean(skills?.length) ||
+          Boolean(experience?.length) ||
+          Boolean(certificates?.length);
+
+        if (!hasAnyInput) {
+          return errorResult(
+            'Provide at least one section (profile, projects, skills, experience, or certificates) to sync.'
+          );
+        }
+
         const summary: {
           profile: unknown | null;
           projects: { added: unknown[]; errors: Array<{ index: number; error: string }> };
@@ -783,7 +806,10 @@ export function createPortfolioMcpServer(): McpServer {
             if (!parsed.success) {
               summary.profileError = formatZodIssue(parsed.error);
             } else {
-              summary.profile = await profileService.updateProfile(parsed.data);
+              const cleanParsed = stripUndefined(parsed.data);
+              if (Object.keys(cleanParsed).length > 0) {
+                summary.profile = await profileService.updateProfile(cleanParsed);
+              }
             }
           }
         }

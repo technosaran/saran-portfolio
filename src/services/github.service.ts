@@ -194,9 +194,11 @@ export const FALLBACK_GITHUB_DATA: GitHubActivityData = {
 };
 
 export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubActivityData> {
+  const githubToken = process.env.GITHUB_TOKEN?.trim();
   const headers: HeadersInit = {
     'User-Agent': 'technosaran-portfolio-app',
-    'Accept': 'application/vnd.github.v3+json'
+    'Accept': 'application/vnd.github.v3+json',
+    ...(githubToken ? { Authorization: `Bearer ${githubToken}` } : {}),
   };
 
   try {
@@ -336,52 +338,51 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
       });
     }
 
-    // 4. Fetch Real Commits from primary repos
+    // 4. Fetch Real Commits from top recently pushed repos (fallback to primary repos)
     let commitList = FALLBACK_GITHUB_DATA.commits;
     try {
-      const [portfolioCommitsRes, arthaCommitsRes] = await Promise.allSettled([
-        fetch(`https://api.github.com/repos/${username}/saran-portfolio/commits?per_page=4`, {
-          headers,
-          next: { revalidate: 3600 },
-          signal: AbortSignal.timeout(4000)
-        }),
-        fetch(`https://api.github.com/repos/${username}/arthaX/commits?per_page=3`, {
-          headers,
-          next: { revalidate: 3600 },
-          signal: AbortSignal.timeout(4000)
-        })
-      ]);
+      const targetRepoNames = Array.from(
+        new Set(
+          reposList
+            .map((repo) => repo.name)
+            .filter(Boolean)
+            .slice(0, 3)
+        )
+      );
+      const repoScopes =
+        targetRepoNames.length > 0 ? targetRepoNames : ['saran-portfolio', 'arthaX'];
+
+      const commitResults = await Promise.allSettled(
+        repoScopes.map((repoName) =>
+          fetch(
+            `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/commits?per_page=3`,
+            {
+              headers,
+              next: { revalidate: 3600 },
+              signal: AbortSignal.timeout(4000),
+            }
+          )
+        )
+      );
 
       const allFetchedCommits: GitHubCommitItem[] = [];
 
-      if (portfolioCommitsRes.status === 'fulfilled' && portfolioCommitsRes.value.ok) {
-        const raw = await portfolioCommitsRes.value.json();
-        if (Array.isArray(raw)) {
-          for (const c of raw) {
-            allFetchedCommits.push({
-              hash: c.sha ? c.sha.substring(0, 7) : 'facf804',
-              branch: 'main',
-              message: (c.commit?.message || 'feat: update portfolio').split('\n')[0],
-              tag: allFetchedCommits.length === 0 ? 'Latest' : 'Update',
-              scope: `${username}/saran-portfolio`,
-              date: c.commit?.author?.date || new Date().toISOString()
-            });
-          }
-        }
-      }
-
-      if (arthaCommitsRes.status === 'fulfilled' && arthaCommitsRes.value.ok) {
-        const raw = await arthaCommitsRes.value.json();
-        if (Array.isArray(raw)) {
-          for (const c of raw) {
-            allFetchedCommits.push({
-              hash: c.sha ? c.sha.substring(0, 7) : 'a8907a1',
-              branch: 'main',
-              message: (c.commit?.message || 'feat: update arthaX').split('\n')[0],
-              tag: 'Release',
-              scope: `${username}/arthaX`,
-              date: c.commit?.author?.date || new Date().toISOString()
-            });
+      for (let i = 0; i < commitResults.length; i++) {
+        const result = commitResults[i];
+        const repoName = repoScopes[i];
+        if (result.status === 'fulfilled' && result.value.ok) {
+          const raw = await result.value.json();
+          if (Array.isArray(raw)) {
+            for (const c of raw) {
+              allFetchedCommits.push({
+                hash: c.sha ? c.sha.substring(0, 7) : '0000000',
+                branch: 'main',
+                message: (c.commit?.message || `feat: update ${repoName}`).split('\n')[0],
+                tag: i === 0 && allFetchedCommits.length === 0 ? 'Latest' : 'Update',
+                scope: `${username}/${repoName}`,
+                date: c.commit?.author?.date || new Date().toISOString(),
+              });
+            }
           }
         }
       }
@@ -395,7 +396,7 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
     }
 
     // 5. Total Contributions & daily calendar
-    let totalContribs = 0;
+    let totalContribs = FALLBACK_GITHUB_DATA.totalContributions;
     let calendarDays: ActivityCalendarDay[] = FALLBACK_GITHUB_CALENDAR;
     try {
       const contribRes = await fetch(`https://github-contributions-api.jogruber.de/v4/${username}?y=last`, {
@@ -404,9 +405,6 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
       });
       if (contribRes.ok) {
         const cData = await contribRes.json();
-        if (typeof cData?.total?.lastYear === 'number') {
-          totalContribs = cData.total.lastYear;
-        }
         if (Array.isArray(cData?.contributions)) {
           calendarDays = cData.contributions.slice(-380).map((item: unknown) => {
             const entry = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
@@ -416,10 +414,15 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
               level: Math.min(4, Math.max(0, Number(entry.level) || 0)),
             };
           });
+          if (typeof cData?.total?.lastYear === 'number') {
+            totalContribs = cData.total.lastYear;
+          } else {
+            totalContribs = calendarDays.reduce((acc, day) => acc + day.count, 0);
+          }
         }
       }
     } catch {
-      // Leave at 0 when contribution endpoint is temporarily unreachable
+      // Retain verified fallback calendar + matching totalContributions when endpoint is unreachable
     }
 
     return {

@@ -35,7 +35,7 @@ function BrandLogoContent({
       <img
         key={activeUrl}
         src={activeUrl}
-        alt={alt || `${name} logo`}
+        alt={alt ?? `${name} logo`}
         onError={() => setCandidateIndex((prev) => prev + 1)}
         className="w-full h-full object-contain"
         style={{ padding: `${padding}px` }}

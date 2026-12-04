@@ -6,6 +6,7 @@ import {
   normalizeDisplayName,
 } from '@/lib/seo';
 import { getSiteUrl } from '@/lib/site';
+import { slugifyProjectTitle } from '@/lib/projects';
 
 export const revalidate = 3600;
 
@@ -54,7 +55,9 @@ export async function GET() {
     '',
     '## Projects',
     ...projects.flatMap((project) => {
+      const slug = slugifyProjectTitle(project.title);
       const links = [
+        `[Case Study](${siteUrl}/projects/${slug})`,
         project.live_url ? `[Live Demo](${project.live_url})` : null,
         project.github_url ? `[Source](${project.github_url})` : null,
       ]

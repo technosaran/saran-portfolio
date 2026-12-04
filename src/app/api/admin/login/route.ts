@@ -4,7 +4,11 @@ import { adminLoginSchema } from '@/lib/validation/schemas';
 import { AUTH_CONFIG } from '@/lib/security/auth-config';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
 import { getClientIp } from '@/lib/security/sanitize';
-import { noStoreJson, parseAdminJsonBody } from '@/lib/security/admin-http';
+import {
+  buildAdminSessionCookieOptions,
+  noStoreJson,
+  parseAdminJsonBody,
+} from '@/lib/security/admin-http';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,15 +48,13 @@ export async function POST(req: NextRequest) {
       email: email.toLowerCase(),
     });
 
-    response.cookies.set({
-      name: AUTH_CONFIG.COOKIE_NAME,
-      value: result.token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      path: '/',
-      maxAge: AUTH_CONFIG.SESSION_DURATION_DAYS * 24 * 60 * 60,
-    });
+    response.cookies.set(
+      buildAdminSessionCookieOptions(
+        req,
+        result.token,
+        AUTH_CONFIG.SESSION_DURATION_DAYS * 24 * 60 * 60
+      )
+    );
 
     return response;
   } catch (err: unknown) {

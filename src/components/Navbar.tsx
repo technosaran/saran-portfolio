@@ -169,6 +169,7 @@ export default function Navbar() {
                 <a
                   key={link.id}
                   href={link.href}
+                  aria-current={activeSection === link.id ? 'true' : undefined}
                   onClick={() => toggleMobileMenu(false)}
                   className={`min-h-[44px] flex items-center gap-2.5 text-sm transition-colors ${
                     activeSection === link.id

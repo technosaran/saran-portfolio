@@ -210,6 +210,7 @@ describe('API, Proxy & SVG Security Hardening', () => {
       const loginRes = proxy(new NextRequest('https://technosaran.me/admin/login'));
       expect(loginRes.status).toBe(200);
       expect(loginRes.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+      expect(loginRes.headers.get('Cache-Control')).toBe('no-store');
 
       const token = signSessionToken();
       const authedRes = proxy(
@@ -276,6 +277,47 @@ describe('API, Proxy & SVG Security Hardening', () => {
       expect(loginRes.headers.get('Cache-Control')).toBe('no-store');
       expect(loginRes.headers.get('set-cookie')?.toLowerCase()).toContain('samesite=strict');
       expect(loginRes.headers.get('set-cookie')?.toLowerCase()).toContain('httponly');
+
+      vi.stubEnv('NODE_ENV', 'production');
+      try {
+        mockServices.authenticate.mockResolvedValueOnce({
+          success: true,
+          token: 'a'.repeat(64) + '.' + 'b'.repeat(64),
+          status: 200,
+        });
+        const prodHttpsRes = await postAdminLogin(
+          new NextRequest('https://technosaran.me/api/admin/login', {
+            method: 'POST',
+            headers: {
+              origin: 'https://technosaran.me',
+              'content-type': 'application/json',
+              'x-real-ip': '203.0.113.31',
+            },
+            body: JSON.stringify({ email: AUTH_CONFIG.ADMIN_EMAIL, password: 'SecretPassword1!' }),
+          })
+        );
+        expect(prodHttpsRes.headers.get('set-cookie')?.toLowerCase()).toContain('secure');
+
+        mockServices.authenticate.mockResolvedValueOnce({
+          success: true,
+          token: 'a'.repeat(64) + '.' + 'b'.repeat(64),
+          status: 200,
+        });
+        const prodLocalhostRes = await postAdminLogin(
+          new NextRequest('http://localhost:3000/api/admin/login', {
+            method: 'POST',
+            headers: {
+              origin: 'http://localhost:3000',
+              'content-type': 'application/json',
+              'x-real-ip': '203.0.113.32',
+            },
+            body: JSON.stringify({ email: AUTH_CONFIG.ADMIN_EMAIL, password: 'SecretPassword1!' }),
+          })
+        );
+        expect(prodLocalhostRes.headers.get('set-cookie')?.toLowerCase()).not.toContain('; secure');
+      } finally {
+        vi.stubEnv('NODE_ENV', 'test');
+      }
 
       mockServices.authenticate.mockRejectedValueOnce(new Error('pg password=topsecret leaked'));
       const errLoginRes = await postAdminLogin(
@@ -449,6 +491,44 @@ describe('API, Proxy & SVG Security Hardening', () => {
       );
       expect(emptyPutRes.status).toBe(400);
       expect(mockServices.updateProject).not.toHaveBeenCalled();
+
+      mockServices.updateProject.mockRejectedValueOnce(
+        Object.assign(new Error('Failed query: update "projects" set "slug" = $1'), {
+          cause: { code: '23505' },
+        })
+      );
+      const wrappedConflictRes = await putAdminProject(
+        new NextRequest('https://technosaran.me/api/admin/projects/1', {
+          method: 'PUT',
+          headers: {
+            origin: 'https://technosaran.me',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ title: 'Dup Slug' }),
+        }),
+        { params: Promise.resolve({ id: '1' }) }
+      );
+      expect(wrappedConflictRes.status).toBe(409);
+      expect(JSON.stringify(await wrappedConflictRes.json())).not.toContain('Failed query');
+
+      mockServices.updateProject.mockRejectedValueOnce(
+        Object.assign(new Error('Failed query: invalid byte sequence'), {
+          cause: { code: '22021' },
+        })
+      );
+      const wrappedInvalidRes = await putAdminProject(
+        new NextRequest('https://technosaran.me/api/admin/projects/1', {
+          method: 'PUT',
+          headers: {
+            origin: 'https://technosaran.me',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ title: 'Bad Input' }),
+        }),
+        { params: Promise.resolve({ id: '1' }) }
+      );
+      expect(wrappedInvalidRes.status).toBe(400);
+      expect(JSON.stringify(await wrappedInvalidRes.json())).not.toContain('Failed query');
     });
   });
 

@@ -216,12 +216,12 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
 
             {project.tech_stack && project.tech_stack.length > 0 ? (
               <div className="flex flex-wrap gap-2">
-                {project.tech_stack.map((tech) => (
+                {project.tech_stack.map((tech, techIdx) => (
                   <span
-                    key={tech}
+                    key={`${tech}-${techIdx}`}
                     className="inline-flex items-center gap-2 rounded-lg border border-[#232b42] bg-[#0b0d16] px-3 py-1.5 text-xs font-mono text-zinc-200"
                   >
-                    <BrandLogo name={tech} size={16} badgeVariant="none" />
+                    <BrandLogo name={tech} size={16} badgeVariant="none" alt="" />
                     <span>{normalizeDashes(tech)}</span>
                   </span>
                 ))}

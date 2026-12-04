@@ -86,12 +86,12 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                 {/* Tech Stack Chips with Brand Icons */}
                 {project.tech_stack && project.tech_stack.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {project.tech_stack.map((tech) => (
+                    {project.tech_stack.map((tech, techIdx) => (
                       <span
-                        key={tech}
+                        key={`${tech}-${techIdx}`}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[#232b42] bg-[#0b0d16] px-2.5 py-1 text-xs font-mono text-zinc-200"
                       >
-                        <BrandLogo name={tech} size={15} badgeVariant="none" />
+                        <BrandLogo name={tech} size={15} badgeVariant="none" alt="" />
                         <span>{normalizeDashes(tech)}</span>
                       </span>
                     ))}
@@ -133,7 +133,7 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                   href={liveHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[38px] rounded-lg bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-zinc-950 px-3.5 py-1.5 text-xs font-semibold transition-all"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] rounded-lg bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-zinc-950 px-3.5 py-1.5 text-xs font-semibold transition-all"
                 >
                   <span>Live Demo</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
@@ -145,7 +145,7 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                   href={githubHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[38px] rounded-lg border border-[#262e45] bg-[#0b0e17] hover:border-cyan-400/50 hover:text-cyan-200 px-3.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] rounded-lg border border-[#262e45] bg-[#0b0e17] hover:border-cyan-400/50 hover:text-cyan-200 px-3.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors"
                 >
                   <GithubIcon className="h-3.5 w-3.5" />
                   <span>View Source</span>
@@ -154,7 +154,7 @@ export default function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
 
               <Link
                 href={`/projects/${slug}`}
-                className="inline-flex items-center gap-1.5 min-h-[38px] rounded-lg border border-[#262e45] bg-[#0b0e17] hover:border-emerald-400/50 hover:text-emerald-200 px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-[42px] rounded-lg border border-[#262e45] bg-[#0b0e17] hover:border-emerald-400/50 hover:text-emerald-200 px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition-colors"
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>Case Study</span>

@@ -253,7 +253,7 @@ export default function PortfolioSectionsLive({
       <footer className="border-t border-[#1b2132] bg-[#07080d] py-8 text-xs text-zinc-400">
         <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
-            <span className="text-zinc-200 font-medium">© {new Date().getFullYear()} Saran R</span>
+            <span suppressHydrationWarning className="text-zinc-200 font-medium">© {new Date().getFullYear()} Saran R</span>
             <span aria-hidden="true" className="text-zinc-600">·</span>
             <Link href="/privacy" className="py-2 hover:text-cyan-300 transition-colors">
               Privacy

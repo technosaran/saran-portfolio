@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { authService } from '@/services/auth.service';
 import { AUTH_CONFIG } from '@/lib/security/auth-config';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
-import { noStoreJson } from '@/lib/security/admin-http';
+import { buildAdminSessionCookieOptions, noStoreJson } from '@/lib/security/admin-http';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,16 +19,7 @@ export async function POST(req: NextRequest) {
     }
 
     const res = noStoreJson({ success: true, message: 'Logged out successfully' });
-    res.cookies.set({
-      name: AUTH_CONFIG.COOKIE_NAME,
-      value: '',
-      httpOnly: true,
-      path: '/',
-      maxAge: 0,
-      expires: new Date(0),
-      sameSite: 'strict',
-      secure: process.env.NODE_ENV === 'production',
-    });
+    res.cookies.set(buildAdminSessionCookieOptions(req, '', 0));
 
     return res;
   } catch (err: unknown) {

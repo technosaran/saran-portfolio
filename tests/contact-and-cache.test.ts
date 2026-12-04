@@ -410,6 +410,8 @@ describe('Task 3: Contact API, Admin Inbox, Caching, LeetCode & Logos', () => {
     it('does not falsely match C to Oracle and resolves Oracle cleanly', () => {
       expect(getEntityInfo('C')).toBeNull();
       expect(getEntityInfo('Go')).toBeNull();
+      expect(getEntityInfo('Kubernetes')?.displayName).toBe('Kubernetes');
+      expect(getEntityInfo('Drizzle ORM')?.displayName).toBe('Drizzle ORM');
 
       const oracle = getEntityInfo('Oracle');
       expect(oracle).not.toBeNull();
@@ -444,6 +446,8 @@ describe('Task 3: Contact API, Admin Inbox, Caching, LeetCode & Logos', () => {
       expect(mockState.revalidateTag).toHaveBeenCalledWith(PORTFOLIO_CACHE_TAG, { expire: 0 });
       expect(mockState.revalidatePath).toHaveBeenCalledWith('/');
       expect(mockState.revalidatePath).toHaveBeenCalledWith('/api/portfolio/data');
+      expect(mockState.revalidatePath).toHaveBeenCalledWith('/sitemap.xml');
+      expect(mockState.revalidatePath).toHaveBeenCalledWith('/opengraph-image');
       expect(mockState.notifyDataChanged).toHaveBeenCalledTimes(1);
     });
 

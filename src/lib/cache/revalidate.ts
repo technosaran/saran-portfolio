@@ -9,7 +9,9 @@ export function invalidatePortfolioCache(): void {
     revalidateTag(PORTFOLIO_CACHE_TAG, { expire: 0 });
     revalidatePath('/');
     revalidatePath('/projects/[slug]', 'page');
+    revalidatePath('/sitemap.xml');
     revalidatePath('/llms.txt');
+    revalidatePath('/opengraph-image');
     revalidatePath('/api/portfolio/data');
   } catch (err) {
     // In edge runtime or build-time contexts, revalidate might log a warning

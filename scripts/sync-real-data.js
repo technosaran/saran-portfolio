@@ -1,8 +1,14 @@
 const { Pool } = require('pg');
 
 async function syncRealData() {
+  const rawUrl = process.env.DATABASE_URL;
+  if (!rawUrl) {
+    console.error('DATABASE_URL environment variable is required.');
+    process.exit(1);
+  }
+
   const pool = new Pool({
-    connectionString: process.env.DATABASE_URL.replace(/([?&])sslmode=require\b/g, '$1sslmode=verify-full'),
+    connectionString: rawUrl.replace(/([?&])sslmode=require\b/g, '$1sslmode=verify-full'),
     ssl: { rejectUnauthorized: true }
   });
 

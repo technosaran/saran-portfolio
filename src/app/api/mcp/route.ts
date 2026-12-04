@@ -73,21 +73,88 @@ async function authorizeOrReject(req: NextRequest): Promise<NextResponse | null>
   return null;
 }
 
-async function normalizePostRequest(req: NextRequest): Promise<Request> {
+const MAX_MCP_POST_BYTES = 1_048_576;
+
+async function readRequestBytesBounded(req: NextRequest, maxBytes: number): Promise<Uint8Array | null> {
+  const declared = Number.parseInt(req.headers.get('content-length') || '', 10);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    return null;
+  }
+
+  if (!req.body) {
+    const buf = new Uint8Array(await req.arrayBuffer());
+    return buf.byteLength <= maxBytes ? buf : null;
+  }
+
+  const reader = req.body.getReader();
+  const chunks: Buffer[] = [];
+  let total = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(Buffer.from(value.buffer, value.byteOffset, value.byteLength));
+    }
+  }
+
+  return Buffer.concat(chunks, total);
+}
+
+async function normalizePostRequest(
+  req: NextRequest
+): Promise<{ ok: true; request: Request } | { ok: false; response: NextResponse }> {
+  const declared = Number.parseInt(req.headers.get('content-length') || '', 10);
+  if (Number.isFinite(declared) && declared > MAX_MCP_POST_BYTES) {
+    return {
+      ok: false,
+      response: mcpJson(
+        {
+          jsonrpc: '2.0',
+          error: { code: -32000, message: 'MCP request payload too large' },
+          id: null,
+        },
+        413
+      ),
+    };
+  }
+
   const accept = req.headers.get('accept') || '';
   if (accept.includes('application/json') && accept.includes('text/event-stream')) {
-    return req;
+    return { ok: true, request: req };
+  }
+
+  const body = await readRequestBytesBounded(req, MAX_MCP_POST_BYTES);
+  if (body === null) {
+    return {
+      ok: false,
+      response: mcpJson(
+        {
+          jsonrpc: '2.0',
+          error: { code: -32000, message: 'MCP request payload too large' },
+          id: null,
+        },
+        413
+      ),
+    };
   }
 
   const headers = new Headers(req.headers);
   headers.set('accept', 'application/json, text/event-stream');
-  const body = await req.arrayBuffer();
 
-  return new Request(req.url, {
-    method: req.method,
-    headers,
-    body,
-  });
+  return {
+    ok: true,
+    request: new Request(req.url, {
+      method: req.method,
+      headers,
+      body: Buffer.from(body),
+    }),
+  };
 }
 
 async function handleStatelessMcp(req: Request, closeAfterResponse: boolean): Promise<Response> {
@@ -96,6 +163,17 @@ async function handleStatelessMcp(req: Request, closeAfterResponse: boolean): Pr
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   });
+
+  if (!closeAfterResponse && req.signal) {
+    const closeOnAbort = () => {
+      void server.close().catch(() => undefined);
+    };
+    if (req.signal.aborted) {
+      closeOnAbort();
+    } else {
+      req.signal.addEventListener('abort', closeOnAbort, { once: true });
+    }
+  }
 
   try {
     await server.connect(transport);
@@ -151,8 +229,11 @@ export async function POST(req: NextRequest) {
     return rejected;
   }
 
-  const normalizedReq = await normalizePostRequest(req);
-  return handleStatelessMcp(normalizedReq, true);
+  const normalized = await normalizePostRequest(req);
+  if (!normalized.ok) {
+    return normalized.response;
+  }
+  return handleStatelessMcp(normalized.request, true);
 }
 
 export async function DELETE(req: NextRequest) {

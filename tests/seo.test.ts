@@ -52,8 +52,8 @@ describe('SEO & Metadata specifications', () => {
     expect(getSiteUrl()).toBe('http://localhost:3000');
   });
 
-  it('sitemap generates valid canonical URLs for /, /resume.pdf, /privacy, and /terms with image sitemap on /', () => {
-    const entries = sitemap();
+  it('sitemap generates valid canonical URLs for /, /resume.pdf, /privacy, and /terms with image sitemap on /', async () => {
+    const entries = await sitemap();
     expect(entries.length).toBeGreaterThanOrEqual(4);
 
     const urls = entries.map((entry) => entry.url);

@@ -1,8 +1,8 @@
 import { NextRequest } from 'next/server';
 import { authService } from '@/services/auth.service';
-import { AUTH_CONFIG } from '@/lib/security/auth-config';
 import { changePasswordSchema } from '@/lib/validation/schemas';
 import {
+  buildAdminSessionCookieOptions,
   noStoreJson,
   parseAdminJsonBody,
   requireVerifiedAdminMutation,
@@ -46,16 +46,7 @@ export async function POST(req: NextRequest) {
       message: 'Password updated successfully. Please sign in again.',
     });
 
-    response.cookies.set({
-      name: AUTH_CONFIG.COOKIE_NAME,
-      value: '',
-      httpOnly: true,
-      path: '/',
-      maxAge: 0,
-      expires: new Date(0),
-      sameSite: 'strict',
-      secure: process.env.NODE_ENV === 'production',
-    });
+    response.cookies.set(buildAdminSessionCookieOptions(req, '', 0));
 
     return response;
   } catch (err: unknown) {

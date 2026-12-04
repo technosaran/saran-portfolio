@@ -7,6 +7,7 @@ import RobotInstantPreview from './RobotInstantPreview';
 
 export default function RobotCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerWaveRef = useRef<(() => void) | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
@@ -591,6 +592,7 @@ export default function RobotCanvas() {
     const handleTriggerWave = () => {
       waveTimer = 2.0;
     };
+    triggerWaveRef.current = handleTriggerWave;
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     renderer.domElement.addEventListener('pointerenter', handlePointerEnter);
@@ -771,6 +773,7 @@ export default function RobotCanvas() {
 
     return () => {
       disposed = true;
+      triggerWaveRef.current = null;
       if (animFrameId !== null) cancelAnimationFrame(animFrameId);
       intersectionObserver?.disconnect();
       resizeObserver.disconnect();
@@ -824,9 +827,17 @@ export default function RobotCanvas() {
       </div>
       <div
         ref={containerRef}
-        aria-label="Interactive 3D AI companion robot, drag to rotate or click to wave"
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            triggerWaveRef.current?.();
+          }
+        }}
+        aria-label="Interactive 3D AI companion robot, drag to rotate or click or press Enter to wave"
         title="Drag to rotate · Click to wave"
-        className={`w-full h-full cursor-grab active:cursor-grabbing transition-opacity duration-300 ${
+        className={`w-full h-full cursor-grab active:cursor-grabbing rounded-2xl transition-opacity duration-300 ${
           isReady ? 'opacity-100' : 'opacity-0'
         }`}
       />

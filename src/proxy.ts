@@ -134,7 +134,7 @@ export function proxy(request: NextRequest): NextResponse {
 
   const response = nextWithNonceCsp(request, nonce, csp);
   if (isAdminPage) {
-    return withAdminSecurityHeaders(response, false);
+    return withAdminSecurityHeaders(response, true);
   }
 
   return response;

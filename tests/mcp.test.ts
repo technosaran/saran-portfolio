@@ -460,6 +460,84 @@ describe('Portfolio MCP Server & HTTP Transport', () => {
       expect(emptyUpdateJson.result.isError).toBe(true);
       expect(mockServices.updateProject).not.toHaveBeenCalled();
     });
+
+    it('sanitizes Drizzle-wrapped unique errors, formats topic on add_message, rejects empty batch sync, and enforces 1MB limit', async () => {
+      mockServices.updateSkill.mockRejectedValueOnce(
+        Object.assign(new Error('Failed query: update "skills" set "name" = $1'), {
+          cause: { code: '23505' },
+        })
+      );
+      const conflictRes = await mcpPost(
+        makeMcpPost({
+          jsonrpc: '2.0',
+          id: 23,
+          method: 'tools/call',
+          params: {
+            name: 'update_skill',
+            arguments: { id: 1, name: 'Python' },
+          },
+        })
+      );
+      const conflictJson = await conflictRes.json();
+      expect(conflictJson.result.isError).toBe(true);
+      expect(JSON.parse(conflictJson.result.content[0].text)).toEqual({
+        success: false,
+        error: 'A record with this unique value already exists.',
+      });
+
+      const emptyBatchRes = await mcpPost(
+        makeMcpPost({
+          jsonrpc: '2.0',
+          id: 24,
+          method: 'tools/call',
+          params: {
+            name: 'sync_portfolio_batch',
+            arguments: {},
+          },
+        })
+      );
+      const emptyBatchJson = await emptyBatchRes.json();
+      expect(emptyBatchJson.result.isError).toBe(true);
+
+      mockServices.createMessage.mockResolvedValueOnce({
+        id: 100,
+        name: 'Alice',
+        email: null,
+        message: '[Internship] Hello world',
+      });
+      const topicMsgRes = await mcpPost(
+        makeMcpPost({
+          jsonrpc: '2.0',
+          id: 25,
+          method: 'tools/call',
+          params: {
+            name: 'add_message',
+            arguments: {
+              name: 'Alice',
+              topic: '<b>Internship</b>',
+              message: 'Hello world',
+            },
+          },
+        })
+      );
+      const topicMsgJson = await topicMsgRes.json();
+      expect(topicMsgJson.result.isError).toBeFalsy();
+      expect(mockServices.createMessage).toHaveBeenCalledWith({
+        name: 'Alice',
+        email: null,
+        message: '[Internship] Hello world',
+      });
+
+      const oversizedRes = await mcpPost(
+        makeMcpPost({
+          jsonrpc: '2.0',
+          id: 26,
+          method: 'tools/list',
+          params: { padding: 'x'.repeat(1_050_000) },
+        })
+      );
+      expect(oversizedRes.status).toBe(413);
+    });
   });
 
   describe('Admin MCP Status Endpoint', () => {

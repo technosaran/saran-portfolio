@@ -696,7 +696,7 @@ export default function SkillsOrbit3D({
         {/* Three.js interactive WebGL canvas */}
         <div
           ref={canvasHostRef}
-          aria-label="Interactive 3D skills constellation"
+          aria-hidden="true"
           className="absolute inset-0 cursor-grab active:cursor-grabbing"
         />
 
@@ -723,6 +723,8 @@ export default function SkillsOrbit3D({
                   onPointerLeave={(e) => {
                     if (e.pointerType !== 'touch') onHoverSkill(null);
                   }}
+                  onFocus={() => onHoverSkill(skill)}
+                  onBlur={() => onHoverSkill(null)}
                   onPointerCancel={() => onHoverSkill(null)}
                   onClick={() => {
                     onHoverSkill(null);
@@ -735,7 +737,7 @@ export default function SkillsOrbit3D({
                       isCurrent ? cfg.badgeActive : cfg.badge
                     }`}
                   >
-                    <BrandLogo name={skill.name} size={22} badgeVariant="none" showGlow={isCurrent} />
+                    <BrandLogo name={skill.name} size={22} badgeVariant="none" showGlow={isCurrent} alt="" />
                     <span
                       className={`absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full border border-[#090a0f] ${cfg.dot}`}
                     />

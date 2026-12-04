@@ -102,9 +102,12 @@ const SKILL_CATEGORIES = [
   'Programming Languages',
   'Web & Backend Frameworks',
   'AI/ML & Cloud',
+  'Cloud & DevOps',
   'Databases & Developer Tools',
   'Core CS Fundamentals',
 ];
+
+const SKILL_LEVELS = ['Advanced', 'Proficient', 'Intermediate'];
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -137,6 +140,12 @@ export default function AdminDashboardPage() {
     category: 'Programming Languages',
     level: 'Proficient',
   });
+  const [editingSkill, setEditingSkill] = useState<{
+    id: number;
+    name: string;
+    category: string;
+    level: string;
+  } | null>(null);
   const [skillFilter, setSkillFilter] = useState('');
 
   const [showAddCert, setShowAddCert] = useState(false);
@@ -187,6 +196,7 @@ export default function AdminDashboardPage() {
   }, []);
 
   const activeTabRef = useRef<AdminTab>(activeTab);
+  const lastAdminSyncAtRef = useRef<number>(0);
   useEffect(() => {
     activeTabRef.current = activeTab;
   }, [activeTab]);
@@ -200,7 +210,12 @@ export default function AdminDashboardPage() {
       }
       try {
         const res = await fetch(`/api/admin/data?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.status === 401) {
+          router.push('/admin/login');
+          return;
+        }
         const json = await res.json().catch(() => ({}));
+        lastAdminSyncAtRef.current = Date.now();
         if (res.ok && json.success && json.data) {
           if (json.data.profile && !options?.preserveProfile) {
             setProfile(json.data.profile);
@@ -220,7 +235,7 @@ export default function AdminDashboardPage() {
         setRefreshing(false);
       }
     },
-    [notify]
+    [notify, router]
   );
 
   useEffect(() => {
@@ -230,6 +245,7 @@ export default function AdminDashboardPage() {
         setEditingProject(null);
         setShowAddExp(false);
         setEditingExp(null);
+        setEditingSkill(null);
         setShowAddCert(false);
         setEditingCert(null);
       }
@@ -303,13 +319,19 @@ export default function AdminDashboardPage() {
 
     connectSse();
 
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
+    const triggerThrottledRefresh = () => {
+      if (Date.now() - lastAdminSyncAtRef.current >= 15_000) {
         triggerBackgroundRefresh();
       }
     };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        triggerThrottledRefresh();
+      }
+    };
     window.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('focus', triggerBackgroundRefresh);
+    window.addEventListener('focus', triggerThrottledRefresh);
 
     return () => {
       disposed = true;
@@ -317,7 +339,7 @@ export default function AdminDashboardPage() {
       eventSource?.close();
       bc?.close();
       window.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('focus', triggerBackgroundRefresh);
+      window.removeEventListener('focus', triggerThrottledRefresh);
     };
   }, [adminEmail, loadData]);
 
@@ -344,20 +366,45 @@ export default function AdminDashboardPage() {
     router.push('/admin/login');
   };
 
+  const adminRequest = useCallback(
+    async (
+      url: string,
+      options: { method: 'POST' | 'PUT' | 'DELETE'; body?: unknown }
+    ): Promise<{ ok: boolean; data: Record<string, unknown> }> => {
+      const res = await fetch(url, {
+        method: options.method,
+        ...(options.body !== undefined
+          ? {
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(options.body),
+            }
+          : {}),
+      });
+      if (res.status === 401) {
+        router.push('/admin/login');
+        return { ok: false, data: { error: 'Session expired. Please sign in again.' } };
+      }
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      return { ok: res.ok && Boolean(data.success), data };
+    },
+    [router]
+  );
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/profile', {
+      const { ok, data } = await adminRequest('/api/admin/profile', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(profile),
+        body: profile,
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      if (ok) {
+        if (data.profile && typeof data.profile === 'object') {
+          setProfile(data.profile as Partial<Profile>);
+        }
         notify('success', 'Profile saved.');
       } else {
-        notify('error', data.error || 'Failed to update profile');
+        notify('error', String(data.error || 'Failed to update profile'));
       }
     } catch {
       notify('error', 'Network error while saving profile');
@@ -374,26 +421,24 @@ export default function AdminDashboardPage() {
     }
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/projects', {
+      const { ok, data } = await adminRequest('/api/admin/projects', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           title: newProject.title.trim(),
           description: newProject.description.trim(),
           tech_stack: newProject.tech_stack.split(',').map((s) => s.trim()).filter(Boolean),
           github_url: newProject.github_url.trim() || null,
           live_url: newProject.live_url.trim() || null,
           highlights: newProject.highlights.split('\n').map((s) => s.trim()).filter(Boolean),
-        }),
+        },
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      if (ok) {
         notify('success', 'Project added.');
         setNewProject(EMPTY_PROJECT);
         setShowAddProject(false);
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to add project');
+        notify('error', String(data.error || 'Failed to add project'));
       }
     } catch {
       notify('error', 'Error adding project');
@@ -404,28 +449,29 @@ export default function AdminDashboardPage() {
 
   const handleUpdateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingProject || !editingProject.title.trim()) return;
+    if (!editingProject || !editingProject.title.trim() || editingProject.description.trim().length < 5) {
+      notify('error', 'Project title and description (min 5 chars) are required');
+      return;
+    }
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/projects/${editingProject.id}`, {
+      const { ok, data } = await adminRequest(`/api/admin/projects/${editingProject.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           title: editingProject.title.trim(),
           description: editingProject.description.trim(),
           tech_stack: editingProject.tech_stack.split(',').map((s) => s.trim()).filter(Boolean),
           github_url: editingProject.github_url.trim() || null,
           live_url: editingProject.live_url.trim() || null,
           highlights: editingProject.highlights.split('\n').map((s) => s.trim()).filter(Boolean),
-        }),
+        },
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      if (ok) {
         notify('success', 'Project updated.');
         setEditingProject(null);
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to update project');
+        notify('error', String(data.error || 'Failed to update project'));
       }
     } catch {
       notify('error', 'Error updating project');
@@ -436,14 +482,13 @@ export default function AdminDashboardPage() {
 
   const handleDeleteProject = async (id: number) => {
     try {
-      const res = await fetch(`/api/admin/projects/${id}`, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      const { ok, data } = await adminRequest(`/api/admin/projects/${id}`, { method: 'DELETE' });
+      if (ok) {
         notify('success', 'Project deleted.');
         if (editingProject?.id === id) setEditingProject(null);
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to delete project');
+        notify('error', String(data.error || 'Failed to delete project'));
       }
     } catch {
       notify('error', 'Failed to delete project');
@@ -452,30 +497,31 @@ export default function AdminDashboardPage() {
 
   const handleAddExp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newExp.role.trim() || !newExp.company.trim()) return;
+    if (!newExp.role.trim() || !newExp.company.trim() || !newExp.period.trim()) {
+      notify('error', 'Role, company, and period are required');
+      return;
+    }
     setSaving(true);
     try {
       const fallbackId = `exp-${Math.random().toString(36).slice(2, 8)}`;
-      const res = await fetch('/api/admin/experience', {
+      const { ok, data } = await adminRequest('/api/admin/experience', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           intern_id: newExp.intern_id.trim() || fallbackId,
           role: newExp.role.trim(),
           company: newExp.company.trim(),
           period: newExp.period.trim(),
           location: newExp.location.trim() || 'Remote',
           description: newExp.description.split('\n').map((s) => s.trim()).filter(Boolean),
-        }),
+        },
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      if (ok) {
         notify('success', 'Experience added.');
         setNewExp(EMPTY_EXP);
         setShowAddExp(false);
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to add experience');
+        notify('error', String(data.error || 'Failed to add experience'));
       }
     } catch {
       notify('error', 'Error adding experience');
@@ -486,28 +532,29 @@ export default function AdminDashboardPage() {
 
   const handleUpdateExp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingExp || !editingExp.role.trim() || !editingExp.company.trim()) return;
+    if (!editingExp || !editingExp.role.trim() || !editingExp.company.trim() || !editingExp.period.trim()) {
+      notify('error', 'Role, company, and period are required');
+      return;
+    }
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/experience/${editingExp.id}`, {
+      const { ok, data } = await adminRequest(`/api/admin/experience/${editingExp.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           intern_id: editingExp.intern_id.trim() || `exp-${editingExp.id}`,
           role: editingExp.role.trim(),
           company: editingExp.company.trim(),
           period: editingExp.period.trim(),
           location: editingExp.location.trim() || 'Remote',
           description: editingExp.description.split('\n').map((s) => s.trim()).filter(Boolean),
-        }),
+        },
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      if (ok) {
         notify('success', 'Experience updated.');
         setEditingExp(null);
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to update experience');
+        notify('error', String(data.error || 'Failed to update experience'));
       }
     } catch {
       notify('error', 'Error updating experience');
@@ -518,14 +565,13 @@ export default function AdminDashboardPage() {
 
   const handleDeleteExp = async (id: number) => {
     try {
-      const res = await fetch(`/api/admin/experience/${id}`, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      const { ok, data } = await adminRequest(`/api/admin/experience/${id}`, { method: 'DELETE' });
+      if (ok) {
         notify('success', 'Experience deleted.');
         if (editingExp?.id === id) setEditingExp(null);
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to delete experience');
+        notify('error', String(data.error || 'Failed to delete experience'));
       }
     } catch {
       notify('error', 'Failed to delete experience');
@@ -534,25 +580,26 @@ export default function AdminDashboardPage() {
 
   const handleAddSkill = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newSkill.name.trim()) return;
+    if (!newSkill.name.trim()) {
+      notify('error', 'Skill name is required');
+      return;
+    }
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/skills', {
+      const { ok, data } = await adminRequest('/api/admin/skills', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           name: newSkill.name.trim(),
           category: newSkill.category,
           level: newSkill.level,
-        }),
+        },
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      if (ok) {
         notify('success', `Skill "${newSkill.name.trim()}" added.`);
         setNewSkill({ ...newSkill, name: '' });
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to add skill');
+        notify('error', String(data.error || 'Failed to add skill'));
       }
     } catch {
       notify('error', 'Failed to add skill');
@@ -561,15 +608,45 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleDeleteSkill = async (id: number) => {
+  const handleUpdateSkill = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSkill || !editingSkill.name.trim()) {
+      notify('error', 'Skill name is required');
+      return;
+    }
+    setSaving(true);
     try {
-      const res = await fetch(`/api/admin/skills/${id}`, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
-        notify('success', 'Skill removed.');
+      const { ok, data } = await adminRequest(`/api/admin/skills/${editingSkill.id}`, {
+        method: 'PUT',
+        body: {
+          name: editingSkill.name.trim(),
+          category: editingSkill.category,
+          level: editingSkill.level,
+        },
+      });
+      if (ok) {
+        notify('success', `Skill "${editingSkill.name.trim()}" updated.`);
+        setEditingSkill(null);
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to delete skill');
+        notify('error', String(data.error || 'Failed to update skill'));
+      }
+    } catch {
+      notify('error', 'Failed to update skill');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteSkill = async (id: number) => {
+    try {
+      const { ok, data } = await adminRequest(`/api/admin/skills/${id}`, { method: 'DELETE' });
+      if (ok) {
+        notify('success', 'Skill removed.');
+        if (editingSkill?.id === id) setEditingSkill(null);
+        loadData(true);
+      } else {
+        notify('error', String(data.error || 'Failed to delete skill'));
       }
     } catch {
       notify('error', 'Failed to delete skill');
@@ -578,28 +655,29 @@ export default function AdminDashboardPage() {
 
   const handleAddCert = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCert.title.trim() || !newCert.provider.trim()) return;
+    if (!newCert.title.trim() || !newCert.provider.trim()) {
+      notify('error', 'Certificate title and provider are required');
+      return;
+    }
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/certificates', {
+      const { ok, data } = await adminRequest('/api/admin/certificates', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           credential_id: newCert.credential_id.trim() || null,
           title: newCert.title.trim(),
           provider: newCert.provider.trim(),
           issue_date: newCert.issue_date.trim() || null,
           url: newCert.url.trim() || null,
-        }),
+        },
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      if (ok) {
         notify('success', 'Certificate added.');
         setNewCert(EMPTY_CERT);
         setShowAddCert(false);
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to add certificate');
+        notify('error', String(data.error || 'Failed to add certificate'));
       }
     } catch {
       notify('error', 'Failed to add certificate');
@@ -610,27 +688,28 @@ export default function AdminDashboardPage() {
 
   const handleUpdateCert = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingCert || !editingCert.title.trim() || !editingCert.provider.trim()) return;
+    if (!editingCert || !editingCert.title.trim() || !editingCert.provider.trim()) {
+      notify('error', 'Certificate title and provider are required');
+      return;
+    }
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/certificates/${editingCert.id}`, {
+      const { ok, data } = await adminRequest(`/api/admin/certificates/${editingCert.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           credential_id: editingCert.credential_id.trim() || null,
           title: editingCert.title.trim(),
           provider: editingCert.provider.trim(),
           issue_date: editingCert.issue_date.trim() || null,
           url: editingCert.url.trim() || null,
-        }),
+        },
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      if (ok) {
         notify('success', 'Certificate updated.');
         setEditingCert(null);
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to update certificate');
+        notify('error', String(data.error || 'Failed to update certificate'));
       }
     } catch {
       notify('error', 'Error updating certificate');
@@ -641,14 +720,13 @@ export default function AdminDashboardPage() {
 
   const handleDeleteCert = async (id: number) => {
     try {
-      const res = await fetch(`/api/admin/certificates/${id}`, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      const { ok, data } = await adminRequest(`/api/admin/certificates/${id}`, { method: 'DELETE' });
+      if (ok) {
         notify('success', 'Certificate deleted.');
         if (editingCert?.id === id) setEditingCert(null);
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to delete certificate');
+        notify('error', String(data.error || 'Failed to delete certificate'));
       }
     } catch {
       notify('error', 'Failed to delete certificate');
@@ -657,13 +735,12 @@ export default function AdminDashboardPage() {
 
   const handleDeleteMessage = async (id: number) => {
     try {
-      const res = await fetch(`/api/admin/messages/${id}`, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      const { ok, data } = await adminRequest(`/api/admin/messages/${id}`, { method: 'DELETE' });
+      if (ok) {
         notify('success', 'Message deleted.');
         loadData(true);
       } else {
-        notify('error', data.error || 'Failed to delete message');
+        notify('error', String(data.error || 'Failed to delete message'));
       }
     } catch {
       notify('error', 'Failed to delete message');
@@ -888,6 +965,7 @@ export default function AdminDashboardPage() {
                       type="button"
                       onClick={() => {
                         setActiveTab('projects');
+                        setEditingProject(null);
                         setShowAddProject(true);
                       }}
                       className={ADMIN_SECONDARY_BTN_CLASS}
@@ -899,6 +977,7 @@ export default function AdminDashboardPage() {
                       type="button"
                       onClick={() => {
                         setActiveTab('experience');
+                        setEditingExp(null);
                         setShowAddExp(true);
                       }}
                       className={ADMIN_SECONDARY_BTN_CLASS}
@@ -909,7 +988,19 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => {
+                        setActiveTab('skills');
+                        setEditingSkill(null);
+                      }}
+                      className={ADMIN_SECONDARY_BTN_CLASS}
+                    >
+                      <Plus className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>Add Skill</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
                         setActiveTab('certificates');
+                        setEditingCert(null);
                         setShowAddCert(true);
                       }}
                       className={ADMIN_SECONDARY_BTN_CLASS}
@@ -1603,24 +1694,32 @@ export default function AdminDashboardPage() {
               <div className="space-y-5">
                 <div>
                   <h1 className="text-lg font-semibold text-zinc-100">Skills ({skills.length})</h1>
-                  <p className="text-xs text-zinc-400">Add or remove skills displayed in the orbital viewer.</p>
+                  <p className="text-xs text-zinc-400">
+                    Add, edit, or remove skills displayed in the orbital viewer.
+                  </p>
                 </div>
 
                 <form
-                  onSubmit={handleAddSkill}
-                  className={`${ADMIN_CARD_CLASS} p-4 flex flex-wrap items-end gap-3`}
+                  onSubmit={editingSkill ? handleUpdateSkill : handleAddSkill}
+                  className={`${ADMIN_CARD_CLASS} ${
+                    editingSkill ? 'border-emerald-500/35' : ''
+                  } p-4 flex flex-wrap items-end gap-3`}
                 >
                   <div className="flex-1 min-w-[180px]">
                     <label htmlFor="new-skill-name" className={ADMIN_LABEL_CLASS}>
-                      Skill Name *
+                      {editingSkill ? `Edit Skill #${editingSkill.id} *` : 'Skill Name *'}
                     </label>
                     <input
                       id="new-skill-name"
                       type="text"
                       required
                       placeholder="e.g. PyTorch, Next.js, Docker"
-                      value={newSkill.name}
-                      onChange={(e) => setNewSkill({ ...newSkill, name: e.target.value })}
+                      value={editingSkill ? editingSkill.name : newSkill.name}
+                      onChange={(e) =>
+                        editingSkill
+                          ? setEditingSkill({ ...editingSkill, name: e.target.value })
+                          : setNewSkill({ ...newSkill, name: e.target.value })
+                      }
                       className={ADMIN_INPUT_CLASS}
                     />
                   </div>
@@ -1631,11 +1730,20 @@ export default function AdminDashboardPage() {
                     </label>
                     <select
                       id="new-skill-category"
-                      value={newSkill.category}
-                      onChange={(e) => setNewSkill({ ...newSkill, category: e.target.value })}
+                      value={editingSkill ? editingSkill.category : newSkill.category}
+                      onChange={(e) =>
+                        editingSkill
+                          ? setEditingSkill({ ...editingSkill, category: e.target.value })
+                          : setNewSkill({ ...newSkill, category: e.target.value })
+                      }
                       className={ADMIN_INPUT_CLASS}
                     >
-                      {SKILL_CATEGORIES.map((c) => (
+                      {Array.from(
+                        new Set([
+                          ...SKILL_CATEGORIES,
+                          ...(editingSkill?.category ? [editingSkill.category] : []),
+                        ])
+                      ).map((c) => (
                         <option key={c} value={c} className="bg-zinc-900">
                           {c}
                         </option>
@@ -1643,14 +1751,65 @@ export default function AdminDashboardPage() {
                     </select>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={saving || !newSkill.name.trim()}
-                    className={`${ADMIN_PRIMARY_BTN_CLASS} h-[38px]`}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Add</span>
-                  </button>
+                  <div className="min-w-[140px]">
+                    <label htmlFor="new-skill-level" className={ADMIN_LABEL_CLASS}>
+                      Proficiency
+                    </label>
+                    <select
+                      id="new-skill-level"
+                      value={editingSkill ? editingSkill.level : newSkill.level}
+                      onChange={(e) =>
+                        editingSkill
+                          ? setEditingSkill({ ...editingSkill, level: e.target.value })
+                          : setNewSkill({ ...newSkill, level: e.target.value })
+                      }
+                      className={ADMIN_INPUT_CLASS}
+                    >
+                      {Array.from(
+                        new Set([
+                          ...SKILL_LEVELS,
+                          ...(editingSkill?.level ? [editingSkill.level] : []),
+                        ])
+                      ).map((lvl) => (
+                        <option key={lvl} value={lvl} className="bg-zinc-900">
+                          {lvl}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={
+                        saving ||
+                        !(editingSkill ? editingSkill.name.trim() : newSkill.name.trim())
+                      }
+                      className={`${ADMIN_PRIMARY_BTN_CLASS} h-[38px]`}
+                    >
+                      {editingSkill ? (
+                        <>
+                          <Save className="h-3.5 w-3.5" />
+                          <span>Save</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Add</span>
+                        </>
+                      )}
+                    </button>
+
+                    {editingSkill && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingSkill(null)}
+                        className={`${ADMIN_SECONDARY_BTN_CLASS} h-[38px]`}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
                 </form>
 
                 <div className="relative max-w-xs">
@@ -1681,9 +1840,34 @@ export default function AdminDashboardPage() {
                           {catSkills.map((s) => (
                             <span
                               key={s.id}
-                              className="inline-flex items-center gap-1.5 rounded-md border border-[#242936] bg-[#0b0c10] px-2.5 py-1 text-xs text-zinc-200"
+                              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs text-zinc-200 ${
+                                editingSkill?.id === s.id
+                                  ? 'border-emerald-500/50 bg-emerald-500/10'
+                                  : 'border-[#242936] bg-[#0b0c10]'
+                              }`}
                             >
                               <span>{s.name}</span>
+                              {s.level && (
+                                <span className="text-[10px] font-mono text-zinc-500">
+                                  · {s.level}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingSkill({
+                                    id: s.id,
+                                    name: s.name,
+                                    category: s.category,
+                                    level: s.level || 'Proficient',
+                                  })
+                                }
+                                aria-label={`Edit skill ${s.name}`}
+                                title={`Edit skill ${s.name}`}
+                                className="text-zinc-500 hover:text-emerald-400 transition-colors ml-0.5 cursor-pointer"
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </button>
                               <InlineDeleteButton
                                 compact
                                 label={`Remove skill ${s.name}`}

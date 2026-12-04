@@ -1,19 +1,34 @@
 import type { MetadataRoute } from 'next';
 import { getSiteUrl } from '@/lib/site';
-import { FALLBACK_PROJECTS } from '@/lib/fallback-data';
+import { getCachedPortfolioData } from '@/lib/data/portfolio-cache';
 import { slugifyProjectTitle } from '@/lib/projects';
 import { DEFAULT_CONTENT_LAST_MODIFIED } from '@/lib/seo';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = getSiteUrl();
-  const lastModified = new Date(DEFAULT_CONTENT_LAST_MODIFIED);
+export const revalidate = 3600;
 
-  const projectRoutes: MetadataRoute.Sitemap = FALLBACK_PROJECTS.map((project) => ({
-    url: `${baseUrl}/projects/${slugifyProjectTitle(project.title)}`,
-    lastModified,
-    changeFrequency: 'monthly',
-    priority: 0.85,
-  }));
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const baseUrl = getSiteUrl();
+  const { profile, projects } = await getCachedPortfolioData();
+
+  const fallbackModified = new Date(DEFAULT_CONTENT_LAST_MODIFIED);
+  const profileUpdatedAt = profile.updated_at ? new Date(profile.updated_at) : null;
+  const lastModified =
+    profileUpdatedAt && !Number.isNaN(profileUpdatedAt.getTime())
+      ? profileUpdatedAt
+      : fallbackModified;
+
+  const projectRoutes: MetadataRoute.Sitemap = projects.map((project) => {
+    const projDate = project.created_at ? new Date(project.created_at) : null;
+    const projModified =
+      projDate && !Number.isNaN(projDate.getTime()) ? projDate : lastModified;
+
+    return {
+      url: `${baseUrl}/projects/${slugifyProjectTitle(project.title)}`,
+      lastModified: projModified,
+      changeFrequency: 'monthly',
+      priority: 0.85,
+    };
+  });
 
   return [
     {
@@ -32,13 +47,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${baseUrl}/privacy`,
-      lastModified,
+      lastModified: fallbackModified,
       changeFrequency: 'monthly',
       priority: 0.4,
     },
     {
       url: `${baseUrl}/terms`,
-      lastModified,
+      lastModified: fallbackModified,
       changeFrequency: 'monthly',
       priority: 0.4,
     },

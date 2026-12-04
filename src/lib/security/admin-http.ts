@@ -1,9 +1,57 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { AUTH_CONFIG } from '@/lib/security/auth-config';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
 import { requireAdminAuth } from '@/lib/security/guards';
 import { parsePositiveIntId } from '@/lib/security/sanitize';
 
 export const ADMIN_NO_STORE_HEADER = 'no-store';
+
+/**
+ * Determines whether session cookies should carry the `Secure` attribute.
+ * Always true in production except plain-HTTP local loopback (`localhost` / `127.0.0.1`)
+ * so local `next start` previews work across Safari/WebViews while production stays HTTPS-only.
+ */
+export function shouldUseSecureAdminCookie(req: NextRequest): boolean {
+  if (process.env.NODE_ENV !== 'production') {
+    return false;
+  }
+
+  const forwardedProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  if (forwardedProto === 'https' || req.nextUrl.protocol === 'https:') {
+    return true;
+  }
+
+  const host = (
+    req.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
+    req.headers.get('host') ||
+    req.nextUrl.hostname ||
+    ''
+  )
+    .toLowerCase()
+    .split(':')[0];
+
+  return host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
+}
+
+/**
+ * Builds consistent `HttpOnly`, `SameSite=Strict` session cookie options.
+ */
+export function buildAdminSessionCookieOptions(
+  req: NextRequest,
+  value: string,
+  maxAgeSeconds: number
+) {
+  return {
+    name: AUTH_CONFIG.COOKIE_NAME,
+    value,
+    httpOnly: true,
+    secure: shouldUseSecureAdminCookie(req),
+    sameSite: 'strict' as const,
+    path: '/',
+    maxAge: maxAgeSeconds,
+    ...(maxAgeSeconds <= 0 ? { expires: new Date(0) } : {}),
+  };
+}
 
 /**
  * Attaches `Cache-Control: no-store` to an existing NextResponse.
@@ -176,6 +224,22 @@ const KNOWN_CONFLICT_RE =
   /^(?:Project|Skill|Experience record|Certificate)\b.*already exists$/i;
 
 /**
+ * Extracts a PostgreSQL SQLSTATE error code from either direct `pg` errors
+ * or wrapped `DrizzleQueryError` instances (which store the driver error on `.cause`).
+ */
+export function getPostgresErrorCode(err: unknown): string | undefined {
+  let current: unknown = err;
+  for (let depth = 0; depth < 4 && current && typeof current === 'object'; depth++) {
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === 'string' && code.length > 0) {
+      return code;
+    }
+    current = (current as { cause?: unknown }).cause;
+  }
+  return undefined;
+}
+
+/**
  * Logs unexpected errors server-side and returns sanitized 404/409/500 responses without raw `err.message`.
  */
 export function handleAdminRouteError(
@@ -186,9 +250,16 @@ export function handleAdminRouteError(
 ): NextResponse {
   console.error(logContext, err);
 
+  const pgCode = getPostgresErrorCode(err);
+  if (pgCode === '23505') {
+    return noStoreJson({ success: false, error: `${resourceName} already exists` }, 409);
+  }
+  if (pgCode === '22P02' || pgCode === '22021') {
+    return noStoreJson({ success: false, error: `Invalid ${resourceName.toLowerCase()} input` }, 400);
+  }
+
   if (err instanceof Error) {
-    const pgCode = (err as { code?: string }).code;
-    if (pgCode === '23505' || KNOWN_CONFLICT_RE.test(err.message)) {
+    if (KNOWN_CONFLICT_RE.test(err.message)) {
       return noStoreJson({ success: false, error: `${resourceName} already exists` }, 409);
     }
 
