@@ -8,6 +8,8 @@ export function invalidatePortfolioCache(): void {
     // 1. Invalidate static page and cached API
     revalidateTag(PORTFOLIO_CACHE_TAG, { expire: 0 });
     revalidatePath('/');
+    revalidatePath('/projects/[slug]', 'page');
+    revalidatePath('/llms.txt');
     revalidatePath('/api/portfolio/data');
   } catch (err) {
     // In edge runtime or build-time contexts, revalidate might log a warning

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { skillsService } from '@/services/skills.service';
 import { skillUpdateSchema } from '@/lib/validation/schemas';
 import {
+  ensureNonEmptyUpdate,
   handleAdminRouteError,
   noStoreJson,
   parseAdminJsonBody,
@@ -36,7 +37,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       );
     }
 
-    const updated = await skillsService.updateSkill(parsedId.id, validation.data);
+    const nonEmpty = ensureNonEmptyUpdate(validation.data);
+    if (!nonEmpty.ok) {
+      return nonEmpty.response;
+    }
+
+    const updated = await skillsService.updateSkill(parsedId.id, nonEmpty.data);
     return noStoreJson({ success: true, skill: updated });
   } catch (err: unknown) {
     return handleAdminRouteError(err, '[SKILLS PUT API ERROR]', 'Skill', 'Database error updating skill');

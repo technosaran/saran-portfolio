@@ -5,8 +5,12 @@ import {
   changePasswordSchema,
   profileUpdateSchema,
   projectCreateSchema,
+  projectUpdateSchema,
   skillCreateSchema,
+  skillUpdateSchema,
+  experienceUpdateSchema,
   certificateCreateSchema,
+  certificateUpdateSchema,
   contactMessageSchema,
   guestbookSchema,
 } from '../src/lib/validation/schemas';
@@ -194,6 +198,38 @@ describe('Validation Schemas', () => {
         url: 'javascript:alert(1)',
       });
       expect(res.success).toBe(false);
+    });
+  });
+
+  describe('partial update schemas preserve omitted fields', () => {
+    it('does not inject default arrays or levels when fields are omitted', () => {
+      const projRes = projectUpdateSchema.safeParse({ title: 'Renamed Project' });
+      expect(projRes.success).toBe(true);
+      if (projRes.success) {
+        expect(projRes.data).toEqual({ title: 'Renamed Project' });
+        expect('tech_stack' in projRes.data).toBe(false);
+        expect('highlights' in projRes.data).toBe(false);
+      }
+
+      const skillRes = skillUpdateSchema.safeParse({ name: 'TypeScript 5' });
+      expect(skillRes.success).toBe(true);
+      if (skillRes.success) {
+        expect(skillRes.data).toEqual({ name: 'TypeScript 5' });
+        expect('level' in skillRes.data).toBe(false);
+      }
+
+      const expRes = experienceUpdateSchema.safeParse({ role: 'Senior Intern' });
+      expect(expRes.success).toBe(true);
+      if (expRes.success) {
+        expect(expRes.data).toEqual({ role: 'Senior Intern' });
+        expect('description' in expRes.data).toBe(false);
+      }
+
+      const certRes = certificateUpdateSchema.safeParse({ title: 'Updated Cert', credential_id: '  ' });
+      expect(certRes.success).toBe(true);
+      if (certRes.success) {
+        expect(certRes.data).toEqual({ title: 'Updated Cert', credential_id: null });
+      }
     });
   });
 

@@ -434,6 +434,21 @@ describe('API, Proxy & SVG Security Hardening', () => {
         })
       );
       expect(nonJsonRes.status).toBe(415);
+
+      mockServices.updateProject.mockClear();
+      const emptyPutRes = await putAdminProject(
+        new NextRequest('https://technosaran.me/api/admin/projects/1', {
+          method: 'PUT',
+          headers: {
+            origin: 'https://technosaran.me',
+            'content-type': 'application/json',
+          },
+          body: '{}',
+        }),
+        { params: Promise.resolve({ id: '1' }) }
+      );
+      expect(emptyPutRes.status).toBe(400);
+      expect(mockServices.updateProject).not.toHaveBeenCalled();
     });
   });
 

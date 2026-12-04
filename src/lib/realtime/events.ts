@@ -66,6 +66,7 @@ async function pollDatabaseVersionOnce(): Promise<void> {
   try {
     const currentHash = await getPortfolioDataVersion();
     if (!currentHash) return;
+    if (portfolioEvents.listenerCount('portfolio_update') === 0) return;
 
     const previousHash = global.__portfolio_db_last_hash;
     global.__portfolio_db_last_hash = currentHash;

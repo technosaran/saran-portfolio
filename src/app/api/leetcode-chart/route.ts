@@ -41,15 +41,13 @@ function generateCalendarSvg(submissionMap: Record<string, number>): string {
     totalSubmissions += safeCount;
   }
 
-  // 53 weeks ending on the current week's Saturday
+  // 53 weeks ending on the current week's Saturday (UTC to match epoch day keys)
   const now = new Date();
-  const end = new Date(now);
-  end.setDate(now.getDate() + (6 - now.getDay()));
-  end.setHours(23, 59, 59, 999);
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  end.setUTCDate(end.getUTCDate() + (6 - end.getUTCDay()));
 
   const start = new Date(end);
-  start.setDate(end.getDate() - (53 * 7 - 1));
-  start.setHours(0, 0, 0, 0);
+  start.setUTCDate(end.getUTCDate() - (53 * 7 - 1));
 
   const rects: string[] = [];
   const monthLabels: string[] = [];
@@ -66,7 +64,7 @@ function generateCalendarSvg(submissionMap: Record<string, number>): string {
       const dateStr = current.toISOString().slice(0, 10);
       const count = dateSubmissions.get(dateStr) || 0;
 
-      const m = current.getMonth();
+      const m = current.getUTCMonth();
       if (m !== lastMonth && w - lastLabelWeek >= 3 && w < 50) {
         monthLabels.push(
           `<text style="fill:#94a3b8;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;font-size:10px;font-weight:500;" x="${x}" y="11">${escapeXml(months[m])}</text>`
@@ -90,7 +88,7 @@ function generateCalendarSvg(submissionMap: Record<string, number>): string {
         `<rect style="fill:${fill};" data-score="${safeCount}" data-date="${safeDate}" x="${x}" y="${y}" width="10" height="10" rx="2"><title>${safeCount} submissions on ${safeDate}</title></rect>`
       );
 
-      current.setDate(current.getDate() + 1);
+      current.setUTCDate(current.getUTCDate() + 1);
     }
   }
 

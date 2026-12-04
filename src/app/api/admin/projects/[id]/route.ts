@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { projectsService } from '@/services/projects.service';
 import { projectUpdateSchema } from '@/lib/validation/schemas';
 import {
+  ensureNonEmptyUpdate,
   handleAdminRouteError,
   noStoreJson,
   parseAdminJsonBody,
@@ -36,7 +37,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       );
     }
 
-    const updated = await projectsService.updateProject(parsedId.id, validation.data);
+    const nonEmpty = ensureNonEmptyUpdate(validation.data);
+    if (!nonEmpty.ok) {
+      return nonEmpty.response;
+    }
+
+    const updated = await projectsService.updateProject(parsedId.id, nonEmpty.data);
     return noStoreJson({ success: true, project: updated });
   } catch (err: unknown) {
     return handleAdminRouteError(err, '[PROJECTS PUT API ERROR]', 'Project', 'Database error updating project');

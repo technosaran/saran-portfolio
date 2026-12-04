@@ -6,6 +6,8 @@ const DISALLOWED_PATHS = [
   '/admin/*',
   '/api/admin',
   '/api/admin/*',
+  '/api/mcp',
+  '/api/mcp/*',
   '/api/portfolio/stream',
   '/api/portfolio/data',
   '/api/contact',

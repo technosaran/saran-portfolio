@@ -16,38 +16,58 @@ export const safeHttpUrlSchema = z
   }, 'URL must use http or https protocol');
 
 // Helper: Transforms comma- or newline-delimited strings or arrays into a clean bounded string array
-export const stringArraySchema = z
-  .union([
-    z
-      .array(z.string().trim().min(1).max(500, 'List item cannot exceed 500 characters'))
-      .max(50, 'Cannot exceed 50 items'),
-    z
-      .string()
-      .max(10000, 'Input list cannot exceed 10000 characters')
-      .transform((val) =>
-        val
-          .split(/[\n,]+/)
-          .map((s) => s.trim())
-          .filter(Boolean)
-      )
-      .pipe(
-        z
-          .array(z.string().trim().min(1).max(500, 'List item cannot exceed 500 characters'))
-          .max(50, 'Cannot exceed 50 items')
-      ),
-  ])
-  .default([]);
+const baseStringArraySchema = z.union([
+  z
+    .array(z.string().trim().min(1).max(500, 'List item cannot exceed 500 characters'))
+    .max(50, 'Cannot exceed 50 items'),
+  z
+    .string()
+    .max(10000, 'Input list cannot exceed 10000 characters')
+    .transform((val) =>
+      val
+        .split(/[\n,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+    )
+    .pipe(
+      z
+        .array(z.string().trim().min(1).max(500, 'List item cannot exceed 500 characters'))
+        .max(50, 'Cannot exceed 50 items')
+    ),
+]);
 
-// Helper: Safely handles optional URL strings (converting empty/whitespace strings to null)
+export const stringArraySchema = baseStringArraySchema.default([]);
+export const optionalStringArraySchema = baseStringArraySchema.optional();
+
+// Helper: Safely handles optional URL strings (converting empty/whitespace strings to null while preserving undefined)
 export const optionalUrlSchema = z.preprocess(
   (val) => {
-    if (val === null || val === undefined || (typeof val === 'string' && val.trim() === '')) {
+    if (val === undefined) {
+      return undefined;
+    }
+    if (val === null || (typeof val === 'string' && val.trim() === '')) {
       return null;
     }
     return typeof val === 'string' ? val.trim() : val;
   },
   safeHttpUrlSchema.nullable().optional()
 );
+
+// Helper: Safely handles optional nullable text strings (converting empty/whitespace strings to null while preserving undefined)
+function optionalNullableTextSchema(maxLength: number, errorMessage: string) {
+  return z.preprocess(
+    (val) => {
+      if (val === undefined) {
+        return undefined;
+      }
+      if (val === null || (typeof val === 'string' && val.trim() === '')) {
+        return null;
+      }
+      return typeof val === 'string' ? val.trim() : val;
+    },
+    z.string().trim().max(maxLength, errorMessage).nullable().optional()
+  );
+}
 
 // 1. Admin Authentication Schemas
 export const adminLoginSchema = z.object({
@@ -110,7 +130,14 @@ export const projectCreateSchema = z.object({
   highlights: stringArraySchema,
 });
 
-export const projectUpdateSchema = projectCreateSchema.partial();
+export const projectUpdateSchema = z.object({
+  title: projectCreateSchema.shape.title.optional(),
+  description: projectCreateSchema.shape.description.optional(),
+  tech_stack: optionalStringArraySchema,
+  github_url: optionalUrlSchema,
+  live_url: optionalUrlSchema,
+  highlights: optionalStringArraySchema,
+});
 
 // 4. Skill Schemas
 export const skillCreateSchema = z.object({
@@ -119,7 +146,11 @@ export const skillCreateSchema = z.object({
   level: z.string().trim().max(100, 'Level cannot exceed 100 characters').default('Proficient'),
 });
 
-export const skillUpdateSchema = skillCreateSchema.partial();
+export const skillUpdateSchema = z.object({
+  name: skillCreateSchema.shape.name.optional(),
+  category: skillCreateSchema.shape.category.optional(),
+  level: z.string().trim().min(1, 'Level cannot be empty').max(100, 'Level cannot exceed 100 characters').optional(),
+});
 
 // 5. Experience Schemas
 export const experienceCreateSchema = z.object({
@@ -127,30 +158,25 @@ export const experienceCreateSchema = z.object({
   role: z.string().trim().min(2, 'Role title is required').max(160, 'Role title cannot exceed 160 characters'),
   company: z.string().trim().min(2, 'Company name is required').max(160, 'Company name cannot exceed 160 characters'),
   period: z.string().trim().min(2, 'Period is required').max(100, 'Period cannot exceed 100 characters'),
-  location: z.string().trim().max(160, 'Location cannot exceed 160 characters').nullable().optional(),
+  location: optionalNullableTextSchema(160, 'Location cannot exceed 160 characters'),
   description: stringArraySchema,
 });
 
-export const experienceUpdateSchema = experienceCreateSchema.partial();
+export const experienceUpdateSchema = z.object({
+  intern_id: experienceCreateSchema.shape.intern_id.optional(),
+  role: experienceCreateSchema.shape.role.optional(),
+  company: experienceCreateSchema.shape.company.optional(),
+  period: experienceCreateSchema.shape.period.optional(),
+  location: optionalNullableTextSchema(160, 'Location cannot exceed 160 characters'),
+  description: optionalStringArraySchema,
+});
 
 // 6. Certificate Schemas
 export const certificateCreateSchema = z.object({
-  credential_id: z
-    .string()
-    .trim()
-    .max(150, 'Credential ID cannot exceed 150 characters')
-    .nullable()
-    .optional()
-    .or(z.literal('')),
+  credential_id: optionalNullableTextSchema(150, 'Credential ID cannot exceed 150 characters'),
   title: z.string().trim().min(2, 'Certificate title is required').max(240, 'Certificate title cannot exceed 240 characters'),
   provider: z.string().trim().min(2, 'Provider name is required').max(160, 'Provider name cannot exceed 160 characters'),
-  issue_date: z
-    .string()
-    .trim()
-    .max(100, 'Issue date cannot exceed 100 characters')
-    .nullable()
-    .optional()
-    .or(z.literal('')),
+  issue_date: optionalNullableTextSchema(100, 'Issue date cannot exceed 100 characters'),
   url: optionalUrlSchema,
 });
 

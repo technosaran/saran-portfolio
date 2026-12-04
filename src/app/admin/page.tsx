@@ -159,16 +159,32 @@ export default function AdminDashboardPage() {
     }
   }, []);
 
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const notify = useCallback(
     (type: 'success' | 'error', text: string) => {
+      if (statusTimerRef.current) {
+        clearTimeout(statusTimerRef.current);
+      }
       setStatusMsg({ type, text });
-      setTimeout(() => setStatusMsg(null), 4000);
+      statusTimerRef.current = setTimeout(() => {
+        statusTimerRef.current = null;
+        setStatusMsg(null);
+      }, 4000);
       if (type === 'success') {
         broadcastRealtimeUpdate();
       }
     },
     [broadcastRealtimeUpdate]
   );
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current) {
+        clearTimeout(statusTimerRef.current);
+      }
+    };
+  }, []);
 
   const activeTabRef = useRef<AdminTab>(activeTab);
   useEffect(() => {

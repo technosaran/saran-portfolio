@@ -414,6 +414,52 @@ describe('Portfolio MCP Server & HTTP Transport', () => {
       expect(summary.skills.added).toHaveLength(1);
       expect(summary.certificates.added).toHaveLength(1);
     });
+
+    it('sanitizes HTML tags in add_message and rejects empty-only partial updates', async () => {
+      mockServices.createMessage.mockResolvedValueOnce({
+        id: 99,
+        name: 'Alice',
+        email: null,
+        message: 'Hello alert(1) world',
+      });
+
+      const msgRes = await mcpPost(
+        makeMcpPost({
+          jsonrpc: '2.0',
+          id: 21,
+          method: 'tools/call',
+          params: {
+            name: 'add_message',
+            arguments: {
+              name: '<b>Alice</b>',
+              message: 'Hello <script>alert(1)</script> world',
+            },
+          },
+        })
+      );
+      const msgJson = await msgRes.json();
+      expect(msgJson.result.isError).toBeFalsy();
+      expect(mockServices.createMessage).toHaveBeenCalledWith({
+        name: 'Alice',
+        email: null,
+        message: 'Hello alert(1) world',
+      });
+
+      const emptyUpdateRes = await mcpPost(
+        makeMcpPost({
+          jsonrpc: '2.0',
+          id: 22,
+          method: 'tools/call',
+          params: {
+            name: 'update_project',
+            arguments: { id: 1 },
+          },
+        })
+      );
+      const emptyUpdateJson = await emptyUpdateRes.json();
+      expect(emptyUpdateJson.result.isError).toBe(true);
+      expect(mockServices.updateProject).not.toHaveBeenCalled();
+    });
   });
 
   describe('Admin MCP Status Endpoint', () => {

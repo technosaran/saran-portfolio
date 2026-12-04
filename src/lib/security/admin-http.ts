@@ -133,6 +133,28 @@ export async function parseAdminJsonBody(
 }
 
 /**
+ * Validates that a parsed partial-update object includes at least one defined field
+ * and strips `undefined` entries so ORM `.set()` never receives an empty or sparse payload.
+ */
+export function ensureNonEmptyUpdate<T extends Record<string, unknown>>(
+  data: T
+): { ok: true; data: Partial<T> } | { ok: false; response: NextResponse } {
+  const cleaned: Partial<T> = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (value !== undefined) {
+      (cleaned as Record<string, unknown>)[key] = value;
+    }
+  }
+  if (Object.keys(cleaned).length === 0) {
+    return {
+      ok: false,
+      response: noStoreJson({ success: false, error: 'Provide at least one field to update' }, 400),
+    };
+  }
+  return { ok: true, data: cleaned };
+}
+
+/**
  * Validates and parses a positive INT4 route `[id]` parameter.
  */
 export async function parseRouteIdParam(

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { profileService } from '@/services/profile.service';
 import { profileUpdateSchema } from '@/lib/validation/schemas';
 import {
+  ensureNonEmptyUpdate,
   noStoreJson,
   parseAdminJsonBody,
   requireVerifiedAdminMutation,
@@ -29,7 +30,12 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const updated = await profileService.updateProfile(validation.data);
+    const nonEmpty = ensureNonEmptyUpdate(validation.data);
+    if (!nonEmpty.ok) {
+      return nonEmpty.response;
+    }
+
+    const updated = await profileService.updateProfile(nonEmpty.data);
     return noStoreJson({ success: true, profile: updated });
   } catch (err: unknown) {
     console.error('[PROFILE PUT API ERROR]', err);

@@ -7,6 +7,7 @@ import { skillsService } from '@/services/skills.service';
 import { experienceService } from '@/services/experience.service';
 import { certificatesService } from '@/services/certificates.service';
 import { messagesService } from '@/services/messages.service';
+import { sanitizePlainText } from '@/lib/security/sanitize';
 import {
   profileUpdateSchema,
   projectCreateSchema,
@@ -260,7 +261,12 @@ export function createPortfolioMcpServer(): McpServer {
           return errorResult(formatZodIssue(validation.error));
         }
 
-        const updated = await profileService.updateProfile(validation.data);
+        const cleanUpdate = stripUndefined(validation.data);
+        if (Object.keys(cleanUpdate).length === 0) {
+          return errorResult('Provide at least one profile field to update.');
+        }
+
+        const updated = await profileService.updateProfile(cleanUpdate);
         return jsonResult({ success: true, profile: updated });
       })
   );
@@ -328,7 +334,12 @@ export function createPortfolioMcpServer(): McpServer {
           return errorResult(formatZodIssue(validation.error));
         }
 
-        const project = await projectsService.updateProject(id, validation.data);
+        const cleanUpdate = stripUndefined(validation.data);
+        if (Object.keys(cleanUpdate).length === 0) {
+          return errorResult('Provide at least one project field to update.');
+        }
+
+        const project = await projectsService.updateProject(id, cleanUpdate);
         return jsonResult({ success: true, project });
       })
   );
@@ -445,7 +456,11 @@ export function createPortfolioMcpServer(): McpServer {
         if (!validation.success) {
           return errorResult(formatZodIssue(validation.error));
         }
-        const skill = await skillsService.updateSkill(id, validation.data);
+        const cleanUpdate = stripUndefined(validation.data);
+        if (Object.keys(cleanUpdate).length === 0) {
+          return errorResult('Provide at least one skill field to update.');
+        }
+        const skill = await skillsService.updateSkill(id, cleanUpdate);
         return jsonResult({ success: true, skill });
       })
   );
@@ -538,7 +553,11 @@ export function createPortfolioMcpServer(): McpServer {
         if (!validation.success) {
           return errorResult(formatZodIssue(validation.error));
         }
-        const experience = await experienceService.updateExperience(id, validation.data);
+        const cleanUpdate = stripUndefined(validation.data);
+        if (Object.keys(cleanUpdate).length === 0) {
+          return errorResult('Provide at least one experience field to update.');
+        }
+        const experience = await experienceService.updateExperience(id, cleanUpdate);
         return jsonResult({ success: true, experience });
       })
   );
@@ -623,7 +642,11 @@ export function createPortfolioMcpServer(): McpServer {
         if (!validation.success) {
           return errorResult(formatZodIssue(validation.error));
         }
-        const certificate = await certificatesService.updateCertificate(id, validation.data);
+        const cleanUpdate = stripUndefined(validation.data);
+        if (Object.keys(cleanUpdate).length === 0) {
+          return errorResult('Provide at least one certificate field to update.');
+        }
+        const certificate = await certificatesService.updateCertificate(id, cleanUpdate);
         return jsonResult({ success: true, certificate });
       })
   );
@@ -682,10 +705,18 @@ export function createPortfolioMcpServer(): McpServer {
         if (!validation.success) {
           return errorResult(formatZodIssue(validation.error));
         }
+        const cleanName = sanitizePlainText(validation.data.name, 100);
+        const cleanMessage = sanitizePlainText(validation.data.message, 1000);
+        if (cleanName.length < 2) {
+          return errorResult('Name must be at least 2 characters');
+        }
+        if (cleanMessage.length < 5) {
+          return errorResult('Message must be at least 5 characters');
+        }
         const created = await messagesService.createMessage({
-          name: validation.data.name,
+          name: cleanName,
           email: validation.data.email ?? null,
-          message: validation.data.message,
+          message: cleanMessage,
         });
         return jsonResult({ success: true, message: created });
       })

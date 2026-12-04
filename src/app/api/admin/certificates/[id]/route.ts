@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { certificatesService } from '@/services/certificates.service';
 import { certificateUpdateSchema } from '@/lib/validation/schemas';
 import {
+  ensureNonEmptyUpdate,
   handleAdminRouteError,
   noStoreJson,
   parseAdminJsonBody,
@@ -36,7 +37,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       );
     }
 
-    const updated = await certificatesService.updateCertificate(parsedId.id, validation.data);
+    const nonEmpty = ensureNonEmptyUpdate(validation.data);
+    if (!nonEmpty.ok) {
+      return nonEmpty.response;
+    }
+
+    const updated = await certificatesService.updateCertificate(parsedId.id, nonEmpty.data);
     return noStoreJson({ success: true, certificate: updated });
   } catch (err: unknown) {
     return handleAdminRouteError(
