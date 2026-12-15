@@ -77,23 +77,17 @@ export default function ContactSection({ profile }: ContactSectionProps) {
     const trimmedMessage = message.trim();
 
     if (trimmedName.length < 2) {
-      const msg = 'Please enter your name (at least 2 characters).';
-      setSubmitStatus({ type: 'error', text: msg });
-      toast(msg, 'error');
+      setSubmitStatus({ type: 'error', text: 'Please enter your name (at least 2 characters).' });
       return;
     }
 
     if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      const msg = 'Please enter a valid email address.';
-      setSubmitStatus({ type: 'error', text: msg });
-      toast(msg, 'error');
+      setSubmitStatus({ type: 'error', text: 'Please enter a valid email address.' });
       return;
     }
 
     if (trimmedMessage.length < 5) {
-      const msg = 'Please write a message (at least 5 characters).';
-      setSubmitStatus({ type: 'error', text: msg });
-      toast(msg, 'error');
+      setSubmitStatus({ type: 'error', text: 'Please write a message (at least 5 characters).' });
       return;
     }
 
@@ -123,12 +117,10 @@ export default function ContactSection({ profile }: ContactSectionProps) {
         const errText =
           data?.error || 'Could not send message right now. Please try direct email.';
         setSubmitStatus({ type: 'error', text: errText });
-        toast(errText, 'error');
       }
     } catch {
       const errText = 'Network error sending message. Please use direct email.';
       setSubmitStatus({ type: 'error', text: errText });
-      toast(errText, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -137,7 +129,6 @@ export default function ContactSection({ profile }: ContactSectionProps) {
   const handleOpenEmailClient = () => {
     if (!message.trim()) {
       setSubmitStatus({ type: 'error', text: 'Please write a message before opening your email client.' });
-      toast('Please write a message first', 'error');
       return;
     }
 
@@ -155,7 +146,6 @@ export default function ContactSection({ profile }: ContactSectionProps) {
   const handleCopyMessage = async () => {
     if (!message.trim()) {
       setSubmitStatus({ type: 'error', text: 'Please write a message first before copying.' });
-      toast('Please write a message first', 'error');
       return;
     }
 
@@ -347,7 +337,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 value={senderName}
                 onChange={(e) => setSenderName(e.target.value)}
                 placeholder="Your full name"
-                className="w-full min-h-[42px] rounded-xl border border-[#242c44] bg-[#080a11] px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-400/70 focus:outline-none transition-colors"
+                className="w-full min-h-[42px] rounded-xl border border-[#242c44] bg-[#080a11] px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-cyan-400/70 focus:outline-none transition-colors"
               />
             </div>
 
@@ -362,7 +352,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 value={senderEmail}
                 onChange={(e) => setSenderEmail(e.target.value)}
                 placeholder="you@domain.com"
-                className="w-full min-h-[42px] rounded-xl border border-[#242c44] bg-[#080a11] px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-400/70 focus:outline-none transition-colors"
+                className="w-full min-h-[42px] rounded-xl border border-[#242c44] bg-[#080a11] px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-cyan-400/70 focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -427,7 +417,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Share role details, project idea, or timeline..."
-              className="w-full rounded-xl border border-[#242c44] bg-[#080a11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-400/70 focus:outline-none resize-none transition-colors"
+              className="w-full rounded-xl border border-[#242c44] bg-[#080a11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-cyan-400/70 focus:outline-none resize-none transition-colors"
             />
           </div>
 

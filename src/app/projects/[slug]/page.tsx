@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowUpRight, Layers, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Layers, CheckCircle2, Mail } from 'lucide-react';
 import { getCachedPortfolioData } from '@/lib/data/portfolio-cache';
 import {
   findProjectBySlug,
@@ -19,7 +19,7 @@ import {
   truncateAtWordBoundary,
 } from '@/lib/seo';
 import { getSiteUrl } from '@/lib/site';
-import { GithubIcon } from '@/components/SocialIcons';
+import { GithubIcon, LinkedinIcon, LeetCodeIcon } from '@/components/SocialIcons';
 import BrandLogo from '@/components/BrandLogo';
 
 export const revalidate = 60;
@@ -99,6 +99,11 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
   const githubHref = sanitizeExternalUrl(project.github_url);
   const liveHref = sanitizeExternalUrl(project.live_url);
   const canonicalSlug = slugifyProjectTitle(project.title);
+  const profileGithubUrl = sanitizeExternalUrl(profile.github_url) || 'https://github.com/technosaran';
+  const profileLinkedinUrl =
+    sanitizeExternalUrl(profile.linkedin_url) || 'https://linkedin.com/in/saran-r-b2b1a5275';
+  const profileLeetcodeUrl =
+    sanitizeExternalUrl(profile.leetcode_url) || 'https://leetcode.com/u/techno_saran/';
 
   const subpageJsonLd = buildSubpageJsonLd({
     path: `/projects/${canonicalSlug}`,
@@ -128,7 +133,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
   const otherProjects = projects.filter((p) => p.id !== project.id).slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-[#08090f] text-zinc-100 selection:bg-cyan-500/25 selection:text-cyan-100">
+    <div className="min-h-screen flex flex-col bg-[#08090f] text-zinc-100 selection:bg-cyan-500/25 selection:text-cyan-100">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -155,7 +160,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14 space-y-10">
+      <main className="flex-1 w-full mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14 space-y-10">
         {/* Hero Card */}
         <article className="relative overflow-hidden rounded-2xl border border-[#20263b] bg-gradient-to-b from-[#111524] to-[#0c0f19] card-bevel p-6 sm:p-8 space-y-6">
           <div
@@ -285,6 +290,73 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
           </section>
         )}
       </main>
+
+      <footer className="border-t border-[#1b2132] bg-[#07080d] py-8 text-xs text-zinc-400">
+        <div className="mx-auto w-full max-w-5xl px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
+            <span className="text-zinc-200 font-medium">© {new Date().getFullYear()} {authorName}</span>
+            <span aria-hidden="true" className="text-zinc-600">·</span>
+            <Link href="/" className="py-2 hover:text-cyan-300 transition-colors">
+              Portfolio
+            </Link>
+            <span aria-hidden="true" className="text-zinc-600">·</span>
+            <Link href="/#projects" className="py-2 hover:text-cyan-300 transition-colors">
+              All Projects
+            </Link>
+            <span aria-hidden="true" className="text-zinc-600">·</span>
+            <Link href="/privacy" className="py-2 hover:text-cyan-300 transition-colors">
+              Privacy
+            </Link>
+            <span aria-hidden="true" className="text-zinc-600">·</span>
+            <Link href="/terms" className="py-2 hover:text-cyan-300 transition-colors">
+              Terms
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <a
+              href={profileGithubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg hover:bg-white/[0.04] hover:text-cyan-300 transition-colors"
+              aria-label="GitHub profile"
+              title="GitHub"
+            >
+              <GithubIcon className="h-4 w-4" />
+            </a>
+            <a
+              href={profileLinkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg hover:bg-white/[0.04] hover:text-sky-400 transition-colors"
+              aria-label="LinkedIn profile"
+              title="LinkedIn"
+            >
+              <LinkedinIcon className="h-4 w-4" />
+            </a>
+            <a
+              href={profileLeetcodeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg hover:bg-white/[0.04] hover:text-amber-400 transition-colors"
+              aria-label="LeetCode profile"
+              title="LeetCode"
+            >
+              <LeetCodeIcon className="h-4 w-4" />
+            </a>
+            {profile.email && (
+              <a
+                href={`mailto:${profile.email}`}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg hover:bg-white/[0.04] hover:text-rose-400 transition-colors"
+                aria-label="Send email"
+                title={`Email ${profile.email}`}
+              >
+                <Mail className="h-4 w-4" />
+              </a>
+            )}
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -90,7 +90,7 @@ export default function Navbar() {
 
   return (
     <header className="fixed top-0 inset-x-0 z-50 w-full border-b border-[#1c2233] bg-[#08090f]/85 backdrop-blur-xl">
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 h-20 flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between gap-4">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 xl:px-12 h-20 flex lg:grid lg:grid-cols-[1fr_auto_1fr] items-center justify-between gap-4">
         <a
           href="#home"
           className="justify-self-start inline-flex items-center gap-3 whitespace-nowrap shrink-0 group"
@@ -109,7 +109,7 @@ export default function Navbar() {
         {/* Centered Desktop Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex justify-self-center items-center gap-0.5 lg:gap-1 rounded-xl border border-[#1f263a] bg-[#0e111b]/90 px-2 lg:px-2.5 py-1.5 text-[13px] lg:text-[14px] font-medium text-zinc-400 shadow-lg shadow-black/25"
+          className="hidden lg:flex justify-self-center items-center gap-0.5 xl:gap-1 rounded-xl border border-[#1f263a] bg-[#0e111b]/90 px-2 xl:px-2.5 py-1.5 text-[13px] xl:text-[14px] font-medium text-zinc-400 shadow-lg shadow-black/25"
         >
           {NAV_LINKS.map((link) => {
             const isActive = activeSection === link.id;
@@ -118,7 +118,7 @@ export default function Navbar() {
                 key={link.id}
                 href={link.href}
                 aria-current={isActive ? 'true' : undefined}
-                className={`inline-flex items-center gap-2 rounded-lg px-2.5 lg:px-3.5 py-2 whitespace-nowrap transition-all ${
+                className={`inline-flex items-center gap-1.5 xl:gap-2 rounded-lg px-2.5 xl:px-3.5 py-2 whitespace-nowrap transition-all ${
                   isActive
                     ? 'bg-[#171d2e] text-white shadow-sm ring-1 ring-white/10'
                     : 'hover:text-zinc-100 hover:bg-white/[0.03]'
@@ -136,13 +136,13 @@ export default function Navbar() {
           })}
         </nav>
 
-        <div className="hidden md:block" aria-hidden="true" />
+        <div className="hidden lg:block" aria-hidden="true" />
 
-        {/* Mobile menu toggle */}
+        {/* Mobile / Tablet menu toggle */}
         <button
           type="button"
           onClick={() => toggleMobileMenu(!mobileMenuOpen)}
-          className="md:hidden text-zinc-300 hover:text-white p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer rounded-lg border border-[#252d42] bg-[#101420] transition-colors"
+          className="lg:hidden text-zinc-300 hover:text-white p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer rounded-lg border border-[#252d42] bg-[#101420] transition-colors"
           aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={mobileMenuOpen}
           aria-controls="mobile-nav-drawer"
@@ -151,18 +151,18 @@ export default function Navbar() {
         </button>
       </div>
 
-      {/* Mobile Menu Dropdown */}
+      {/* Mobile / Tablet Menu Dropdown */}
       {mobileMenuOpen && (
         <>
           <div
-            className="md:hidden fixed inset-0 top-20 z-40 bg-black/65 backdrop-blur-xs"
+            className="lg:hidden fixed inset-0 top-20 z-40 bg-black/65 backdrop-blur-xs"
             onClick={() => toggleMobileMenu(false)}
             aria-hidden="true"
           />
           <nav
             id="mobile-nav-drawer"
             aria-label="Mobile navigation"
-            className="md:hidden relative z-50 border-b border-[#1c2233] px-5 py-3 bg-[#090b12] max-h-[calc(100dvh-5rem)] overflow-y-auto"
+            className="lg:hidden relative z-50 border-b border-[#1c2233] px-5 sm:px-8 py-3 bg-[#090b12] max-h-[calc(100dvh-5rem)] overflow-y-auto"
           >
             <div className="flex flex-col divide-y divide-[#171c2b]">
               {NAV_LINKS.map((link) => (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, Award, ChevronRight, Layers, X } from 'lucide-react';
 import { Certificate } from '@/lib/neon/db';
@@ -52,13 +52,33 @@ export function groupCertificatesByProvider(
 
 export default function CertificatesShowcase({ certificates }: CertificatesShowcaseProps) {
   const [activeGroup, setActiveGroup] = useState<CertificateProviderGroup | null>(null);
+  const [showScrollCue, setShowScrollCue] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const modalListRef = useRef<HTMLDivElement>(null);
 
   const groups = useMemo(() => groupCertificatesByProvider(certificates), [certificates]);
 
   const handleCloseModal = useCallback(() => {
     setActiveGroup(null);
+    setShowScrollCue(false);
   }, []);
+
+  const updateScrollCue = useCallback(() => {
+    const el = modalListRef.current;
+    if (!el) return;
+    const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollCue(remaining > 8);
+  }, []);
+
+  useEffect(() => {
+    if (!activeGroup) return;
+    const raf = requestAnimationFrame(updateScrollCue);
+    window.addEventListener('resize', updateScrollCue);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updateScrollCue);
+    };
+  }, [activeGroup, updateScrollCue]);
 
   useAccessibleModal(activeGroup !== null, dialogRef, handleCloseModal);
 
@@ -103,6 +123,11 @@ export default function CertificatesShowcase({ certificates }: CertificatesShowc
                       {cert.title}
                     </h3>
                     <p className="text-xs text-zinc-400 mt-1.5 leading-snug">{group.provider}</p>
+                    {cert.credential_id && (
+                      <p className="text-[11px] font-mono text-zinc-500 mt-1 truncate">
+                        ID: {cert.credential_id}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -131,13 +156,13 @@ export default function CertificatesShowcase({ certificates }: CertificatesShowc
           }
 
           // Multiple certificates from same provider -> stacked group card
-          const previewCerts = group.certificates.slice(0, 3);
+          const previewCerts = group.certificates.slice(0, 2);
           const remainingCount = Math.max(0, group.certificates.length - previewCerts.length);
 
           return (
             <article
               key={`group-${group.key}`}
-              className="group relative overflow-hidden rounded-2xl border border-[#242c46] bg-[#0e111b] card-bevel p-5 flex flex-col justify-between gap-4 hover:border-[#3b476e] hover:bg-[#121625] transition-all"
+              className="group relative overflow-hidden rounded-2xl border border-[#242c46] bg-[#0e111b] card-bevel p-5 flex flex-col justify-between gap-3.5 hover:border-[#3b476e] hover:bg-[#121625] transition-all"
             >
               <div
                 aria-hidden="true"
@@ -148,7 +173,7 @@ export default function CertificatesShowcase({ certificates }: CertificatesShowc
               <button
                 type="button"
                 onClick={() => setActiveGroup(group)}
-                className="w-full text-left space-y-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 rounded-xl"
+                className="w-full text-left space-y-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 rounded-xl"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -171,7 +196,7 @@ export default function CertificatesShowcase({ certificates }: CertificatesShowc
                 </div>
 
                 {/* Compact highlight list */}
-                <ul className="space-y-1.5 text-xs text-zinc-300">
+                <ul className="space-y-1 text-xs text-zinc-300">
                   {previewCerts.map((cert) => (
                     <li key={cert.id} className="flex items-center gap-2 min-w-0">
                       <span
@@ -268,42 +293,59 @@ export default function CertificatesShowcase({ certificates }: CertificatesShowc
                 </button>
               </div>
 
-              <div className="mt-4 space-y-2.5 overflow-y-auto pr-1">
-                {activeGroup.certificates.map((cert) => {
-                  const href = sanitizeExternalUrl(cert.url);
-                  return (
-                    <div
-                      key={cert.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] hover:border-white/[0.14] px-3.5 py-3 transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-zinc-100 leading-snug">
-                          {cert.title}
-                        </p>
-                        <div className="flex items-center gap-2 mt-1 text-[11px] font-mono text-zinc-400">
-                          <Award className="h-3 w-3 shrink-0" style={{ color: activeGroup.brandColor }} />
-                          <span>{cert.issue_date || '2025'}</span>
+              <div className="relative mt-4 flex-1 min-h-0 flex flex-col">
+                <div
+                  ref={modalListRef}
+                  onScroll={updateScrollCue}
+                  className="space-y-2.5 overflow-y-auto pr-1 pb-2"
+                >
+                  {activeGroup.certificates.map((cert) => {
+                    const href = sanitizeExternalUrl(cert.url);
+                    return (
+                      <div
+                        key={cert.id}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] hover:border-white/[0.14] px-3.5 py-3 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-zinc-100 leading-snug">
+                            {cert.title}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1 text-[11px] font-mono text-zinc-400">
+                            <Award className="h-3 w-3 shrink-0" style={{ color: activeGroup.brandColor }} />
+                            <span>{cert.issue_date || '2025'}</span>
+                          </div>
                         </div>
-                      </div>
 
-                      {href ? (
-                        <a
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 self-start sm:self-center shrink-0 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1.5 text-xs font-mono text-cyan-300 transition-colors"
-                        >
-                          <span>Credential</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </a>
-                      ) : (
-                        <span className="self-start sm:self-center shrink-0 text-[11px] font-mono text-zinc-500">
-                          Verified
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
+                        {href ? (
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 self-start sm:self-center shrink-0 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1.5 text-xs font-mono text-cyan-300 transition-colors"
+                          >
+                            <span>Credential</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </a>
+                        ) : (
+                          <span className="self-start sm:self-center shrink-0 text-[11px] font-mono text-zinc-500">
+                            Verified
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {activeGroup && showScrollCue && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0c0e16] via-[#0c0e16]/85 to-transparent flex items-end justify-center pb-0.5"
+                  >
+                    <span className="rounded-full border border-white/10 bg-[#121624]/95 px-2.5 py-0.5 text-[10px] font-mono text-zinc-400">
+                      Scroll for more
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="pt-4 mt-4 border-t border-white/[0.08] flex justify-end shrink-0">

@@ -11,31 +11,32 @@ export interface EntityInfo {
   deviconVariant?: string;
   iconUrl?: string;
   displayName?: string;
+  preferLocalSvg?: boolean;
 }
 
 // Canonical Domain & Vector Registry for Corporations, Providers, Partners & Tech
 export const ENTITY_REGISTRY: Record<string, EntityInfo> = {
   // --- Certification Providers & Academic Institutions ---
-  'infosys': { domain: 'infosys.com', brandColor: '#007cc3', iconUrl: 'https://cdn.simpleicons.org/infosys/007CC3', displayName: 'Infosys' },
-  'infosys springboard': { domain: 'infosys.com', brandColor: '#007cc3', iconUrl: 'https://cdn.simpleicons.org/infosys/007CC3', displayName: 'Infosys Springboard' },
-  'oracle': { domain: 'oracle.com', brandColor: '#f80000', deviconName: 'oracle', displayName: 'Oracle' },
-  'oracle university': { domain: 'oracle.com', brandColor: '#f80000', deviconName: 'oracle', displayName: 'Oracle University' },
-  'ibm': { domain: 'ibm.com', brandColor: '#0f62fe', displayName: 'IBM' },
-  'ibm skillsbuild': { domain: 'ibm.com', brandColor: '#0f62fe', displayName: 'IBM SkillsBuild' },
+  'infosys': { domain: 'infosys.com', brandColor: '#007cc3', iconUrl: 'https://cdn.simpleicons.org/infosys/007CC3', displayName: 'Infosys', preferLocalSvg: true },
+  'infosys springboard': { domain: 'infosys.com', brandColor: '#007cc3', iconUrl: 'https://cdn.simpleicons.org/infosys/007CC3', displayName: 'Infosys Springboard', preferLocalSvg: true },
+  'oracle': { domain: 'oracle.com', brandColor: '#f80000', deviconName: 'oracle', displayName: 'Oracle', preferLocalSvg: true },
+  'oracle university': { domain: 'oracle.com', brandColor: '#f80000', deviconName: 'oracle', displayName: 'Oracle University', preferLocalSvg: true },
+  'ibm': { domain: 'ibm.com', brandColor: '#0f62fe', displayName: 'IBM', preferLocalSvg: true },
+  'ibm skillsbuild': { domain: 'ibm.com', brandColor: '#0f62fe', displayName: 'IBM SkillsBuild', preferLocalSvg: true },
   'aws': { domain: 'aws.amazon.com', brandColor: '#ff9900', deviconName: 'amazonwebservices', deviconVariant: 'plain-wordmark', displayName: 'Amazon Web Services' },
   'amazon web services': { domain: 'aws.amazon.com', brandColor: '#ff9900', deviconName: 'amazonwebservices', deviconVariant: 'plain-wordmark', displayName: 'Amazon Web Services' },
-  'coursera': { domain: 'coursera.org', brandColor: '#0056d2', iconUrl: 'https://cdn.simpleicons.org/coursera/0056D2', displayName: 'Coursera' },
-  'guvi': { domain: 'guvi.in', brandColor: '#00b074', displayName: 'GUVI Geek Networks' },
-  'guvi geek networks': { domain: 'guvi.in', brandColor: '#00b074', displayName: 'GUVI Geek Networks' },
-  'google': { domain: 'google.com', brandColor: '#4285f4', deviconName: 'google', iconUrl: 'https://cdn.simpleicons.org/google', displayName: 'Google' },
-  'google for education': { domain: 'google.com', brandColor: '#4285f4', iconUrl: 'https://cdn.simpleicons.org/google', displayName: 'Google for Education' },
-  'nasscom': { domain: 'nasscom.in', brandColor: '#0d47a1', displayName: 'NASSCOM' },
-  'futureskills prime': { domain: 'futureskillsprime.in', brandColor: '#ff6f00', displayName: 'FutureSkills Prime' },
-  'edunet': { domain: 'edunetfoundation.org', brandColor: '#00838f', displayName: 'Edunet Foundation' },
-  'edunet foundation': { domain: 'edunetfoundation.org', brandColor: '#00838f', displayName: 'Edunet Foundation' },
+  'coursera': { domain: 'coursera.org', brandColor: '#0056d2', iconUrl: 'https://cdn.simpleicons.org/coursera/0056D2', displayName: 'Coursera', preferLocalSvg: true },
+  'guvi': { domain: 'guvi.in', brandColor: '#00b074', displayName: 'GUVI Geek Networks', preferLocalSvg: true },
+  'guvi geek networks': { domain: 'guvi.in', brandColor: '#00b074', displayName: 'GUVI Geek Networks', preferLocalSvg: true },
+  'google': { domain: 'google.com', brandColor: '#4285f4', deviconName: 'google', iconUrl: 'https://cdn.simpleicons.org/google/4285F4', displayName: 'Google', preferLocalSvg: true },
+  'google for education': { domain: 'google.com', brandColor: '#4285f4', iconUrl: 'https://cdn.simpleicons.org/google/4285F4', displayName: 'Google for Education', preferLocalSvg: true },
+  'nasscom': { domain: 'nasscom.in', brandColor: '#0d47a1', displayName: 'NASSCOM', preferLocalSvg: true },
+  'futureskills prime': { domain: 'futureskillsprime.in', brandColor: '#ff6f00', displayName: 'FutureSkills Prime', preferLocalSvg: true },
+  'edunet': { domain: 'edunetfoundation.org', brandColor: '#00838f', displayName: 'Edunet Foundation', preferLocalSvg: true },
+  'edunet foundation': { domain: 'edunetfoundation.org', brandColor: '#00838f', displayName: 'Edunet Foundation', preferLocalSvg: true },
   'aicte': { domain: 'aicte-india.org', brandColor: '#ff7043', displayName: 'AICTE' },
-  'codtech': { domain: 'codtechitsolutions.com', brandColor: '#2563eb', displayName: 'CodTech IT Solutions' },
-  'codtech it solutions': { domain: 'codtechitsolutions.com', brandColor: '#2563eb', displayName: 'CodTech IT Solutions' },
+  'codtech': { domain: 'codtechitsolutions.com', brandColor: '#2563eb', displayName: 'CodTech IT Solutions', preferLocalSvg: true },
+  'codtech it solutions': { domain: 'codtechitsolutions.com', brandColor: '#2563eb', displayName: 'CodTech IT Solutions', preferLocalSvg: true },
   'panimalar': { domain: 'panimalar.ac.in', brandColor: '#1e3a8a', displayName: 'Panimalar Engineering College' },
   'panimalar engineering college': { domain: 'panimalar.ac.in', brandColor: '#1e3a8a', displayName: 'Panimalar Engineering College' },
 
@@ -85,8 +86,8 @@ export const ENTITY_REGISTRY: Record<string, EntityInfo> = {
   'vercel': { domain: 'vercel.com', iconUrl: 'https://cdn.simpleicons.org/vercel/FFFFFF', brandColor: '#ffffff', displayName: 'Vercel' },
   'render': { domain: 'render.com', iconUrl: 'https://cdn.simpleicons.org/render/46E3B7', brandColor: '#46e3b7', displayName: 'Render' },
   'neon': { domain: 'neon.tech', iconUrl: 'https://cdn.simpleicons.org/neon/00E599', brandColor: '#00e599', displayName: 'Neon' },
-  'sql': { domain: 'mysql.com', deviconName: 'mysql', brandColor: '#00758f', displayName: 'SQL' },
-  'mysql': { domain: 'mysql.com', deviconName: 'mysql', brandColor: '#00758f', displayName: 'MySQL' },
+  'sql': { domain: 'mysql.com', deviconName: 'mysql', iconUrl: 'https://cdn.simpleicons.org/mysql/38BDF8', brandColor: '#38bdf8', displayName: 'SQL' },
+  'mysql': { domain: 'mysql.com', deviconName: 'mysql', iconUrl: 'https://cdn.simpleicons.org/mysql/38BDF8', brandColor: '#38bdf8', displayName: 'MySQL' },
   'linux': { domain: 'linux.org', deviconName: 'linux', brandColor: '#fcc624', displayName: 'Linux' },
   'leetcode': { domain: 'leetcode.com', iconUrl: 'https://cdn.simpleicons.org/leetcode/FFA116', brandColor: '#ffa116', displayName: 'LeetCode' },
   'linkedin': { domain: 'linkedin.com', deviconName: 'linkedin', brandColor: '#0a66c2', displayName: 'LinkedIn' },

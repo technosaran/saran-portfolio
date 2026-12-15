@@ -83,7 +83,7 @@ export default function AdminLoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="block w-full pl-9 pr-3 py-2 bg-[#0b0c10] border border-[#242936] rounded-md text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/70 transition-colors"
+                className="block w-full pl-9 pr-3 py-2 bg-[#0b0c10] border border-[#242936] rounded-md text-sm text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-emerald-500/70 transition-colors"
                 placeholder="you@domain.com"
               />
             </div>
@@ -104,7 +104,7 @@ export default function AdminLoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="block w-full pl-9 pr-9 py-2 bg-[#0b0c10] border border-[#242936] rounded-md text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/70 transition-colors"
+                className="block w-full pl-9 pr-9 py-2 bg-[#0b0c10] border border-[#242936] rounded-md text-sm text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-emerald-500/70 transition-colors"
                 placeholder="Enter password"
               />
               <button

@@ -33,7 +33,7 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
     <section
       id="home"
       aria-labelledby="hero-heading"
-      className="relative overflow-hidden pt-12 pb-14 sm:pt-16 sm:pb-20 border-b border-[#1b2132]"
+      className="relative overflow-hidden pt-5 pb-10 sm:pt-16 sm:pb-20 border-b border-[#1b2132]"
     >
       {/* Subtle studio dot pattern & localized color wash */}
       <div className="pointer-events-none absolute inset-0 studio-dot-grid opacity-45" aria-hidden="true" />
@@ -47,9 +47,9 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
       />
 
       <div className="relative mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <div className="space-y-3 max-w-2xl">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-7 lg:gap-10 items-center">
+          <div className="lg:col-span-7 space-y-3.5 sm:space-y-5 lg:space-y-6">
+            <div className="space-y-2 sm:space-y-3 max-w-2xl">
               <h1
                 id="hero-heading"
                 className="text-3xl sm:text-5xl lg:text-[3.1rem] font-bold tracking-tight text-white leading-[1.08]"
@@ -57,14 +57,14 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
                 Hey, I&apos;m <span className="gradient-ink">{displayName}</span>.
               </h1>
 
-              <p className="text-base sm:text-lg text-zinc-200 font-medium leading-snug">
+              <p className="text-sm sm:text-lg text-zinc-200 font-medium leading-snug">
                 AI &amp; ML Engineering undergrad building{' '}
                 <span className="text-cyan-300">full-stack web apps</span>,{' '}
                 <span className="text-amber-300">Java systems</span>, and{' '}
                 <span className="text-emerald-300">applied ML pipelines</span>.
               </p>
 
-              <p className="text-sm sm:text-[15px] text-zinc-400 leading-relaxed pt-1">
+              <p className="text-[13px] sm:text-[15px] text-zinc-400 leading-snug sm:leading-relaxed pt-0.5 sm:pt-1">
                 Studying {normalizeDashes(profile.degree || 'B.Tech in AI & ML')} at{' '}
                 {normalizeDashes(profile.college || 'Panimalar Engineering College')} (
                 {normalizeDashes(profile.graduation_year || '2023 - 2027')}).{' '}
@@ -76,23 +76,23 @@ export default function InteractiveHero({ profile }: InteractiveHeroProps) {
             </div>
 
             {/* Domain Focus Chips */}
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-amber-200 font-mono">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 sm:px-2.5 sm:py-1 text-amber-200 font-mono">
                 <Terminal className="h-3.5 w-3.5 text-amber-400" />
                 Java &amp; DSA
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/25 bg-cyan-500/10 px-2.5 py-1 text-cyan-200 font-mono">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/25 bg-cyan-500/10 px-2 py-0.5 sm:px-2.5 sm:py-1 text-cyan-200 font-mono">
                 <Layers className="h-3.5 w-3.5 text-cyan-400" />
                 Next.js · TypeScript · Postgres
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-200 font-mono">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 sm:px-2.5 sm:py-1 text-emerald-200 font-mono">
                 <Cpu className="h-3.5 w-3.5 text-emerald-400" />
                 PyTorch · OpenCV · SpaCy
               </span>
             </div>
 
             {/* Primary Actions */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-0.5 sm:pt-1">
               <a
                 href="/resume.pdf"
                 type="application/pdf"

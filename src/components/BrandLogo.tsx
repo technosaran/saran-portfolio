@@ -18,18 +18,24 @@ function BrandLogoContent({
   size = 28,
   alt,
   padding,
+  preferLocalSvg = false,
 }: {
   name: string;
   size: number;
   alt?: string;
   padding: number;
+  preferLocalSvg?: boolean;
 }) {
   const [candidateIndex, setCandidateIndex] = useState(0);
-  const candidateUrls = React.useMemo(() => getCandidateLogoUrls(name, size), [name, size]);
+  const candidateUrls = React.useMemo(
+    () => (preferLocalSvg ? [] : getCandidateLogoUrls(name, size)),
+    [name, size, preferLocalSvg]
+  );
   const activeUrl = candidateIndex < candidateUrls.length ? candidateUrls[candidateIndex] : null;
   const FallbackSvg = getSkillLogo(name);
 
   if (activeUrl) {
+    const isOpaqueRasterSource = activeUrl.includes('img.logo.dev');
     return (
       /* eslint-disable-next-line @next/next/no-img-element */
       <img
@@ -37,9 +43,10 @@ function BrandLogoContent({
         src={activeUrl}
         alt={alt ?? `${name} logo`}
         onError={() => setCandidateIndex((prev) => prev + 1)}
-        className="w-full h-full object-contain"
-        style={{ padding: `${padding}px` }}
-        loading="lazy"
+        className={`w-full h-full object-contain ${isOpaqueRasterSource ? 'bg-white' : ''}`}
+        style={{ padding: isOpaqueRasterSource ? '2px' : `${padding}px` }}
+        loading="eager"
+        decoding="async"
       />
     );
   }
@@ -89,7 +96,14 @@ export default function BrandLogo({
       }}
       title={name}
     >
-      <BrandLogoContent key={`${name}:${size}`} name={name} size={size} alt={alt} padding={padding} />
+      <BrandLogoContent
+        key={`${name}:${size}`}
+        name={name}
+        size={size}
+        alt={alt}
+        padding={padding}
+        preferLocalSvg={Boolean(info?.preferLocalSvg)}
+      />
     </div>
   );
 }

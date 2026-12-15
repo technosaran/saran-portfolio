@@ -191,36 +191,41 @@ export default function ActivityHeatmap({
       </div>
 
       {/* Scrollable 6-Month Heatmap Grid */}
-      <div
-        ref={scrollRef}
-        tabIndex={0}
-        aria-label={`${title} 6-month activity heatmap`}
-        className="overflow-x-auto p-0.5 pb-1.5 -m-0.5 rounded-md"
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-[24px_minmax(0,1fr)] gap-x-2 gap-y-1 min-w-[380px]">
-          <div className="hidden sm:block" aria-hidden="true" />
+      <div className="relative">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none sm:hidden absolute inset-y-0 left-[26px] w-4 bg-gradient-to-r from-[#080a11] to-transparent z-[5]"
+        />
+        <div
+          ref={scrollRef}
+          tabIndex={0}
+          aria-label={`${title} 6-month activity heatmap`}
+          className="overflow-x-auto p-0.5 pb-1.5 -m-0.5 rounded-md"
+        >
+          <div className="grid grid-cols-[26px_minmax(0,1fr)] gap-x-2 gap-y-1 min-w-[404px]">
+            <div className="sticky left-0 z-10 bg-[#080a11]" aria-hidden="true" />
 
-          {/* Month Row */}
-          <div
-            className="grid gap-[3px] text-[10px] font-mono text-zinc-400 leading-none select-none h-3"
-            style={{ gridTemplateColumns: `repeat(${WINDOW_WEEKS}, minmax(0, 1fr))` }}
-          >
-            {weeks.map((_, idx) => (
-              <span key={idx} className="truncate overflow-visible whitespace-nowrap">
-                {monthByWeek.get(idx) || ''}
-              </span>
-            ))}
-          </div>
+            {/* Month Row */}
+            <div
+              className="grid gap-[3px] text-[10px] font-mono text-zinc-400 leading-none select-none h-3"
+              style={{ gridTemplateColumns: `repeat(${WINDOW_WEEKS}, minmax(0, 1fr))` }}
+            >
+              {weeks.map((_, idx) => (
+                <span key={idx} className="truncate overflow-visible whitespace-nowrap">
+                  {monthByWeek.get(idx) || ''}
+                </span>
+              ))}
+            </div>
 
-          <div className="hidden sm:grid grid-rows-7 gap-[3px] text-[10px] font-mono text-zinc-500 leading-none select-none">
-            <span />
-            <span className="flex items-center">Mon</span>
-            <span />
-            <span className="flex items-center">Wed</span>
-            <span />
-            <span className="flex items-center">Fri</span>
-            <span />
-          </div>
+            <div className="sticky left-0 z-10 bg-[#080a11] pr-1 grid grid-rows-7 gap-[3px] text-[10px] font-mono text-zinc-400 leading-none select-none">
+              <span />
+              <span className="flex items-center">Mon</span>
+              <span />
+              <span className="flex items-center">Wed</span>
+              <span />
+              <span className="flex items-center">Fri</span>
+              <span />
+            </div>
 
           {/* Day Cells */}
           <div
@@ -258,20 +263,24 @@ export default function ActivityHeatmap({
               </div>
             ))}
           </div>
+          </div>
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center justify-end gap-1 text-[10px] font-mono text-zinc-500">
-        <span>Less</span>
-        {palette.levels.map((cls, i) => (
-          <span
-            key={i}
-            aria-hidden="true"
-            className={`h-2.5 w-2.5 rounded-[2px] ${cls}`}
-          />
-        ))}
-        <span>More</span>
+      {/* Legend & Mobile Scroll Cue */}
+      <div className="flex items-center justify-between sm:justify-end gap-2 text-[10px] font-mono text-zinc-500">
+        <span className="sm:hidden text-zinc-400">← Swipe earlier</span>
+        <div className="flex items-center gap-1">
+          <span>Less</span>
+          {palette.levels.map((cls, i) => (
+            <span
+              key={i}
+              aria-hidden="true"
+              className={`h-2.5 w-2.5 rounded-[2px] ${cls}`}
+            />
+          ))}
+          <span>More</span>
+        </div>
       </div>
     </div>
   );

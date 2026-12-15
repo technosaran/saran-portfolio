@@ -99,10 +99,18 @@ export default function ActivityShowcase({
         .catch(() => {});
     }
 
-    // Always pull live real-time LeetCode stats on mount and on tab return
-    const timer = setTimeout(() => {
-      void refreshLeetcode(false);
-    }, 0);
+    const needsLeetcodeRefresh =
+      !initialLeetcodeData || initialLeetcodeData.source === 'fallback';
+
+    if (!needsLeetcodeRefresh && lastLeetcodeSyncRef.current === 0) {
+      lastLeetcodeSyncRef.current = Date.now();
+    }
+
+    const timer = needsLeetcodeRefresh
+      ? setTimeout(() => {
+          void refreshLeetcode(false);
+        }, 0)
+      : null;
 
     const handleVisibility = () => {
       if (
@@ -115,10 +123,10 @@ export default function ActivityShowcase({
 
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [initialGithubData, refreshLeetcode]);
+  }, [initialGithubData, initialLeetcodeData, refreshLeetcode]);
 
   const githubUrl =
     sanitizeExternalUrl(`https://github.com/${encodeURIComponent(githubData.username)}`) ||
@@ -163,6 +171,9 @@ export default function ActivityShowcase({
             </span>
             <div className="min-w-0">
               <h3 className="text-base font-bold text-white leading-tight">GitHub</h3>
+              <p className="text-[11px] font-mono text-zinc-400 truncate">
+                @{githubData.username || 'technosaran'}
+              </p>
             </div>
           </div>
 
@@ -279,7 +290,7 @@ export default function ActivityShowcase({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#1c2337] bg-[#090c14] divide-y divide-[#161c2d] overflow-hidden flex-1">
+          <div className="rounded-xl border border-[#1c2337] bg-[#090c14] divide-y divide-[#161c2d] overflow-hidden flex-1 flex flex-col">
             {githubTab === 'repos' || !hasCommits
               ? (githubData.repos || []).slice(0, 3).map((repo: GitHubRepoItem) => (
                   <a
@@ -287,7 +298,7 @@ export default function ActivityShowcase({
                     href={sanitizeExternalUrl(repo.url) || githubUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group block px-4 py-3 hover:bg-white/[0.02] transition-colors"
+                    className="group flex-1 flex flex-col justify-center px-4 py-3 hover:bg-white/[0.02] transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-mono font-semibold text-zinc-100 group-hover:text-cyan-300 transition-colors truncate">
@@ -310,7 +321,7 @@ export default function ActivityShowcase({
               : githubData.commits.slice(0, 3).map((commit) => (
                   <div
                     key={`${commit.hash}-${commit.message}`}
-                    className="px-4 py-3 space-y-1"
+                    className="flex-1 flex flex-col justify-center px-4 py-3 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
                       <span className="rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 text-cyan-300">
@@ -486,11 +497,11 @@ export default function ActivityShowcase({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#1c2337] bg-[#090c14] divide-y divide-[#161c2d] overflow-hidden flex-1">
+          <div className="rounded-xl border border-[#1c2337] bg-[#090c14] divide-y divide-[#161c2d] overflow-hidden flex-1 flex flex-col">
             {leetcodeTab === 'topics' || !hasRecentSubs
               ? (leetcodeData.topics && leetcodeData.topics.length > 0
                   ? leetcodeData.topics.slice(0, 3).map((topic) => (
-                      <div key={topic.title} className="px-4 py-3">
+                      <div key={topic.title} className="flex-1 flex flex-col justify-center px-4 py-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-zinc-100 truncate">
                             {topic.title}
@@ -517,7 +528,7 @@ export default function ActivityShowcase({
                       href={`https://leetcode.com/problems/${encodeURIComponent(sub.titleSlug)}/`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group block px-4 py-3 hover:bg-white/[0.02] transition-colors"
+                      className="group flex-1 flex flex-col justify-center px-4 py-3 hover:bg-white/[0.02] transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-medium text-zinc-100 group-hover:text-amber-200 transition-colors truncate">
