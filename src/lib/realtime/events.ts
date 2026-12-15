@@ -16,7 +16,7 @@ if (!global.__portfolio_event_emitter) {
 
 export const portfolioEvents = global.__portfolio_event_emitter;
 
-const DB_WATCH_INTERVAL_MS = 15_000;
+const DB_WATCH_INTERVAL_MS = 30_000;
 const LOCAL_NOTIFY_DEDUP_MS = 2_500;
 
 export function notifyDataChanged(detail?: { table?: string; action?: string }): void {
@@ -65,8 +65,7 @@ async function pollDatabaseVersionOnce(): Promise<void> {
   global.__portfolio_db_watcher_inflight = true;
   try {
     const currentHash = await getPortfolioDataVersion();
-    if (!currentHash) return;
-    if (portfolioEvents.listenerCount('portfolio_update') === 0) return;
+    if (!currentHash || portfolioEvents.listenerCount('portfolio_update') === 0) return;
 
     const previousHash = global.__portfolio_db_last_hash;
     global.__portfolio_db_last_hash = currentHash;

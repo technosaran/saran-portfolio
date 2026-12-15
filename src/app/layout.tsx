@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
-import { headers } from "next/headers";
 import Script from "next/script";
 import {
   CORE_SEO_KEYWORDS,
@@ -146,14 +145,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const requestHeaders = await headers();
-  const nonce = requestHeaders.get("x-nonce") || undefined;
-
   return (
     <html
       lang="en"
@@ -172,9 +168,8 @@ export default async function RootLayout({
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
               strategy="afterInteractive"
-              nonce={nonce}
             />
-            <Script id="google-analytics" strategy="afterInteractive" nonce={nonce}>
+            <Script id="google-analytics" strategy="afterInteractive">
               {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());

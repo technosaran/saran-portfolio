@@ -24,9 +24,13 @@ export function getDbPool(): Pool {
     global.__drizzle_pool = new Pool({
       connectionString,
       ssl: { rejectUnauthorized: true },
-      max: process.env.NODE_ENV === 'production' ? 10 : 5,
-      idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 10000,
+      // Keep per-instance pool lean for serverless Neon pooler limits while enabling keepalive
+      max: process.env.VERCEL ? 4 : 5,
+      idleTimeoutMillis: 20_000,
+      connectionTimeoutMillis: 15_000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
+      allowExitOnIdle: true,
     });
 
     global.__drizzle_pool.on('error', (err) => {

@@ -11,10 +11,13 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const MAX_ACTIVE_LISTENERS = 50;
-const STREAM_MAX_AGE_MS = 5 * 60 * 1000;
+// Keep stream lifetime well below Vercel's 300s hard function timeout
+const STREAM_MAX_AGE_MS = 120_000;
 const HEARTBEAT_INTERVAL_MS = 15_000;
+const SSE_RETRY_MS = 5_000;
 
 export async function GET(req: NextRequest | Request) {
+  const requestStartedAt = Date.now();
   const ip = getClientIp(req);
   const rateLimit = await checkDistributedRateLimit({
     key: `portfolio-stream:${ip}`,
@@ -33,6 +36,16 @@ export async function GET(req: NextRequest | Request) {
     return NextResponse.json(
       { error: 'Too many active stream connections' },
       { status: 503, headers: { 'Retry-After': '30' } }
+    );
+  }
+
+  // Ensure initial rate-limit DB latency cannot push stream lifetime near Vercel's 300s cap
+  const elapsedMs = Date.now() - requestStartedAt;
+  const remainingMaxAgeMs = STREAM_MAX_AGE_MS - elapsedMs;
+  if (remainingMaxAgeMs <= 1_000) {
+    return NextResponse.json(
+      { error: 'Stream initialization timed out, please retry' },
+      { status: 503, headers: { 'Retry-After': '5' } }
     );
   }
 
@@ -64,13 +77,20 @@ export async function GET(req: NextRequest | Request) {
       heartbeatInterval.unref?.();
 
       const maxAgeTimeout = setTimeout(() => {
+        if (!cleanedUp) {
+          try {
+            controller.enqueue(encoder.encode(': stream-recycle\n\n'));
+          } catch {
+            // ignore enqueue errors on closing stream
+          }
+        }
         cleanup();
         try {
           controller.close();
         } catch {
           // already closed
         }
-      }, STREAM_MAX_AGE_MS);
+      }, remainingMaxAgeMs);
       maxAgeTimeout.unref?.();
 
       const handleAbort = () => {
@@ -101,8 +121,8 @@ export async function GET(req: NextRequest | Request) {
         return;
       }
 
-      // Initial connect event
-      const initialPayload = `data: ${JSON.stringify({ type: 'connected', timestamp: Date.now() })}\n\n`;
+      // Initial connect event with explicit SSE retry backoff
+      const initialPayload = `retry: ${SSE_RETRY_MS}\ndata: ${JSON.stringify({ type: 'connected', timestamp: Date.now() })}\n\n`;
       controller.enqueue(encoder.encode(initialPayload));
     },
     cancel() {

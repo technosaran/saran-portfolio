@@ -3,24 +3,16 @@ import type { NextRequest } from 'next/server';
 import { AUTH_CONFIG } from '@/lib/security/auth-config';
 import { verifySessionSignature } from '@/lib/auth/token';
 
-function generateNonce(): string {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary);
-}
-
-function buildPageCspHeader(nonce: string): string {
+function buildPageCspHeader(): string {
   const isDev = process.env.NODE_ENV !== 'production';
   const isVercelRuntime = Boolean(process.env.VERCEL);
   const hasGa = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim());
 
+  // Use ISR-compatible CSP (without per-request nonce) so public pages cache at the edge
+  // and Next.js inline hydration scripts execute without per-request nonce mismatches.
   const directives = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}${hasGa ? ' https://www.googletagmanager.com' : ''} https://va.vercel-scripts.com`,
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${hasGa ? ' https://www.googletagmanager.com' : ''} https://va.vercel-scripts.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https: blob:",
     "font-src 'self' data:",
@@ -43,16 +35,8 @@ function withAdminSecurityHeaders(res: NextResponse, noStore = false): NextRespo
   return res;
 }
 
-function nextWithNonceCsp(request: NextRequest, nonce: string, csp: string): NextResponse {
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-nonce', nonce);
-  requestHeaders.set('Content-Security-Policy', csp);
-
-  const response = NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
+function nextWithCsp(csp: string): NextResponse {
+  const response = NextResponse.next();
   response.headers.set('Content-Security-Policy', csp);
   return response;
 }
@@ -64,6 +48,14 @@ export function proxy(request: NextRequest): NextResponse {
   const isApiAdmin = pathname === '/api/admin' || pathname.startsWith('/api/admin/');
   const isApiAdminLogin = pathname === '/api/admin/login' || pathname.startsWith('/api/admin/login/');
   const isSvgChartRoute = pathname === '/api/github-chart' || pathname === '/api/leetcode-chart';
+  const isMetadataTextRoute =
+    pathname === '/robots.txt' || pathname === '/sitemap.xml' || pathname === '/llms.txt';
+
+  if (isMetadataTextRoute) {
+    const res = NextResponse.next();
+    res.headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    return res;
+  }
 
   if (isApiAdmin && !isApiAdminLogin) {
     const token = request.cookies.get(AUTH_CONFIG.COOKIE_NAME)?.value;
@@ -105,8 +97,7 @@ export function proxy(request: NextRequest): NextResponse {
     return res;
   }
 
-  const nonce = generateNonce();
-  const csp = buildPageCspHeader(nonce);
+  const csp = buildPageCspHeader();
 
   const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
   const isAdminLoginPage = pathname === '/admin/login' || pathname.startsWith('/admin/login/');
@@ -129,10 +120,10 @@ export function proxy(request: NextRequest): NextResponse {
       return withAdminSecurityHeaders(NextResponse.redirect(loginUrl), true);
     }
 
-    return withAdminSecurityHeaders(nextWithNonceCsp(request, nonce, csp), true);
+    return withAdminSecurityHeaders(nextWithCsp(csp), true);
   }
 
-  const response = nextWithNonceCsp(request, nonce, csp);
+  const response = nextWithCsp(csp);
   if (isAdminPage) {
     return withAdminSecurityHeaders(response, true);
   }

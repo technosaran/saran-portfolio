@@ -74,22 +74,27 @@ export default function RealtimePortfolioProvider({
   );
   const isRefreshingRef = useRef<boolean>(false);
   const pendingRefreshRef = useRef<boolean>(false);
+  const pendingLiveRef = useRef<boolean>(false);
   const lastSyncAtRef = useRef<number>(0);
 
-  // Pull latest data from un-cached live API, coalescing concurrent triggers
-  const refreshNow = useCallback(async () => {
+  // Pull latest data from portfolio API, coalescing concurrent triggers
+  const fetchLatest = useCallback(async (live = true) => {
     if (isRefreshingRef.current) {
       pendingRefreshRef.current = true;
+      if (live) pendingLiveRef.current = true;
       return;
     }
 
     isRefreshingRef.current = true;
+    let useLive = live;
     try {
       do {
         pendingRefreshRef.current = false;
-        const res = await fetch(`/api/portfolio/data?live=1&t=${Date.now()}`, {
-          cache: 'no-store',
-          headers: { 'Cache-Control': 'no-cache' },
+        pendingLiveRef.current = false;
+        const url = useLive ? `/api/portfolio/data?live=1&t=${Date.now()}` : '/api/portfolio/data';
+        const res = await fetch(url, {
+          cache: useLive ? 'no-store' : 'default',
+          ...(useLive ? { headers: { 'Cache-Control': 'no-cache' } } : {}),
         });
         if (!res.ok) continue;
         const json = await res.json();
@@ -113,6 +118,7 @@ export default function RealtimePortfolioProvider({
             setLastUpdated(Date.now());
           }
         }
+        useLive = pendingLiveRef.current;
       } while (pendingRefreshRef.current);
     } catch {
       // Preserve existing snapshot cleanly on transient network errors
@@ -121,16 +127,20 @@ export default function RealtimePortfolioProvider({
     }
   }, []);
 
+  const refreshNow = useCallback(async () => {
+    await fetchLatest(true);
+  }, [fetchLatest]);
+
   // Only sync immediately on mount if SSR had to serve fallback data
   useEffect(() => {
     if (initialSourceRef.current !== 'fallback') return;
     const timer = setTimeout(() => {
-      void refreshNow();
+      void fetchLatest(true);
     }, 0);
     return () => clearTimeout(timer);
-  }, [refreshNow]);
+  }, [fetchLatest]);
 
-  // Real-time SSE stream + BroadcastChannel + throttled visibility sync
+  // Same-browser BroadcastChannel + throttled visibility sync; avoid persistent public SSE connections by default
   useEffect(() => {
     if (lastSyncAtRef.current === 0) {
       lastSyncAtRef.current = Date.now();
@@ -143,9 +153,10 @@ export default function RealtimePortfolioProvider({
     let reconnectAttempts = 0;
     const MAX_RECONNECT_ATTEMPTS = 3;
     const MIN_VISIBILITY_SYNC_MS = 60_000;
+    const enablePublicSse = process.env.NEXT_PUBLIC_ENABLE_PUBLIC_SSE === 'true';
 
     const connectSse = () => {
-      if (disposed || typeof EventSource === 'undefined') return;
+      if (!enablePublicSse || disposed || typeof EventSource === 'undefined') return;
       try {
         eventSource = new EventSource('/api/portfolio/stream');
 
@@ -153,7 +164,7 @@ export default function RealtimePortfolioProvider({
           setSseConnected(true);
           reconnectAttempts = 0;
           if (hasConnectedOnce) {
-            void refreshNow();
+            void fetchLatest(true);
           }
           hasConnectedOnce = true;
         };
@@ -164,7 +175,7 @@ export default function RealtimePortfolioProvider({
             if (payload.type === 'connected') {
               setSseConnected(true);
             } else if (payload.type === 'update') {
-              void refreshNow();
+              void fetchLatest(true);
             }
           } catch {
             // ignore parse errors
@@ -191,7 +202,9 @@ export default function RealtimePortfolioProvider({
       }
     };
 
-    connectSse();
+    if (enablePublicSse) {
+      connectSse();
+    }
 
     // Same-browser instant updates from /admin tabs via BroadcastChannel
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
@@ -199,7 +212,7 @@ export default function RealtimePortfolioProvider({
         broadcastChannel = new BroadcastChannel('portfolio_realtime_channel');
         broadcastChannel.onmessage = (event) => {
           if (event.data?.type === 'portfolio_updated') {
-            void refreshNow();
+            void fetchLatest(true);
           }
         };
       } catch {
@@ -212,7 +225,7 @@ export default function RealtimePortfolioProvider({
         document.visibilityState === 'visible' &&
         Date.now() - lastSyncAtRef.current >= MIN_VISIBILITY_SYNC_MS
       ) {
-        void refreshNow();
+        void fetchLatest(false);
       }
     };
 
@@ -225,7 +238,7 @@ export default function RealtimePortfolioProvider({
       if (broadcastChannel) broadcastChannel.close();
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [refreshNow]);
+  }, [fetchLatest]);
 
   const isRealtimeConnected = dataSource === 'database' && sseConnected;
 

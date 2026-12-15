@@ -1,34 +1,51 @@
 import type { MetadataRoute } from 'next';
 import { getSiteUrl } from '@/lib/site';
 import { getCachedPortfolioData } from '@/lib/data/portfolio-cache';
+import { FALLBACK_PROJECTS } from '@/lib/fallback-data';
 import { slugifyProjectTitle } from '@/lib/projects';
 import { DEFAULT_CONTENT_LAST_MODIFIED } from '@/lib/seo';
 
-export const revalidate = 3600;
+export const revalidate = 60;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getSiteUrl();
-  const { profile, projects } = await getCachedPortfolioData();
-
   const fallbackModified = new Date(DEFAULT_CONTENT_LAST_MODIFIED);
-  const profileUpdatedAt = profile.updated_at ? new Date(profile.updated_at) : null;
-  const lastModified =
-    profileUpdatedAt && !Number.isNaN(profileUpdatedAt.getTime())
-      ? profileUpdatedAt
-      : fallbackModified;
+  let projects = FALLBACK_PROJECTS;
+  let lastModified = fallbackModified;
 
-  const projectRoutes: MetadataRoute.Sitemap = projects.map((project) => {
+  try {
+    const portfolio = await getCachedPortfolioData();
+    if (portfolio.projects.length > 0) {
+      projects = portfolio.projects;
+    }
+    if (portfolio.profile?.updated_at) {
+      const parsed = new Date(portfolio.profile.updated_at);
+      if (!Number.isNaN(parsed.getTime())) {
+        lastModified = parsed;
+      }
+    }
+  } catch {
+    projects = FALLBACK_PROJECTS;
+  }
+
+  const seenSlugs = new Set<string>();
+  const projectRoutes: MetadataRoute.Sitemap = [];
+  for (const project of projects) {
+    const slug = slugifyProjectTitle(project.title);
+    if (!slug || seenSlugs.has(slug)) continue;
+    seenSlugs.add(slug);
+
     const projDate = project.created_at ? new Date(project.created_at) : null;
     const projModified =
       projDate && !Number.isNaN(projDate.getTime()) ? projDate : lastModified;
 
-    return {
-      url: `${baseUrl}/projects/${slugifyProjectTitle(project.title)}`,
+    projectRoutes.push({
+      url: `${baseUrl}/projects/${slug}`,
       lastModified: projModified,
       changeFrequency: 'monthly',
       priority: 0.85,
-    };
-  });
+    });
+  }
 
   return [
     {

@@ -70,6 +70,7 @@ vi.mock('@/services/github.service', () => ({
 }));
 
 vi.mock('@/services/leetcode.service', () => ({
+  LEETCODE_USERNAME: 'techno_saran',
   fetchLeetCodeData: mockServices.fetchLeetCodeData,
 }));
 
@@ -82,6 +83,7 @@ import { proxy } from '../src/proxy';
 import { GET as getGithubChart } from '../src/app/api/github-chart/route';
 import { GET as getLeetcodeChart } from '../src/app/api/leetcode-chart/route';
 import { GET as getGithubActivity } from '../src/app/api/activity/github/route';
+import { GET as getLeetcodeActivity } from '../src/app/api/activity/leetcode/route';
 import { GET as getPortfolioData } from '../src/app/api/portfolio/data/route';
 import { GET as getPortfolioStream } from '../src/app/api/portfolio/stream/route';
 import { POST as postAdminLogin } from '../src/app/api/admin/login/route';
@@ -545,6 +547,38 @@ describe('API, Proxy & SVG Security Hardening', () => {
       expect(body).toEqual({ error: 'Failed to fetch GitHub data' });
     });
 
+    it('caches non-live /api/activity/leetcode responses and marks ?live=1 as no-store', async () => {
+      mockServices.fetchLeetCodeData.mockResolvedValue({
+        username: 'techno_saran',
+        source: 'live',
+      });
+
+      const cachedRes = await getLeetcodeActivity(
+        new NextRequest('https://technosaran.me/api/activity/leetcode', {
+          headers: { 'x-real-ip': '203.0.113.23' },
+        })
+      );
+      expect(cachedRes.status).toBe(200);
+      expect(cachedRes.headers.get('Cache-Control')).toBe(
+        'public, s-maxage=300, stale-while-revalidate=600'
+      );
+      expect(mockServices.fetchLeetCodeData).toHaveBeenLastCalledWith('techno_saran', {
+        revalidate: 300,
+      });
+
+      const liveRes = await getLeetcodeActivity(
+        new NextRequest('https://technosaran.me/api/activity/leetcode?live=1', {
+          headers: { 'x-real-ip': '203.0.113.24' },
+        })
+      );
+      expect(liveRes.status).toBe(200);
+      expect(liveRes.headers.get('Cache-Control')).toBe(
+        'no-store, no-cache, must-revalidate, max-age=0'
+      );
+      expect(liveRes.headers.get('CDN-Cache-Control')).toBe('no-store');
+      expect(mockServices.fetchLeetCodeData).toHaveBeenLastCalledWith('techno_saran', undefined);
+    });
+
     it('returns CDN cache headers on /api/portfolio/data when backed by DB and no-store when live=1', async () => {
       vi.stubEnv('DATABASE_URL', 'postgres://user:pass@localhost:5432/db');
       mockServices.getProfile.mockResolvedValue({ full_name: 'Saran R' });
@@ -625,13 +659,20 @@ describe('API, Proxy & SVG Security Hardening', () => {
       expect(overCapRes.status).toBe(503);
     });
 
-    it('emits per-request nonce-based CSP without unsafe-inline in script-src on page requests', () => {
+    it('emits ISR-safe CSP on page requests, strict CSP on metadata routes, and leaves SVG routes untouched', () => {
       const res = proxy(new NextRequest('https://technosaran.me/'));
       const csp = res.headers.get('Content-Security-Policy') || '';
-      expect(csp).toContain("'nonce-");
-      expect(csp).toContain("'strict-dynamic'");
-      const scriptSrc = csp.split(';').find((part) => part.trim().startsWith('script-src')) || '';
-      expect(scriptSrc).not.toContain("'unsafe-inline'");
+      expect(csp).toContain("default-src 'self'");
+      expect(csp).toContain("object-src 'none'");
+      expect(csp).toContain("frame-ancestors 'none'");
+      expect(csp).toContain("base-uri 'self'");
+      expect(csp).toContain("form-action 'self'");
+
+      const llmsRes = proxy(new NextRequest('https://technosaran.me/llms.txt'));
+      expect(llmsRes.headers.get('Content-Security-Policy')).toBe(
+        "default-src 'none'; frame-ancestors 'none'"
+      );
+      expect(llmsRes.headers.get('X-Robots-Tag')).toBeNull();
 
       const svgRouteRes = proxy(new NextRequest('https://technosaran.me/api/github-chart'));
       expect(svgRouteRes.headers.get('Content-Security-Policy')).toBeNull();

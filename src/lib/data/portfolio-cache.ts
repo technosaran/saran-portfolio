@@ -42,24 +42,46 @@ function getFallbackPortfolioData(): CachedPortfolioData {
   };
 }
 
+const TRANSIENT_DB_ERROR_REGEX =
+  /connection terminated|connection timeout|etimedout|econnreset|econnrefused|socket hang up/i;
+
+function isTransientDbError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  const causeMessage =
+    err instanceof Error && err.cause instanceof Error ? err.cause.message : '';
+  return TRANSIENT_DB_ERROR_REGEX.test(message) || TRANSIENT_DB_ERROR_REGEX.test(causeMessage);
+}
+
+async function loadPortfolioSnapshotSequentially(): Promise<CachedPortfolioData> {
+  // Execute sequentially so pg.Pool opens/warms 1 connection and reuses it across all 5 tables
+  // instead of triggering a 5-connection cold-start handshake storm against Neon's pooler.
+  const profile = await profileService.getProfile();
+  const projects = await projectsService.getAllProjects();
+  const skills = await skillsService.getAllSkills();
+  const experience = await experienceService.getAllExperience();
+  const certificates = await certificatesService.getAllCertificates();
+
+  return {
+    profile: profile || FALLBACK_PROFILE,
+    projects,
+    skills,
+    experience,
+    certificates,
+    dataSource: 'database',
+  };
+}
+
 const getCachedDbPortfolio = unstable_cache(
   async (): Promise<CachedPortfolioData> => {
-    const [profile, projects, skills, experience, certificates] = await Promise.all([
-      profileService.getProfile(),
-      projectsService.getAllProjects(),
-      skillsService.getAllSkills(),
-      experienceService.getAllExperience(),
-      certificatesService.getAllCertificates(),
-    ]);
-
-    return {
-      profile: profile || FALLBACK_PROFILE,
-      projects,
-      skills,
-      experience,
-      certificates,
-      dataSource: 'database',
-    };
+    try {
+      return await loadPortfolioSnapshotSequentially();
+    } catch (err) {
+      if (process.env.VITEST !== 'true' && isTransientDbError(err)) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        return await loadPortfolioSnapshotSequentially();
+      }
+      throw err;
+    }
   },
   ['portfolio-data-v1'],
   {
