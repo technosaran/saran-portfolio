@@ -537,6 +537,49 @@ describe('Portfolio MCP Server & HTTP Transport', () => {
         })
       );
       expect(oversizedRes.status).toBe(413);
+
+      // Dual Accept header + chunked ReadableStream without Content-Length must still enforce 1MB cap
+      const oversizedStream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(JSON.stringify({
+            jsonrpc: '2.0',
+            id: 27,
+            method: 'tools/list',
+            params: { padding: 'y'.repeat(1_050_000) },
+          })));
+          controller.close();
+        },
+      });
+      const dualAcceptOversizedRes = await mcpPost(
+        new NextRequest('https://technosaran.me/api/mcp', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            authorization: `Bearer ${TEST_MCP_KEY}`,
+          },
+          body: oversizedStream,
+          duplex: 'half',
+        } as unknown as ConstructorParameters<typeof NextRequest>[1])
+      );
+      expect(dualAcceptOversizedRes.status).toBe(413);
+
+      // portfolio://summary resource must sanitize DB errors without leaking credentials
+      mockServices.getProfile.mockRejectedValueOnce(
+        new Error('postgres://admin:supersecret@neon.tech/db connection failed')
+      );
+      const resourceRes = await mcpPost(
+        makeMcpPost({
+          jsonrpc: '2.0',
+          id: 28,
+          method: 'resources/read',
+          params: { uri: 'portfolio://summary' },
+        })
+      );
+      expect(resourceRes.status).toBe(200);
+      const resourceText = await resourceRes.text();
+      expect(resourceText).not.toContain('supersecret');
+      expect(resourceText).toContain('Failed to load portfolio summary');
     });
   });
 

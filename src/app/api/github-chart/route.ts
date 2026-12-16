@@ -60,18 +60,22 @@ export async function GET(req?: NextRequest) {
     if (res.ok) {
       const data = await res.json();
       if (data && Array.isArray(data.contributions)) {
-        const contributions: ContributionDay[] = data.contributions.slice(0, 400).map((item: unknown) => {
+        const contributions: ContributionDay[] = data.contributions.slice(-380).map((item: unknown) => {
           const entry = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+          const rawCount = Number(entry.count);
+          const rawLevel = Number(entry.level);
           return {
             date: typeof entry.date === 'string' ? entry.date : '',
-            count: Number(entry.count) || 0,
-            level: Number(entry.level) || 0,
+            count: Number.isFinite(rawCount) ? Math.max(0, Math.floor(rawCount)) : 0,
+            level: Number.isFinite(rawLevel) ? Math.min(4, Math.max(0, Math.floor(rawLevel))) : 0,
           };
         });
         const total =
-          typeof data.total?.lastYear === 'number' && Number.isFinite(data.total.lastYear)
-            ? data.total.lastYear
-            : 67;
+          typeof data.total?.lastYear === 'number' &&
+          Number.isFinite(data.total.lastYear) &&
+          data.total.lastYear >= 0
+            ? Math.floor(data.total.lastYear)
+            : contributions.reduce((acc, day) => acc + day.count, 0);
         const svg = generateContributionSvg(username, total, contributions);
 
         return new NextResponse(svg, {

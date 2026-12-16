@@ -428,6 +428,7 @@ export default function SkillsOrbit3D({
 
     const localVec = new THREE.Vector3();
     const worldVec = new THREE.Vector3();
+    const hoveredWorldVec = new THREE.Vector3();
     const projVec = new THREE.Vector3();
     const coreWorldPos = new THREE.Vector3();
 
@@ -484,7 +485,8 @@ export default function SkillsOrbit3D({
         const isCurrent = activeNameRef.current === state.skill.name;
         if (isCurrent) {
           activeSkillOrbit = state.skill.orbit;
-          hoveredWorldPos = worldVec.clone();
+          hoveredWorldVec.copy(worldVec);
+          hoveredWorldPos = hoveredWorldVec;
           hoveredColor = cfg.color;
         }
 

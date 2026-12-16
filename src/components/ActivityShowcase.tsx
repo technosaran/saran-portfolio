@@ -56,19 +56,33 @@ export default function ActivityShowcase({
   const [leetcodeRefreshing, setLeetcodeRefreshing] = useState(false);
   const lastLeetcodeSyncRef = useRef<number>(0);
   const isLeetcodeFetchingRef = useRef<boolean>(false);
+  const leetcodeReqSeqRef = useRef<number>(0);
+  const mountedRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const refreshLeetcode = useCallback(async (showSpinner = false) => {
-    if (isLeetcodeFetchingRef.current) return;
+    // Allow explicit user sync (showSpinner=true) to supersede background cached refreshes
+    if (!showSpinner && isLeetcodeFetchingRef.current) return;
+    const reqSeq = ++leetcodeReqSeqRef.current;
     isLeetcodeFetchingRef.current = true;
-    if (showSpinner) {
+    if (showSpinner && mountedRef.current) {
       setLeetcodeRefreshing(true);
     }
     try {
-      const res = await fetch(`/api/activity/leetcode?t=${Date.now()}`, {
+      const url = showSpinner
+        ? `/api/activity/leetcode?live=1&t=${Date.now()}`
+        : `/api/activity/leetcode?t=${Date.now()}`;
+      const res = await fetch(url, {
         cache: 'no-store',
         headers: { 'Cache-Control': 'no-cache' },
       });
-      if (res.ok) {
+      if (res.ok && mountedRef.current && reqSeq === leetcodeReqSeqRef.current) {
         const fresh = (await res.json()) as LeetCodeActivityData;
         if (fresh && typeof fresh.username === 'string') {
           setLeetcodeData(fresh);
@@ -78,14 +92,17 @@ export default function ActivityShowcase({
     } catch {
       // Keep current snapshot on transient error
     } finally {
-      isLeetcodeFetchingRef.current = false;
-      if (showSpinner) {
-        setLeetcodeRefreshing(false);
+      if (reqSeq === leetcodeReqSeqRef.current) {
+        isLeetcodeFetchingRef.current = false;
+        if (showSpinner && mountedRef.current) {
+          setLeetcodeRefreshing(false);
+        }
       }
     }
   }, []);
 
   useEffect(() => {
+    let active = true;
     const needsGithubRefresh =
       !initialGithubData ||
       initialGithubData.source === 'fallback' ||
@@ -94,7 +111,7 @@ export default function ActivityShowcase({
       fetch('/api/activity/github')
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          if (d) setGithubData(d);
+          if (active && d) setGithubData(d);
         })
         .catch(() => {});
     }
@@ -123,6 +140,7 @@ export default function ActivityShowcase({
 
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      active = false;
       if (timer) clearTimeout(timer);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
@@ -318,9 +336,9 @@ export default function ActivityShowcase({
                     </p>
                   </a>
                 ))
-              : githubData.commits.slice(0, 3).map((commit) => (
+              : githubData.commits.slice(0, 3).map((commit, idx) => (
                   <div
-                    key={`${commit.hash}-${commit.message}`}
+                    key={`${commit.hash}-${commit.date}-${idx}`}
                     className="flex-1 flex flex-col justify-center px-4 py-3 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
@@ -399,7 +417,7 @@ export default function ActivityShowcase({
           <div className="px-3 py-2.5">
             <dt className="text-[11px] font-mono text-zinc-400">Acceptance</dt>
             <dd className="mt-0.5 text-base font-mono font-bold text-amber-300 tabular-nums">
-              {leetcodeData.acceptanceRate > 0 ? `${leetcodeData.acceptanceRate}%` : `${leetcodeData.streak}d`}
+              {leetcodeData.acceptanceRate > 0 ? `${leetcodeData.acceptanceRate}%` : '0%'}
             </dd>
           </div>
         </dl>
@@ -520,11 +538,11 @@ export default function ActivityShowcase({
                       No solved topics recorded yet — live sync active.
                     </div>
                   ))
-              : leetcodeData.recentSubmissions.slice(0, 3).map((sub) => {
+              : leetcodeData.recentSubmissions.slice(0, 3).map((sub, idx) => {
                   const dateLabel = formatSubmissionDate(sub.timestamp);
                   return (
                     <a
-                      key={`${sub.titleSlug}-${sub.timestamp}`}
+                      key={`${sub.titleSlug}-${sub.timestamp}-${idx}`}
                       href={`https://leetcode.com/problems/${encodeURIComponent(sub.titleSlug)}/`}
                       target="_blank"
                       rel="noopener noreferrer"

@@ -186,7 +186,7 @@ export const certificateUpdateSchema = certificateCreateSchema.partial();
 export const contactMessageSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name cannot exceed 100 characters'),
   email: z.preprocess(
-    (v) => (v === '' || v === undefined ? null : v),
+    (v) => (v === undefined || v === null || (typeof v === 'string' && v.trim() === '') ? null : v),
     z
       .string()
       .trim()

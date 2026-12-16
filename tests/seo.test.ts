@@ -152,6 +152,38 @@ describe('SEO & Metadata specifications', () => {
     });
     const subGraph = subpageDoc['@graph'] as Array<Record<string, unknown>>;
     expect(subGraph.map((n) => n['@type'])).toEqual(['WebPage', 'BreadcrumbList']);
+
+    const unsafeDoc = buildPortfolioJsonLd({
+      profile: {
+        ...FALLBACK_PROFILE,
+        email: '  ',
+        updated_at: 'not-a-valid-date',
+        leetcode_url: 'javascript:alert(1)',
+      },
+      projects: [
+        {
+          ...FALLBACK_PROJECTS[0],
+          tech_stack: ['Next.js \u2014 16', 'PostgreSQL'],
+          github_url: 'javascript:alert(2)',
+          live_url: 'data:text/html,evil',
+        },
+      ],
+      skills: FALLBACK_SKILLS,
+      experience: FALLBACK_EXPERIENCE,
+      certificates: [
+        {
+          ...FALLBACK_CERTIFICATES[0],
+          url: 'vbscript:msgbox(1)',
+        },
+      ],
+      siteUrl: CANONICAL_SITE_URL,
+    });
+    const unsafeSerialized = JSON.stringify(unsafeDoc);
+    expect(unsafeSerialized).not.toContain('javascript:');
+    expect(unsafeSerialized).not.toContain('data:text/html');
+    expect(unsafeSerialized).not.toContain('vbscript:');
+    expect(unsafeSerialized).not.toContain('mailto:');
+    expect(unsafeSerialized).not.toContain(EM_DASH);
   });
 
   it('opengraph-image renders a valid 1200x630 PNG under 300KB for WhatsApp and social previews', async () => {

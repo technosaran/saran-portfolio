@@ -1,5 +1,6 @@
 import type { Certificate, Experience, Profile, Project, Skill } from '@/lib/neon/db';
 import { getSiteUrl } from '@/lib/site';
+import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 
 export const DEFAULT_TWITTER_HANDLE = '@technosaran';
 export const DEFAULT_SITE_LOCALE = 'en_US';
@@ -113,7 +114,9 @@ export function getCanonicalSameAs(profile: Profile): string[] {
         profile.linkedin_url,
         profile.leetcode_url,
         profile.website_url,
-      ].filter((url): url is string => Boolean(url && url.trim()))
+      ]
+        .map((url) => sanitizeExternalUrl(url))
+        .filter((url): url is string => Boolean(url && !url.startsWith('/')))
     )
   );
 }
@@ -142,9 +145,11 @@ export function buildPortfolioJsonLd({
   const jobTitle = normalizeDashes(profile.title || DEFAULT_ROLE_TITLE);
   const personDescription = normalizeDashes(profile.bio || DEFAULT_DESCRIPTION);
   const sameAs = getCanonicalSameAs(profile);
-  const lastModified = profile.updated_at
-    ? new Date(profile.updated_at).toISOString()
-    : DEFAULT_CONTENT_LAST_MODIFIED;
+  const parsedUpdatedAt = profile.updated_at ? new Date(profile.updated_at) : null;
+  const lastModified =
+    parsedUpdatedAt && !Number.isNaN(parsedUpdatedAt.getTime())
+      ? parsedUpdatedAt.toISOString()
+      : DEFAULT_CONTENT_LAST_MODIFIED;
 
   const skillNames =
     skills.length > 0
@@ -254,7 +259,7 @@ export function buildPortfolioJsonLd({
         },
         jobTitle,
         description: personDescription,
-        email: `mailto:${profile.email}`,
+        ...(profile.email?.trim() ? { email: `mailto:${profile.email.trim()}` } : {}),
         telephone: profile.phone,
         url: siteUrl,
         mainEntityOfPage: {
@@ -287,18 +292,21 @@ export function buildPortfolioJsonLd({
         },
         knowsAbout: skillNames,
         knowsLanguage: ['English'],
-        hasCredential: certificates.map((c) => ({
-          '@type': 'EducationalOccupationalCredential',
-          name: normalizeDashes(c.title),
-          recognizedBy: {
-            '@type': 'Organization',
-            name: normalizeDashes(c.provider),
-          },
-          credentialCategory: 'Certificate',
-          ...(c.credential_id ? { identifier: normalizeDashes(c.credential_id) } : {}),
-          ...(c.issue_date ? { dateCreated: normalizeDashes(c.issue_date) } : {}),
-          ...(c.url ? { url: c.url } : {}),
-        })),
+        hasCredential: certificates.map((c) => {
+          const safeCertUrl = sanitizeExternalUrl(c.url);
+          return {
+            '@type': 'EducationalOccupationalCredential',
+            name: normalizeDashes(c.title),
+            recognizedBy: {
+              '@type': 'Organization',
+              name: normalizeDashes(c.provider),
+            },
+            credentialCategory: 'Certificate',
+            ...(c.credential_id ? { identifier: normalizeDashes(c.credential_id) } : {}),
+            ...(c.issue_date ? { dateCreated: normalizeDashes(c.issue_date) } : {}),
+            ...(safeCertUrl ? { url: safeCertUrl } : {}),
+          };
+        }),
         sameAs,
       },
       {
@@ -354,36 +362,40 @@ export function buildPortfolioJsonLd({
         description: `Full-stack web applications, computer vision pipelines, and NLP tools built by ${displayName}.`,
         numberOfItems: projects.length,
         itemListOrder: 'https://schema.org/ItemListOrderDescending',
-        itemListElement: projects.map((p, idx) => ({
-          '@type': 'ListItem',
-          position: idx + 1,
-          item: {
-            '@type': 'SoftwareSourceCode',
-            name: normalizeDashes(p.title),
-            description: normalizeDashes(p.description),
-            programmingLanguage: p.tech_stack,
-            keywords: p.tech_stack.join(', '),
-            ...(p.github_url ? { codeRepository: p.github_url } : {}),
-            ...(p.live_url
-              ? {
-                  url: p.live_url,
-                  targetProduct: {
-                    '@type': 'WebApplication',
-                    name: normalizeDashes(p.title),
-                    url: p.live_url,
-                    applicationCategory: 'DeveloperApplication',
-                    operatingSystem: 'Web',
-                  },
-                }
-              : {}),
-            author: {
-              '@id': `${siteUrl}/#person`,
+        itemListElement: projects.map((p, idx) => {
+          const safeGithubUrl = sanitizeExternalUrl(p.github_url);
+          const safeLiveUrl = sanitizeExternalUrl(p.live_url);
+          return {
+            '@type': 'ListItem',
+            position: idx + 1,
+            item: {
+              '@type': 'SoftwareSourceCode',
+              name: normalizeDashes(p.title),
+              description: normalizeDashes(p.description),
+              programmingLanguage: (p.tech_stack || []).map(normalizeDashes),
+              keywords: (p.tech_stack || []).map(normalizeDashes).join(', '),
+              ...(safeGithubUrl ? { codeRepository: safeGithubUrl } : {}),
+              ...(safeLiveUrl
+                ? {
+                    url: safeLiveUrl,
+                    targetProduct: {
+                      '@type': 'WebApplication',
+                      name: normalizeDashes(p.title),
+                      url: safeLiveUrl,
+                      applicationCategory: 'DeveloperApplication',
+                      operatingSystem: 'Web',
+                    },
+                  }
+                : {}),
+              author: {
+                '@id': `${siteUrl}/#person`,
+              },
+              creator: {
+                '@id': `${siteUrl}/#person`,
+              },
             },
-            creator: {
-              '@id': `${siteUrl}/#person`,
-            },
-          },
-        })),
+          };
+        }),
       },
       ...(experience.length > 0
         ? [

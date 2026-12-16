@@ -17,14 +17,13 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const [profile, projects, experience, skills, certificates, messages] = await Promise.all([
-      profileService.getProfile(),
-      projectsService.getAllProjects(),
-      experienceService.getAllExperience(),
-      skillsService.getAllSkills(),
-      certificatesService.getAllCertificates(),
-      messagesService.getAllMessages(),
-    ]);
+    // Query sequentially to reuse 1 pooled connection instead of saturating Neon's serverless pool limit
+    const profile = await profileService.getProfile();
+    const projects = await projectsService.getAllProjects();
+    const experience = await experienceService.getAllExperience();
+    const skills = await skillsService.getAllSkills();
+    const certificates = await certificatesService.getAllCertificates();
+    const messages = await messagesService.getAllMessages();
 
     return noStoreJson({
       success: true,

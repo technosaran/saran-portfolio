@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { db, adminSessions } from '@/lib/db';
-import { eq, and, gt, or } from 'drizzle-orm';
+import { eq, and, gt, lte, or } from 'drizzle-orm';
 import { AUTH_CONFIG } from '@/lib/security/auth-config';
 import { signSessionToken, verifySessionSignature } from '@/lib/auth/token';
 
@@ -35,6 +35,10 @@ export async function createSession(
       user_agent: userAgent?.slice(0, 500) || null,
       ip_address: ipAddress?.slice(0, 100) || null,
     });
+    // Opportunistically purge expired sessions without blocking login
+    void Promise.resolve(
+      db.delete(adminSessions).where(lte(adminSessions.expires_at, new Date()))
+    ).catch(() => {});
   } catch (err) {
     console.error('[SESSION ERROR] Failed to record session in database:', err);
     throw new Error('Failed to persist admin session');

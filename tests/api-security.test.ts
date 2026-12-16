@@ -10,6 +10,7 @@ const mockServices = vi.hoisted(() => ({
   createProject: vi.fn(),
   updateProject: vi.fn(),
   deleteProject: vi.fn(),
+  updateProfile: vi.fn(),
   fetchGitHubData: vi.fn(),
   fetchLeetCodeData: vi.fn(),
   getProfile: vi.fn(),
@@ -44,6 +45,7 @@ vi.mock('@/services/projects.service', () => ({
 vi.mock('@/services/profile.service', () => ({
   profileService: {
     getProfile: mockServices.getProfile,
+    updateProfile: mockServices.updateProfile,
   },
 }));
 
@@ -91,6 +93,7 @@ import { POST as postAdminLogout } from '../src/app/api/admin/logout/route';
 import { POST as postChangePassword } from '../src/app/api/admin/change-password/route';
 import { POST as postAdminProject } from '../src/app/api/admin/projects/route';
 import { PUT as putAdminProject, DELETE as deleteAdminProject } from '../src/app/api/admin/projects/[id]/route';
+import { PUT as putAdminProfile } from '../src/app/api/admin/profile/route';
 
 const VALID_TEST_SECRET = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
 
@@ -531,6 +534,24 @@ describe('API, Proxy & SVG Security Hardening', () => {
       );
       expect(wrappedInvalidRes.status).toBe(400);
       expect(JSON.stringify(await wrappedInvalidRes.json())).not.toContain('Failed query');
+
+      mockServices.updateProfile.mockRejectedValueOnce(
+        Object.assign(new Error('Failed query: invalid byte sequence'), {
+          cause: { code: '22021' },
+        })
+      );
+      const profileInvalidRes = await putAdminProfile(
+        new NextRequest('https://technosaran.me/api/admin/profile', {
+          method: 'PUT',
+          headers: {
+            origin: 'https://technosaran.me',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ full_name: 'Saran R' }),
+        })
+      );
+      expect(profileInvalidRes.status).toBe(400);
+      expect(JSON.stringify(await profileInvalidRes.json())).not.toContain('Failed query');
     });
   });
 
@@ -594,6 +615,30 @@ describe('API, Proxy & SVG Security Hardening', () => {
       );
       expect(res.status).toBe(200);
       expect(res.headers.get('Cache-Control')).toBe('public, s-maxage=30, stale-while-revalidate=60');
+
+      // Verify sequential execution (max 1 in-flight query at a time for Neon pool safety)
+      let inFlight = 0;
+      let maxInFlight = 0;
+      const track = <T,>(val: T) => async () => {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((r) => setTimeout(r, 5));
+        inFlight -= 1;
+        return val;
+      };
+      mockServices.getProfile.mockImplementationOnce(track({ full_name: 'Saran R' }));
+      mockServices.getAllProjects.mockImplementationOnce(track([]));
+      mockServices.getAllSkills.mockImplementationOnce(track([]));
+      mockServices.getAllExperience.mockImplementationOnce(track([]));
+      mockServices.getAllCertificates.mockImplementationOnce(track([]));
+
+      const seqRes = await getPortfolioData(
+        new NextRequest('https://technosaran.me/api/portfolio/data', {
+          headers: { 'x-real-ip': '203.0.113.25' },
+        })
+      );
+      expect(seqRes.status).toBe(200);
+      expect(maxInFlight).toBe(1);
 
       const liveRes = await getPortfolioData(
         new NextRequest('https://technosaran.me/api/portfolio/data?live=1&t=123', {

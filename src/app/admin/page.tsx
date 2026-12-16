@@ -262,6 +262,8 @@ export default function AdminDashboardPage() {
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
     let hasConnectedOnce = false;
+    let reconnectAttempts = 0;
+    const MAX_RECONNECT_ATTEMPTS = 5;
 
     const triggerBackgroundRefresh = () => {
       void loadData(true, { preserveProfile: activeTabRef.current === 'profile' });
@@ -285,6 +287,7 @@ export default function AdminDashboardPage() {
       try {
         eventSource = new EventSource('/api/portfolio/stream');
         eventSource.onopen = () => {
+          reconnectAttempts = 0;
           if (hasConnectedOnce) {
             triggerBackgroundRefresh();
           }
@@ -304,11 +307,13 @@ export default function AdminDashboardPage() {
           if (eventSource && eventSource.readyState === EventSource.CLOSED && !disposed) {
             eventSource.close();
             eventSource = null;
-            if (!reconnectTimer) {
+            if (!reconnectTimer && reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+              reconnectAttempts += 1;
+              const delayMs = Math.min(30_000, 3_000 * reconnectAttempts);
               reconnectTimer = setTimeout(() => {
                 reconnectTimer = null;
                 connectSse();
-              }, 3_000);
+              }, delayMs);
             }
           }
         };
@@ -362,8 +367,14 @@ export default function AdminDashboardPage() {
   }, [router, loadData]);
 
   const handleLogout = async () => {
-    await fetch('/api/admin/logout', { method: 'POST' });
-    router.push('/admin/login');
+    try {
+      await fetch('/api/admin/logout', { method: 'POST' });
+    } catch {
+      // Proceed to login page even if logout request fails
+    } finally {
+      router.push('/admin/login');
+      router.refresh();
+    }
   };
 
   const adminRequest = useCallback(
@@ -1825,6 +1836,13 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="space-y-4">
+                  {filteredSkills.length === 0 && (
+                    <div className={`${ADMIN_CARD_CLASS} p-6 text-center text-xs text-zinc-500`}>
+                      {skillFilter.trim()
+                        ? `No skills matching "${skillFilter.trim()}".`
+                        : 'No skills added yet.'}
+                    </div>
+                  )}
                   {Array.from(
                     new Set([...SKILL_CATEGORIES, ...filteredSkills.map((s) => s.category).filter(Boolean)])
                   ).map((cat) => {

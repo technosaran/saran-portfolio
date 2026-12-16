@@ -194,6 +194,8 @@ export const FALLBACK_GITHUB_DATA: GitHubActivityData = {
 };
 
 export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubActivityData> {
+  const safeUsername = username.trim() || 'technosaran';
+  const encodedUsername = encodeURIComponent(safeUsername);
   const githubToken = process.env.GITHUB_TOKEN?.trim();
   const headers: HeadersInit = {
     'User-Agent': 'technosaran-portfolio-app',
@@ -203,7 +205,7 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
 
   try {
     // 1. Fetch User Profile
-    const userRes = await fetch(`https://api.github.com/users/${username}`, {
+    const userRes = await fetch(`https://api.github.com/users/${encodedUsername}`, {
       headers,
       next: { revalidate: 3600 },
       signal: AbortSignal.timeout(5000)
@@ -211,13 +213,13 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
 
     if (!userRes.ok) {
       console.warn(`[GITHUB API] User fetch failed with ${userRes.status}, using verified fallback`);
-      return FALLBACK_GITHUB_DATA;
+      return { ...FALLBACK_GITHUB_DATA, username: safeUsername };
     }
 
     const userData = await userRes.json();
 
     // 2. Fetch Repositories
-    const reposRes = await fetch(`https://api.github.com/users/${username}/repos?sort=pushed&per_page=10`, {
+    const reposRes = await fetch(`https://api.github.com/users/${encodedUsername}/repos?sort=pushed&per_page=10`, {
       headers,
       next: { revalidate: 3600 },
       signal: AbortSignal.timeout(5000)
@@ -262,49 +264,56 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
           };
         });
 
-        // 3. Fetch Languages per repo
-        for (const r of rawRepos.slice(0, 5)) {
-          if (r.languages_url) {
-            try {
+        // 3. Fetch Languages per repo in parallel
+        const langResults = await Promise.allSettled(
+          rawRepos
+            .slice(0, 5)
+            .filter((r: { languages_url?: string }) => Boolean(r.languages_url))
+            .map(async (r: { languages_url: string }) => {
               const lRes = await fetch(r.languages_url, {
                 headers,
                 next: { revalidate: 3600 },
-                signal: AbortSignal.timeout(3000)
+                signal: AbortSignal.timeout(3000),
               });
-              if (lRes.ok) {
-                const langs = await lRes.json();
-                for (const [k, v] of Object.entries(langs)) {
-                  langTotals[k] = (langTotals[k] || 0) + (Number(v) || 0);
-                }
+              if (!lRes.ok) return null;
+              return (await lRes.json()) as Record<string, number>;
+            })
+        );
+
+        for (const result of langResults) {
+          if (result.status === 'fulfilled' && result.value) {
+            for (const [k, v] of Object.entries(result.value)) {
+              const numericBytes = Number(v);
+              if (Number.isFinite(numericBytes) && numericBytes > 0) {
+                langTotals[k] = (langTotals[k] || 0) + numericBytes;
               }
-            } catch {
-              // Ignore single repo language failure
             }
           }
         }
       }
     }
 
-    // Compute language percentages
+    // Compute language percentages across top 4 languages so shares sum to 100
     let calculatedLanguages = FALLBACK_GITHUB_DATA.languages;
-    const totalBytes = Object.values(langTotals).reduce((a, b) => a + b, 0);
+    const sortedLangs = Object.entries(langTotals)
+      .filter(([, bytes]) => Number(bytes) > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4);
+    const topBytes = sortedLangs.reduce((acc, [, bytes]) => acc + bytes, 0);
 
-    if (totalBytes > 0) {
-      const langEntries = Object.entries(langTotals)
-        .map(([name, bytes]) => ({
-          name,
-          bytes,
-          share: Math.max(1, Math.round((bytes / totalBytes) * 100))
-        }))
-        .sort((a, b) => b.bytes - a.bytes);
+    if (topBytes > 0) {
+      const langEntries = sortedLangs.map(([name, bytes]) => ({
+        name,
+        bytes,
+        share: Math.max(1, Math.round((bytes / topBytes) * 100)),
+      }));
 
-      // Normalize percentages to sum to 100
       const sumShare = langEntries.reduce((acc, curr) => acc + curr.share, 0);
       if (sumShare !== 100 && langEntries.length > 0) {
-        langEntries[0].share += 100 - sumShare;
+        langEntries[0].share = Math.max(1, langEntries[0].share + (100 - sumShare));
       }
 
-      calculatedLanguages = langEntries.slice(0, 4).map(l => {
+      calculatedLanguages = langEntries.map(l => {
         let color = 'bg-blue-500';
         let textColor = 'text-blue-400';
         let usage = 'Core development';
@@ -355,7 +364,7 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
       const commitResults = await Promise.allSettled(
         repoScopes.map((repoName) =>
           fetch(
-            `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/commits?per_page=3`,
+            `https://api.github.com/repos/${encodedUsername}/${encodeURIComponent(repoName)}/commits?per_page=3`,
             {
               headers,
               next: { revalidate: 3600 },
@@ -378,8 +387,8 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
                 hash: c.sha ? c.sha.substring(0, 7) : '0000000',
                 branch: 'main',
                 message: (c.commit?.message || `feat: update ${repoName}`).split('\n')[0],
-                tag: i === 0 && allFetchedCommits.length === 0 ? 'Latest' : 'Update',
-                scope: `${username}/${repoName}`,
+                tag: 'Update',
+                scope: `${safeUsername}/${repoName}`,
                 date: c.commit?.author?.date || new Date().toISOString(),
               });
             }
@@ -389,7 +398,10 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
 
       if (allFetchedCommits.length > 0) {
         allFetchedCommits.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-        commitList = allFetchedCommits.slice(0, 5);
+        commitList = allFetchedCommits.slice(0, 5).map((commit, idx) => ({
+          ...commit,
+          tag: idx === 0 ? 'Latest' : 'Update',
+        }));
       }
     } catch {
       // Use fallback commits
@@ -399,7 +411,7 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
     let totalContribs = FALLBACK_GITHUB_DATA.totalContributions;
     let calendarDays: ActivityCalendarDay[] = FALLBACK_GITHUB_CALENDAR;
     try {
-      const contribRes = await fetch(`https://github-contributions-api.jogruber.de/v4/${username}?y=last`, {
+      const contribRes = await fetch(`https://github-contributions-api.jogruber.de/v4/${encodedUsername}?y=last`, {
         next: { revalidate: 3600 },
         signal: AbortSignal.timeout(4000)
       });
@@ -408,14 +420,24 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
         if (Array.isArray(cData?.contributions)) {
           calendarDays = cData.contributions.slice(-380).map((item: unknown) => {
             const entry = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+            const rawCount = Number(entry.count);
+            const safeCount = Number.isFinite(rawCount) ? Math.max(0, Math.floor(rawCount)) : 0;
+            const rawLevel = Number(entry.level);
+            const safeLevel = Number.isFinite(rawLevel)
+              ? Math.min(4, Math.max(0, Math.floor(rawLevel)))
+              : 0;
             return {
               date: typeof entry.date === 'string' ? entry.date.slice(0, 10) : '',
-              count: Number(entry.count) || 0,
-              level: Math.min(4, Math.max(0, Number(entry.level) || 0)),
+              count: safeCount,
+              level: safeLevel,
             };
           });
-          if (typeof cData?.total?.lastYear === 'number') {
-            totalContribs = cData.total.lastYear;
+          if (
+            typeof cData?.total?.lastYear === 'number' &&
+            Number.isFinite(cData.total.lastYear) &&
+            cData.total.lastYear >= 0
+          ) {
+            totalContribs = Math.floor(cData.total.lastYear);
           } else {
             totalContribs = calendarDays.reduce((acc, day) => acc + day.count, 0);
           }
@@ -426,7 +448,7 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
     }
 
     return {
-      username,
+      username: safeUsername,
       name: userData.name || 'SARAN',
       avatarUrl: userData.avatar_url || FALLBACK_GITHUB_DATA.avatarUrl,
       publicRepos: userData.public_repos ?? reposList.length,
@@ -442,6 +464,6 @@ export async function fetchGitHubData(username = 'technosaran'): Promise<GitHubA
     };
   } catch (err) {
     console.warn('[GITHUB SERVICE ERROR] Fallback engaged:', err instanceof Error ? err.message : String(err));
-    return FALLBACK_GITHUB_DATA;
+    return { ...FALLBACK_GITHUB_DATA, username: safeUsername };
   }
 }

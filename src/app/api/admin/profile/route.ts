@@ -3,6 +3,7 @@ import { profileService } from '@/services/profile.service';
 import { profileUpdateSchema } from '@/lib/validation/schemas';
 import {
   ensureNonEmptyUpdate,
+  handleAdminRouteError,
   noStoreJson,
   parseAdminJsonBody,
   requireVerifiedAdminMutation,
@@ -38,7 +39,11 @@ export async function PUT(req: NextRequest) {
     const updated = await profileService.updateProfile(nonEmpty.data);
     return noStoreJson({ success: true, profile: updated });
   } catch (err: unknown) {
-    console.error('[PROFILE PUT API ERROR]', err);
-    return noStoreJson({ success: false, error: 'Database error updating profile' }, 500);
+    return handleAdminRouteError(
+      err,
+      '[PROFILE PUT API ERROR]',
+      'Profile',
+      'Database error updating profile'
+    );
   }
 }

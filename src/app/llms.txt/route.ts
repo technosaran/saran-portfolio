@@ -7,6 +7,7 @@ import {
 } from '@/lib/seo';
 import { getSiteUrl } from '@/lib/site';
 import { slugifyProjectTitle } from '@/lib/projects';
+import { sanitizeExternalUrl } from '@/lib/security/sanitize';
 
 export const revalidate = 3600;
 
@@ -33,6 +34,10 @@ export async function GET() {
     skillsByCategory.set(category, existing);
   }
 
+  const githubUrl = sanitizeExternalUrl(profile.github_url);
+  const linkedinUrl = sanitizeExternalUrl(profile.linkedin_url);
+  const leetcodeUrl = sanitizeExternalUrl(profile.leetcode_url);
+
   const lines: string[] = [
     `# ${name}`,
     '',
@@ -41,9 +46,9 @@ export async function GET() {
     '## Key Links',
     `- [Portfolio Home](${siteUrl})`,
     `- [Resume (PDF)](${siteUrl}/resume.pdf)`,
-    ...(profile.github_url ? [`- [GitHub (@technosaran)](${profile.github_url})`] : []),
-    ...(profile.linkedin_url ? [`- [LinkedIn](${profile.linkedin_url})`] : []),
-    ...(profile.leetcode_url ? [`- [LeetCode (techno_saran)](${profile.leetcode_url})`] : []),
+    ...(githubUrl ? [`- [GitHub (@technosaran)](${githubUrl})`] : []),
+    ...(linkedinUrl ? [`- [LinkedIn](${linkedinUrl})`] : []),
+    ...(leetcodeUrl ? [`- [LeetCode (techno_saran)](${leetcodeUrl})`] : []),
     `- [Privacy Policy](${siteUrl}/privacy)`,
     `- [Terms and Conditions](${siteUrl}/terms)`,
     '',
@@ -56,10 +61,12 @@ export async function GET() {
     '## Projects',
     ...projects.flatMap((project) => {
       const slug = slugifyProjectTitle(project.title);
+      const safeLiveUrl = sanitizeExternalUrl(project.live_url);
+      const safeGithubUrl = sanitizeExternalUrl(project.github_url);
       const links = [
         `[Case Study](${siteUrl}/projects/${slug})`,
-        project.live_url ? `[Live Demo](${project.live_url})` : null,
-        project.github_url ? `[Source](${project.github_url})` : null,
+        safeLiveUrl ? `[Live Demo](${safeLiveUrl})` : null,
+        safeGithubUrl ? `[Source](${safeGithubUrl})` : null,
       ]
         .filter(Boolean)
         .join(' | ');
@@ -81,10 +88,10 @@ export async function GET() {
     ),
     '',
     '## Certifications',
-    ...certificates.map(
-      (cert) =>
-        `- ${normalizeDashes(cert.title)} - ${normalizeDashes(cert.provider)} (${normalizeDashes(cert.issue_date || '2025')})${cert.url ? ` - ${cert.url}` : ''}`
-    ),
+    ...certificates.map((cert) => {
+      const safeCertUrl = sanitizeExternalUrl(cert.url);
+      return `- ${normalizeDashes(cert.title)} - ${normalizeDashes(cert.provider)} (${normalizeDashes(cert.issue_date || '2025')})${safeCertUrl ? ` - ${safeCertUrl}` : ''}`;
+    }),
     '',
     '## Contact',
     `- Email: ${profile.email}`,

@@ -246,6 +246,16 @@ describe('Validation Schemas', () => {
       if (res.success) {
         expect(res.data.email).toBeNull();
       }
+
+      const wsRes = contactMessageSchema.safeParse({
+        name: 'Recruiter Name',
+        email: '   ',
+        message: 'Would love to connect about an AI engineering internship.',
+      });
+      expect(wsRes.success).toBe(true);
+      if (wsRes.success) {
+        expect(wsRes.data.email).toBeNull();
+      }
       expect(guestbookSchema).toBe(contactMessageSchema);
     });
 

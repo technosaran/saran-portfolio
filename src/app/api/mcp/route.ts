@@ -125,10 +125,6 @@ async function normalizePostRequest(
   }
 
   const accept = req.headers.get('accept') || '';
-  if (accept.includes('application/json') && accept.includes('text/event-stream')) {
-    return { ok: true, request: req };
-  }
-
   const body = await readRequestBytesBounded(req, MAX_MCP_POST_BYTES);
   if (body === null) {
     return {
@@ -145,7 +141,9 @@ async function normalizePostRequest(
   }
 
   const headers = new Headers(req.headers);
-  headers.set('accept', 'application/json, text/event-stream');
+  if (!accept.includes('application/json') || !accept.includes('text/event-stream')) {
+    headers.set('accept', 'application/json, text/event-stream');
+  }
 
   return {
     ok: true,
@@ -162,12 +160,14 @@ async function handleStatelessMcp(req: Request, closeAfterResponse: boolean): Pr
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
+    maxRequestBodySize: MAX_MCP_POST_BYTES,
   });
 
+  const closeOnAbort = () => {
+    void server.close().catch(() => undefined);
+  };
+
   if (!closeAfterResponse && req.signal) {
-    const closeOnAbort = () => {
-      void server.close().catch(() => undefined);
-    };
     if (req.signal.aborted) {
       closeOnAbort();
     } else {
@@ -178,9 +178,19 @@ async function handleStatelessMcp(req: Request, closeAfterResponse: boolean): Pr
   try {
     await server.connect(transport);
     const response = await transport.handleRequest(req);
+    const isSseResponse =
+      response.headers.get('content-type')?.toLowerCase().includes('text/event-stream') ?? false;
+    if (!closeAfterResponse && !isSseResponse) {
+      req.signal?.removeEventListener('abort', closeOnAbort);
+      await server.close().catch(() => undefined);
+    }
     return withMcpHeaders(response);
   } catch (err) {
     console.error('[MCP HTTP TRANSPORT ERROR]', err);
+    if (!closeAfterResponse) {
+      req.signal?.removeEventListener('abort', closeOnAbort);
+      await server.close().catch(() => undefined);
+    }
     return mcpJson(
       {
         jsonrpc: '2.0',

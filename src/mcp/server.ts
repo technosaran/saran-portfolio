@@ -202,14 +202,12 @@ export function createPortfolioMcpServer(): McpServer {
     },
     async ({ include_messages }) =>
       runTool('[MCP get_portfolio_overview]', 'Failed to fetch portfolio overview', async () => {
-        const [profile, projects, experience, skills, certificates, messages] = await Promise.all([
-          profileService.getProfile(),
-          projectsService.getAllProjects(),
-          experienceService.getAllExperience(),
-          skillsService.getAllSkills(),
-          certificatesService.getAllCertificates(),
-          messagesService.getAllMessages(),
-        ]);
+        const profile = await profileService.getProfile();
+        const projects = await projectsService.getAllProjects();
+        const experience = await experienceService.getAllExperience();
+        const skills = await skillsService.getAllSkills();
+        const certificates = await certificatesService.getAllCertificates();
+        const messages = await messagesService.getAllMessages();
 
         return jsonResult({
           success: true,
@@ -892,23 +890,38 @@ export function createPortfolioMcpServer(): McpServer {
       mimeType: 'application/json',
     },
     async (uri) => {
-      const [profile, projects, experience, skills, certificates] = await Promise.all([
-        profileService.getProfile(),
-        projectsService.getAllProjects(),
-        experienceService.getAllExperience(),
-        skillsService.getAllSkills(),
-        certificatesService.getAllCertificates(),
-      ]);
+      try {
+        const profile = await profileService.getProfile();
+        const projects = await projectsService.getAllProjects();
+        const experience = await experienceService.getAllExperience();
+        const skills = await skillsService.getAllSkills();
+        const certificates = await certificatesService.getAllCertificates();
 
-      return {
-        contents: [
-          {
-            uri: uri.href,
-            mimeType: 'application/json',
-            text: JSON.stringify({ profile, projects, experience, skills, certificates }, null, 2),
-          },
-        ],
-      };
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: 'application/json',
+              text: JSON.stringify({ profile, projects, experience, skills, certificates }, null, 2),
+            },
+          ],
+        };
+      } catch (err) {
+        const safeMessage = sanitizeToolError(
+          err,
+          '[MCP portfolio://summary]',
+          'Failed to load portfolio summary'
+        );
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: 'application/json',
+              text: JSON.stringify({ success: false, error: safeMessage }, null, 2),
+            },
+          ],
+        };
+      }
     }
   );
 

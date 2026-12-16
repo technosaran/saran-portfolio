@@ -68,13 +68,12 @@ export async function GET(req?: NextRequest) {
   }
 
   try {
-    const [profile, projects, skills, experience, certificates] = await Promise.all([
-      profileService.getProfile(),
-      projectsService.getAllProjects(),
-      skillsService.getAllSkills(),
-      experienceService.getAllExperience(),
-      certificatesService.getAllCertificates(),
-    ]);
+    // Query sequentially to reuse 1 pooled connection instead of saturating Neon's serverless pool limit
+    const profile = await profileService.getProfile();
+    const projects = await projectsService.getAllProjects();
+    const skills = await skillsService.getAllSkills();
+    const experience = await experienceService.getAllExperience();
+    const certificates = await certificatesService.getAllCertificates();
 
     return NextResponse.json(
       {
