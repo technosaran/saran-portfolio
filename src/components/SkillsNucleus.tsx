@@ -35,7 +35,7 @@ export function cleanAndDeduplicateSkills(skills: Skill[]): Skill[] {
 
   for (const skill of skills) {
     const raw = (skill.name || '').trim();
-    if (!raw) continue;
+    if (!raw || raw.toLowerCase() === 'typescript') continue;
     const key = raw.toLowerCase().replace(/[\s.\-_]/g, '');
 
     let canonicalName = raw;
@@ -165,7 +165,6 @@ const DEFAULT_SKILLS_CATALOG: Omit<SkillItem, 'initialAngle'>[] = [
   // Orbit 1: Core Languages
   { id: 'python', name: 'Python', category: 'languages', categoryLabel: 'Programming Languages', context: 'PyTorch Deep Learning, OpenCV Computer Vision, SpaCy NLP pipelines', projects: ['Real-Time Object Detection', 'NER NLP Pipeline', 'IBM SkillsBuild'], orbit: 1, proficiency: 'Proficient' },
   { id: 'java', name: 'Java', category: 'languages', categoryLabel: 'Programming Languages', context: 'Algorithmic problem solving, Object-Oriented Architecture & Java Runtimes', projects: ['LeetCode Practice (Java)', 'Infosys Java Certification'], orbit: 1, proficiency: 'Proficient' },
-  { id: 'typescript', name: 'TypeScript', category: 'languages', categoryLabel: 'Programming Languages', context: 'Type-safe full-stack engineering with Next.js 16, React 19 & Drizzle ORM', projects: ['arthaX Wealth Terminal', 'Portfolio Core'], orbit: 1, proficiency: 'Advanced' },
   { id: 'javascript', name: 'JavaScript', category: 'languages', categoryLabel: 'Programming Languages', context: 'Modern ESNext, asynchronous APIs, event loops & client DOM hydration', projects: ['arthaX Terminal', 'Web Microservices'], orbit: 1, proficiency: 'Advanced' },
   { id: 'sql', name: 'SQL', category: 'languages', categoryLabel: 'Programming Languages', context: 'Complex analytic queries, indexes, ACID transactions & schema normalization', projects: ['arthaX PostgreSQL Schema', 'LeetCode SQL Practice'], orbit: 1, proficiency: 'Advanced' },
 

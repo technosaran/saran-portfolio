@@ -142,7 +142,6 @@ export const FALLBACK_CERTIFICATES: Certificate[] = [
 export const FALLBACK_SKILLS: Skill[] = [
   { id: 1, name: 'Java', category: 'Programming Languages', level: 'Proficient' },
   { id: 2, name: 'JavaScript', category: 'Programming Languages', level: 'Advanced' },
-  { id: 3, name: 'TypeScript', category: 'Programming Languages', level: 'Advanced' },
   { id: 4, name: 'Python', category: 'Programming Languages', level: 'Proficient' },
   { id: 5, name: 'SQL', category: 'Programming Languages', level: 'Advanced' },
   { id: 6, name: 'Next.js', category: 'Web & Backend Frameworks', level: 'Proficient' },
